@@ -8239,8 +8239,50 @@ function _getBoxQty(spec){
   return 0;
 }
 
+// 세트 SPEC이 "낱품코드-N"이고 구성품이 그 낱품 1종뿐이면 세트 1개 = 낱품 N개로 보정
+// (예: KY2050-4 = KY2050 4개 — 기초데이터 세트구성 시트에 수량이 1로만 들어와 낱개 기준으로 재고/피킹되던 문제)
+// 상품명에 "(4set)"처럼 "N set"이 있으면 각 구성품 N개 = 세트 1개 (예: KY2001 = KY2001-1 4개, KY2002 = KY2002-A 4개 + KY2002-B 4개)
+let _specNameCache={n:-1,map:{}};
+function _specNameOf(spec){
+  const n=Object.keys(skuErpMap).length;
+  if(_specNameCache.n!==n){
+    const map={};
+    Object.entries(skuErpMap).forEach(([id,sp])=>{ const k=String(sp||'').trim().toUpperCase(); if(k&&!map[k]&&skuNameMap[id]) map[k]=String(skuNameMap[id]); });
+    _specNameCache={n,map};
+  }
+  const k=String(spec||'').trim().toUpperCase();
+  let nm=_specNameCache.map[k];
+  if(!nm&&typeof withNo!=='undefined'){ // 기초데이터에 상품명이 없으면 현재 발주리스트 상품명 사용
+    const row=withNo.find(r=>String(skuErpMap[normId(r[3])]||'').trim().toUpperCase()===k);
+    if(row) nm=String(row[4]||'');
+  }
+  return nm||'';
+}
+function _inferSetCompQty(spec, list){
+  if(!list||!list.length) return list;
+  // ① SPEC "낱품코드-N" + 구성품이 그 낱품 1종 → N개
+  if(list.length===1){
+    const m=String(spec||'').trim().toUpperCase().match(/^(.+)-(\d{1,3})$/);
+    const e=list[0];
+    if(m&&e&&String(e.spec||'').trim().toUpperCase()===m[1]&&(e.qty||1)<=1){
+      const n=parseInt(m[2],10);
+      if(n>=2) return [{spec:e.spec, qty:n, inferred:true}];
+    }
+  }
+  // ② 상품명 "N set" → 수량 1로 들어온 구성품 각각 N개
+  const sm=_specNameOf(spec).match(/(\d{1,3})\s*set\b/i);
+  if(sm){
+    const n=parseInt(sm[1],10);
+    if(n>=2&&list.some(e=>(e.qty||1)<=1)) return list.map(e=>(e.qty||1)<=1?{spec:e.spec, qty:n, inferred:true}:e);
+  }
+  return list;
+}
 // 세트구성품 조회 → [{spec, qty}, ...] 반환 (위치 없는 세트상품 픽킹용)
 function _getSetComps(spec){
+  const r=_getSetCompsRaw(spec);
+  return r?_inferSetCompQty(spec,r):r;
+}
+function _getSetCompsRaw(spec){
   if(!spec) return null;
   const _fromQtyMap=(key)=>setComponentQtyMap[key]&&setComponentQtyMap[key].length?setComponentQtyMap[key]:null;
   // setComponentQtyMap 우선 (수량 포함)
@@ -8453,7 +8495,9 @@ async function _renderPickingImages(items, fileName){
           } else if(setComps&&setComps.length){
             for(let li=0;li<setComps.length;li++){
               const sc=setComps[li];
-              const slabel=typeof sc==='object'?(sc.spec+(sc.qty>=1?' '+sc.qty+'개':'')):sc;
+              const slabel=typeof sc==='object'
+                ?(sc.spec+(sc.qty>1&&item.qty>1?` ${sc.qty}개씩 (총 ${_fmtN(sc.qty*item.qty)}개)`:sc.qty>1?` ${sc.qty}개`:sc.qty>=1?' '+sc.qty+'개':''))
+                :sc;
               ctx.fillStyle=li===0?'#BF360C':'#E64A19';
               ctx.fillText('▷ '+slabel, cSpecMid+8, y+TOP+S/2+li*S);
             }
