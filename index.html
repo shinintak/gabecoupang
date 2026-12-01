@@ -321,6 +321,10 @@ body:not([data-theme="classic"]) .sb-divider{
 .sb-theme-row{display:flex;gap:4px;margin-bottom:8px;}
 .sb-theme-btn{flex:1;font-size:10.5px;padding:5px 2px;border-radius:6px;border:1px solid var(--sb-border);background:transparent;color:var(--sb-status-color);cursor:pointer;font-weight:700;transition:all .15s;white-space:nowrap;}
 .sb-theme-btn.active{background:var(--sb-item-active-bg);color:#fff;border-color:transparent;}
+/* ── TOOLS(바코드 생성 및 관리): 쿠팡/롯데마트 공통 메뉴, 테마선택 바로 위에 고정 ── */
+#sb-tools-menu{margin-top:auto;padding-top:6px;}
+#sb-tools-menu ~ .sb-bottom{margin-top:0;}
+body:not([data-theme="classic"]) .sb-card-tools{background:#F1FBF4;}
 .sb-shared-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;}
 .sb-shared-btn{
   font-size:13px;padding:3px 10px;border-radius:5px;border:none;
@@ -669,6 +673,277 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <button onclick="openUpdateLogNew()" style="padding:6px 14px;border-radius:8px;border:1px solid #E0E5FF;background:#fff;color:#4A5568;font-size:11px;font-weight:600;cursor:pointer;">+ 새 내역</button>
       </div>
       <div id="ur-log-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 바코드 생성 및 관리 페이지 (쿠팡/롯데마트 공통) ── -->
+<style>
+#barcode-page{display:none;position:fixed;top:0;left:250px;right:0;bottom:0;z-index:150;background:#F4F6F9;overflow-y:auto;}
+#barcode-page .bc-wrap{padding:18px 22px 40px;max-width:1280px;}
+#barcode-page .bc-desc{font-size:12px;color:#A0AEC0;margin:0 0 14px;}
+#barcode-page .bc-card{background:#fff;border:1px solid #E0E5FF;border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(67,24,255,0.06);margin-bottom:14px;}
+#barcode-page .bc-card-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+#barcode-page .bc-card-t{font-size:13px;font-weight:800;color:#2D1660;padding-left:9px;border-left:3px solid #4318FF;line-height:1.2;}
+#barcode-page .bc-tip{font-size:11.5px;color:#8A94A6;line-height:1.6;margin:4px 0 0;}
+#barcode-page .bc-tip b{color:#4A5568;}
+#barcode-page .bc-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;align-items:flex-end;}
+#barcode-page .bc-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#4A5568;}
+#barcode-page .bc-field.chk{flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#1B2559;height:32px;}
+#barcode-page .bc-field.chk input{accent-color:#4318FF;width:14px;height:14px;margin:0;cursor:pointer;}
+#barcode-page input[type=text],#barcode-page input[type=number],#barcode-page select{height:32px;padding:0 10px;font-size:12px;border:1.5px solid #C9D2F0;border-radius:8px;outline:none;background:#fff;color:#1B2559;box-sizing:border-box;font-family:inherit;}
+#barcode-page input[type=text]:focus,#barcode-page input[type=number]:focus,#barcode-page select:focus{border-color:#4318FF;box-shadow:0 0 0 3px rgba(67,24,255,.12);}
+#barcode-page input[type=number]{width:96px;}
+#barcode-page input[type=file]{font-size:12px;color:#4A5568;}
+#barcode-page input[type=file]::file-selector-button{height:30px;padding:0 12px;margin-right:8px;border-radius:8px;border:1px solid #C3CBFF;background:#F5F3FF;color:#4318FF;font-weight:700;font-size:11.5px;cursor:pointer;}
+#barcode-page #bc-preset{min-width:340px;}
+#barcode-page .bc-btn{height:32px;padding:0 16px;font-size:12px;font-weight:700;border-radius:8px;border:none;background:#4318FF;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit;}
+#barcode-page .bc-btn:hover{background:#3311CC;}
+#barcode-page .bc-btn.dark{background:#2D1660;}
+#barcode-page .bc-btn.dark:hover{background:#1B2559;}
+#barcode-page .bc-btn.ghost{background:#fff;border:1px solid #E0E5FF;color:#4A5568;font-weight:600;}
+#barcode-page .bc-btn.ghost:hover{border-color:#4318FF;color:#4318FF;background:#F8F7FF;}
+#barcode-page .bc-btn.danger{background:#fff;border:1px solid #FED7D7;color:#E53E3E;font-weight:600;}
+#barcode-page .bc-btn.danger:hover{background:#FFF5F5;}
+#barcode-page .bc-btn.sm{height:26px;padding:0 10px;font-size:11px;}
+#barcode-page .bc-btn:disabled{opacity:.45;cursor:not-allowed;}
+#barcode-page .bc-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:14px;background:#F4F6F9;color:#4A5568;border:1px solid #E0E5FF;}
+#barcode-page .bc-chip .n{color:#4318FF;}
+#barcode-page .bc-chip.cp{background:#FFF5F5;border-color:#FED7D7;}
+#barcode-page .bc-chip.lt{background:#EBF4FF;border-color:#BEE3F8;}
+#barcode-page .bc-chip.up{background:#F0FFF4;border-color:#C6F6D5;}
+#barcode-page .bc-tabs{display:flex;gap:20px;margin-bottom:12px;border-bottom:1px solid #E0E5FF;}
+#barcode-page .bc-tab{font-size:12.5px;font-weight:600;color:#A0AEC0;padding:7px 2px;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;font-family:inherit;}
+#barcode-page .bc-tab.active{color:#1B2559;font-weight:800;border-bottom-color:#4318FF;}
+#barcode-page .bc-tabc{display:none;}
+#barcode-page .bc-tabc.active{display:block;}
+#barcode-page table.bc-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+#barcode-page table.bc-tbl th{background:#2D1660;color:#fff;font-weight:700;font-size:11.5px;padding:7px 8px;text-align:left;border:1px solid #5A6FB0;white-space:nowrap;}
+#barcode-page table.bc-tbl td{padding:5px 8px;border:1px solid #E0E5FF;color:#1B2559;vertical-align:middle;text-align:left;}
+#barcode-page table.bc-tbl tbody tr:hover td{background:#F8F7FF;}
+#barcode-page table.bc-tbl.inp td{padding:4px 5px;}
+#barcode-page table.bc-tbl.inp input{width:100%;}
+#barcode-page table.bc-tbl.inp input.bc-rq{width:72px;}
+#barcode-page .bc-src{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:8px;}
+#barcode-page .bc-src.cp{background:#FFF5F5;color:#C53030;}
+#barcode-page .bc-src.lt{background:#EBF4FF;color:#2B6CB0;}
+#barcode-page .bc-src.up{background:#F0FFF4;color:#2F855A;}
+#barcode-page .bc-summary{font-size:12px;font-weight:700;color:#1B2559;margin-top:10px;padding:8px 12px;background:#F5F3FF;border-radius:8px;display:inline-block;}
+#barcode-page .bc-summary.empty{background:#F4F6F9;color:#A0AEC0;font-weight:600;}
+#barcode-page .bc-ok{font-size:12px;font-weight:700;color:#1E9E63;}
+#barcode-page .bc-err{max-height:120px;overflow:auto;font-size:12px;color:#C53030;margin-top:10px;background:#FFF5F5;border:1px solid #FED7D7;border-radius:8px;padding:8px 10px;display:none;line-height:1.6;}
+#barcode-page .bc-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
+#barcode-page .bc-grid2 > .bc-card{margin-bottom:0;}
+#barcode-page .bc-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+#barcode-page .bc-preview-wrap{overflow:auto;border:1px dashed #C3CBFF;border-radius:12px;padding:20px;background:#EEF0F7;max-height:72vh;margin-top:12px;}
+#barcode-page .bc-preview-empty{font-size:12px;color:#A0AEC0;text-align:center;padding:30px 0;}
+#barcode-page #bc-previewArea{display:flex;flex-direction:column;align-items:flex-start;gap:16px;}
+@media (max-width:1100px){ #barcode-page .bc-grid2{grid-template-columns:minmax(0,1fr);} }
+</style>
+<style id="bc-label-style"></style>
+<div id="barcode-page">
+  <div class="delivery-header">
+    <button class="back-btn" onclick="closeBarcodePage()">← 돌아가기</button>
+    <span style="font-size:14px;font-weight:800;color:#1B2559;">🏷️ 바코드 생성 및 관리</span>
+    <span style="font-size:11px;color:#A0AEC0;margin-left:4px;">쿠팡 · 롯데마트 공통</span>
+  </div>
+  <div class="bc-wrap">
+    <p class="bc-desc">바코드 데이터를 준비하고 라벨을 미리보기에서 직접 편집한 뒤, 라벨 프린터 인쇄 또는 PDF로 출력합니다. 쿠팡/롯데마트 탭을 바꿔도 입력한 데이터와 미리보기는 그대로 유지됩니다.</p>
+
+    <!-- 1. 바코드 데이터베이스 -->
+    <div class="bc-card">
+      <div class="bc-card-hd">
+        <span class="bc-card-t">1. 바코드 데이터베이스</span>
+        <span class="bc-chip cp">쿠팡 기초데이터 <span class="n" id="bc-cnt-cp">0</span>건</span>
+        <span class="bc-chip lt">롯데마트 상품 <span class="n" id="bc-cnt-lt">0</span>건</span>
+        <span class="bc-chip up">추가 업로드 <span class="n" id="bc-cnt-up">0</span>건</span>
+      </div>
+      <p class="bc-tip">쿠팡 <b>기초데이터 업로드</b>(바코드 확인 시트)와 롯데마트 <b>데이터업로드</b>(상품리스트)에 등록된 바코드를 자동으로 불러옵니다. 그 외 바코드는 "바코드 확인" 시트(SKU ID / 상품명 / 바코드)가 있는 엑셀로 추가 업로드할 수 있으며, 전 계정에 동기화됩니다.</p>
+      <div class="bc-row" style="margin-top:10px;">
+        <div class="bc-field">
+          <label>추가 바코드 엑셀(.xlsx) 업로드</label>
+          <input type="file" id="bc-dbFile" accept=".xlsx,.xls,.csv">
+        </div>
+        <button type="button" class="bc-btn danger" id="bc-dbClear">추가 업로드 DB 삭제</button>
+        <span class="bc-tip" id="bc-dbStatus" style="margin:0 0 8px;"></span>
+      </div>
+      <div class="bc-row" style="margin-bottom:6px;">
+        <div class="bc-field" style="flex:1;max-width:420px;">
+          <label>바코드 검색 (상품명 · SKU ID · 상품코드 · 바코드)</label>
+          <input type="text" id="bc-dbSearch" placeholder="검색어 입력 후 Enter">
+        </div>
+        <button type="button" class="bc-btn" id="bc-dbSearchBtn">검색</button>
+      </div>
+      <div id="bc-dbResult"></div>
+    </div>
+
+    <!-- 2. 상품바코드 데이터 입력 -->
+    <div class="bc-card">
+      <div class="bc-card-hd"><span class="bc-card-t">2. 상품바코드 데이터 입력</span></div>
+      <div class="bc-tabs">
+        <button type="button" class="bc-tab active" data-tab="bc-tabDirect">직접 입력</button>
+        <button type="button" class="bc-tab" data-tab="bc-tabExcel">엑셀 업로드</button>
+        <button type="button" class="bc-tab" data-tab="bc-tabCoupang">쿠팡 바코드 엑셀 (전용)</button>
+      </div>
+
+      <div id="bc-tabDirect" class="bc-tabc active">
+        <p class="bc-tip" style="margin:0 0 8px;">상품명·바코드값·수량을 칸별로 입력하세요(바코드값만 필수). 상품명/SKU ID/롯데마트 상품코드를 입력하면 바코드 데이터베이스에서 바코드를 자동으로 채웁니다.</p>
+        <datalist id="bc-nameList"></datalist>
+        <div style="overflow-x:auto;">
+          <table class="bc-tbl inp">
+            <thead><tr><th style="width:38%;">상품명</th><th style="width:24%;">바코드값 *</th><th style="width:20%;">상품코드(롯데마트)</th><th style="width:90px;">수량</th><th style="width:60px;"></th></tr></thead>
+            <tbody id="bc-directRows"></tbody>
+          </table>
+        </div>
+        <div class="bc-actions" style="margin-top:10px;">
+          <button type="button" class="bc-btn ghost" id="bc-addRow">+ 행 추가</button>
+          <button type="button" class="bc-btn" id="bc-applyDirect">직접 입력 데이터 적용</button>
+        </div>
+      </div>
+
+      <div id="bc-tabExcel" class="bc-tabc">
+        <div class="bc-row">
+          <div class="bc-field">
+            <label>엑셀 파일(.xlsx) 선택</label>
+            <input type="file" id="bc-excelFile" accept=".xlsx,.xls,.csv">
+          </div>
+        </div>
+        <div id="bc-excelMap" style="display:none;margin-top:6px;padding-top:10px;border-top:1px dashed #E0E5FF;">
+          <div class="bc-row">
+            <div class="bc-field"><label>바코드 값 컬럼 (필수)</label><select id="bc-mapBarcode"></select></div>
+            <div class="bc-field"><label>라벨 표시 텍스트 컬럼 (선택)</label><select id="bc-mapText"></select></div>
+            <div class="bc-field"><label>인쇄 수량 컬럼 (선택)</label><select id="bc-mapQty"></select></div>
+            <div class="bc-field"><label>상품코드 컬럼 (선택, 롯데마트)</label><select id="bc-mapCode"></select></div>
+            <button type="button" class="bc-btn" id="bc-applyExcel">엑셀 데이터 적용</button>
+          </div>
+          <p class="bc-tip" id="bc-excelRowCount"></p>
+        </div>
+      </div>
+
+      <div id="bc-tabCoupang" class="bc-tabc">
+        <p class="bc-tip" style="margin:0 0 8px;">쿠팡 발주리스트의 "바코드" 시트(물류센터 / 발주번호 / SKU이름 / 반복횟수 / SKU Barcode)를 그대로 올리면 컬럼 매핑 없이 자동 인식합니다. 물류센터가 바뀌는 지점은 센터명만 표시하는 <b>구분 라벨</b>로 들어가고, 라벨 규격은 V3410 · 40칸(47 x 26.9mm)으로 자동 설정됩니다.</p>
+        <div class="bc-row">
+          <div class="bc-field">
+            <label>쿠팡 바코드 엑셀(.xlsx) 선택</label>
+            <input type="file" id="bc-coupangFile" accept=".xlsx,.xls,.csv">
+          </div>
+          <span class="bc-ok" id="bc-coupangStatus" style="margin-bottom:8px;"></span>
+        </div>
+      </div>
+
+      <div class="bc-summary empty" id="bc-entrySummary">데이터를 입력하고 적용 버튼을 눌러주세요.</div>
+    </div>
+
+    <div class="bc-grid2">
+      <!-- 3. 상품위치 QR -->
+      <div class="bc-card">
+        <div class="bc-card-hd"><span class="bc-card-t">3. 상품위치 QR코드</span></div>
+        <p class="bc-tip" style="margin:0 0 10px;">상품 보관 위치(예: 3F-A1-35-2)를 입력하고 "QR코드 생성"을 누르면 아래 미리보기 대상에 추가됩니다(최근 1건만 유지). 위 상품바코드 데이터와는 별개로 쌓입니다.</p>
+        <div class="bc-row">
+          <div class="bc-field" style="flex:1;"><label>상품위치</label><input type="text" id="bc-locationInput" placeholder="예: 3F-A1-35-2"></div>
+          <button type="button" class="bc-btn" id="bc-locationBtn">QR코드 생성</button>
+        </div>
+        <span class="bc-ok" id="bc-locationMsg"></span>
+      </div>
+
+      <!-- 4. 라벨 설정 -->
+      <div class="bc-card">
+        <div class="bc-card-hd"><span class="bc-card-t">4. 라벨 설정</span></div>
+        <div class="bc-row">
+          <div class="bc-field">
+            <label>규격 프리셋 (프린텍)</label>
+            <select id="bc-preset" class="bc-set">
+              <option value="">직접 입력</option>
+              <optgroup label="롤 라벨 (라벨 프린터 · 1장씩 출력)">
+                <option value="roll:50,30">바코드 라벨 · 롤 (50 x 30mm)</option>
+                <option value="roll:100,150">택배송장 라벨 · 롤 (100 x 150mm)</option>
+              </optgroup>
+              <optgroup label="바코드라벨">
+                <option value="38.1,21.08">V3510 · 65칸 (38.1 x 21.08mm)</option>
+                <option value="26,29.5">V3610 · 54칸 (26 x 29.5mm)</option>
+                <option value="47,26.9">V3410 · 40칸 (47 x 26.9mm)</option>
+              </optgroup>
+              <optgroup label="우편발송라벨">
+                <option value="64,33.86">V3340 · 24칸 (64 x 33.86mm)</option>
+                <option value="63.5,38.1">V3330 · 21칸 (63.5 x 38.1mm)</option>
+                <option value="63.5,46.55">V3320 · 18칸 (63.5 x 46.55mm)</option>
+                <option value="100,30">V3260 · 18칸 (100 x 30mm)</option>
+                <option value="99.06,33.85">V3240 · 16칸 (99.06 x 33.85mm)</option>
+                <option value="76.14,46.68">V3720F · 12칸 (76.14 x 46.68mm)</option>
+                <option value="88.9,52">V3250 · 10칸 (88.9 x 52mm)</option>
+                <option value="99.06,67.71">V3220 · 8칸 (99.06 x 67.71mm)</option>
+                <option value="119.12,33.75">V3730 · 8칸 (119.12 x 33.75mm)</option>
+                <option value="120,43">V3160 · 6칸 (120 x 43mm)</option>
+              </optgroup>
+              <optgroup label="물류관리라벨">
+                <option value="63.5,71.98">V3310 · 12칸 (63.5 x 71.98mm) - 롯데마트 라벨용</option>
+                <option value="70,71.88">V3740 · 8칸 (70 x 71.88mm)</option>
+                <option value="99.06,93.11">V3210 · 6칸 (99.06 x 93.11mm)</option>
+                <option value="98.73,138.94">V3140 · 4칸 (98.73 x 138.94mm)</option>
+                <option value="191.5,91">V3130 · 3칸 (191.5 x 91mm)</option>
+                <option value="199.9,143.51">V3120 · 2칸 (199.9 x 143.51mm)</option>
+                <option value="210,297">V3110F · 1칸/전지 (210 x 297mm)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+        <p class="bc-tip" id="bc-presetNote" style="margin:-4px 0 10px;"></p>
+        <div class="bc-row">
+          <div class="bc-field"><label>바코드 형식</label>
+            <select id="bc-format" class="bc-set"><option value="CODE128">Code128</option><option value="EAN13">EAN-13</option><option value="QRCODE">QR코드</option></select>
+          </div>
+          <div class="bc-field"><label>라벨 템플릿</label>
+            <select id="bc-template" class="bc-set"><option value="basic">기본형 (텍스트 + 바코드)</option><option value="lotte">롯데마트형 (상품코드 + 상품명 + 바코드 + 회사명)</option></select>
+          </div>
+          <div class="bc-field" id="bc-companyField" style="display:none;"><label>회사명 (롯데마트형)</label><input type="text" id="bc-company" class="bc-set" value="주식회사 가베"></div>
+          <div class="bc-field"><label>용지 타입</label>
+            <select id="bc-paper" class="bc-set"><option value="roll">낱장 라벨 (라벨 프린터)</option><option value="a4">A4 시트 (여러 개 배치)</option></select>
+          </div>
+          <div class="bc-field"><label>라벨 가로(mm)</label><input type="number" id="bc-labelW" class="bc-set" value="50" min="5" step="0.5"></div>
+          <div class="bc-field"><label>라벨 세로(mm)</label><input type="number" id="bc-labelH" class="bc-set" value="30" min="5" step="0.5"></div>
+        </div>
+        <div class="bc-row">
+          <label class="bc-field chk"><input type="checkbox" id="bc-showValue" class="bc-set" checked>바코드 아래 숫자 표시</label>
+          <label class="bc-field chk"><input type="checkbox" id="bc-showText" class="bc-set" checked>라벨 텍스트 표시</label>
+          <div class="bc-field"><label>라벨 텍스트 위치</label>
+            <select id="bc-textPos" class="bc-set"><option value="above">바코드 위</option><option value="below">바코드 아래</option></select>
+          </div>
+        </div>
+        <div class="bc-row" id="bc-a4Options" style="display:none;">
+          <div class="bc-field"><label>A4 좌우 여백(mm)</label><input type="number" id="bc-a4MarginX" class="bc-set" value="5" min="0" step="0.5"></div>
+          <div class="bc-field"><label>A4 상하 여백(mm)</label><input type="number" id="bc-a4MarginY" class="bc-set" value="5" min="0" step="0.5"></div>
+          <div class="bc-field"><label>가로 간격(mm)</label><input type="number" id="bc-a4GapX" class="bc-set" value="2" min="0" step="0.5"></div>
+          <div class="bc-field"><label>세로 간격(mm)</label><input type="number" id="bc-a4GapY" class="bc-set" value="2" min="0" step="0.5"></div>
+        </div>
+        <p class="bc-tip">라벨 프린터로 인쇄할 때는 프린터 드라이버의 용지 크기를 위 라벨 가로/세로 값과 동일하게 맞춰주세요.</p>
+      </div>
+    </div>
+
+    <!-- 5. 생성 및 출력 -->
+    <div class="bc-card" style="margin-top:14px;">
+      <div class="bc-card-hd"><span class="bc-card-t">5. 생성 및 출력</span><span class="bc-tip" id="bc-previewSummary" style="margin:0 0 0 auto;font-weight:700;color:#1B2559;"></span></div>
+      <div class="bc-row">
+        <div class="bc-field"><label>바코드 크기(%)</label><input type="number" id="bc-scale" class="bc-set" value="100" min="30" max="200" step="5"></div>
+        <div class="bc-field"><label>바코드 양옆 여백(mm)</label><input type="number" id="bc-sideMargin" class="bc-set" value="3" min="0" step="0.5"></div>
+        <div class="bc-field"><label>라벨 텍스트 폰트(mm)</label><input type="number" id="bc-textFont" class="bc-set" value="2.6" min="1" step="0.1"></div>
+        <div class="bc-field"><label>바코드 숫자 폰트(pt)</label><input type="number" id="bc-valueFont" class="bc-set" value="12" min="4" step="1"></div>
+        <p class="bc-tip" style="margin:0 0 6px;max-width:360px;">바코드 크기는 라벨 안의 바코드 이미지 크기입니다(라벨 크기와 별개). 값 변경 후 "미리보기 생성"을 다시 눌러주세요.</p>
+      </div>
+      <div class="bc-actions">
+        <button type="button" class="bc-btn" id="bc-generate" disabled>미리보기 생성</button>
+        <button type="button" class="bc-btn ghost" id="bc-addTextAll" disabled>+ 텍스트칸 추가 (전체 라벨)</button>
+        <button type="button" class="bc-btn ghost" id="bc-applyFirstAll" disabled>1번 라벨 배치 → 전체 적용</button>
+        <button type="button" class="bc-btn dark" id="bc-print" disabled>🖨 인쇄하기</button>
+        <button type="button" class="bc-btn dark" id="bc-pdf" disabled>⬇ PDF 다운로드</button>
+        <button type="button" class="bc-btn danger" id="bc-reset">초기화</button>
+        <span class="bc-ok" id="bc-applyMsg"></span>
+      </div>
+      <div id="bc-rollTip" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:11.5px;color:#7C5A00;line-height:1.7;"></div>
+      <div class="bc-err" id="bc-errorList"></div>
+      <p class="bc-tip" style="margin-top:10px;">텍스트는 살짝 클릭하면 바로 편집되고, <b>텍스트/바코드 몸통을 잡고 끌면</b> 이동합니다(좌상단 <b>✥</b> 손잡이는 보조 수단). 바코드/QR은 <b>네 모서리 손잡이</b>로 크기 조절, 라벨의 <b>+</b> 버튼으로 텍스트 줄 추가(× 로 삭제). 텍스트나 바코드 위에서 <b>마우스 오른쪽 클릭</b>하면 편집/글자 크기/삭제/위치 초기화 메뉴가 뜹니다. 1번 라벨을 꾸민 뒤 "1번 라벨 배치 → 전체 적용"을 누르면 같은 배치가 나머지 라벨에도 적용됩니다(각 라벨의 바코드/글자 내용은 유지). 인쇄/PDF에도 그대로 반영됩니다.</p>
+      <div class="bc-preview-wrap">
+        <div id="bc-previewArea"><div class="bc-preview-empty">미리보기가 여기에 표시됩니다.</div></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1504,6 +1779,16 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 
   </div>
 
+  <!-- ── TOOLS (공통 — 쿠팡/롯데마트 전환과 무관하게 항상 표시) ── -->
+  <div id="sb-tools-menu">
+    <div class="sb-card sb-card-tools">
+    <div class="sb-section">TOOLS</div>
+    <div class="sb-item" data-page="barcode" onclick="openBarcodePage()">
+      <span class="sb-item-icon">🏷️</span>바코드 생성 및 관리
+    </div>
+    </div>
+  </div>
+
   <div class="sb-divider" style="margin:8px 0 4px;"></div>
 
   <div class="sb-bottom">
@@ -1833,6 +2118,7 @@ const _SHARED_KEYS = [
   'gabe_michulgo_criteria_v1', // 출고리스트: 미출고 기준값
   'gabe_update_log_v1',      // 업데이트 요청: 업데이트 내역
   'gabe_user_profiles_v1',   // 권한관리: 계정별 이름/직책
+  'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
 ];
 let _serverConnected = false;
 
@@ -2847,6 +3133,7 @@ const _DATA_KEYS = [
   'gabe_michulgo_criteria_v1', // 출고리스트: 미출고 기준값
   'gabe_update_log_v1',      // 업데이트 요청: 업데이트 내역
   'gabe_user_profiles_v1',   // 권한관리: 계정별 이름/직책
+  'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
 ];
 
 function toggleDataMgmtMenu(event){
@@ -9055,7 +9342,7 @@ function setSidebarActive(pageKey){
   if(target) target.classList.add('active');
 }
 function closeAllSubPages(){
-  ['outgoing-page','delivery-page','settlement-page','lotte-page','basedata-page','productlist-page','updatereq-page'].forEach(id=>{
+  ['outgoing-page','delivery-page','settlement-page','lotte-page','basedata-page','productlist-page','updatereq-page','barcode-page'].forEach(id=>{
     document.getElementById(id).style.display='none';
   });
   document.getElementById('sb-productlist-submenu').style.display='none';
@@ -9317,6 +9604,8 @@ const LOTTE_HISTORY_KEY='gabe_lotte_history_v1';
 const LOTTE_HISTORY_DEL_KEY='gabe_lotte_history_del_v1';
 
 function switchBrand(brand){
+  // 공통 메뉴(바코드 생성 및 관리) 페이지는 닫기만 하고 입력 데이터/미리보기는 그대로 유지
+  const bcPage=document.getElementById('barcode-page'); if(bcPage) bcPage.style.display='none';
   const stack=document.getElementById('sb-menu-stack');
   const btnC=document.getElementById('brand-tab-coupang');
   const btnL=document.getElementById('brand-tab-lotte');
@@ -16751,6 +17040,1215 @@ async function pl_init() {
 }
 
 // 상품리스트 모듈 로그인/초기화는 openProductListPage()에서 메인 세션을 그대로 이어받아 처리한다.
+</script>
+<script>
+// ══════════════════════════════════════
+// 바코드 생성 및 관리 (쿠팡/롯데마트 공통 페이지)
+// - 원본: 바코드라벨생성기.html 기능을 그대로 이식, 전역 충돌을 피하려고 IIFE + bc-/bcl- 접두사 사용
+// - 바코드 DB: 쿠팡 기초데이터(skuBarcodeMap/skuNameMap) + 롯데마트 상품(lotteBaseLoad) + 추가 업로드(gabe_barcode_db_v1, 전 계정 동기화)
+// - 브랜드 탭을 바꿔도 이 페이지의 입력 데이터/미리보기는 메모리에 그대로 유지됨
+// ══════════════════════════════════════
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const BC_DB_KEY = 'gabe_barcode_db_v1';
+const BC_SETTINGS_KEY = 'gabe_barcode_settings_v1'; // 라벨 설정(개인 PC 편의용, 동기화 안 함)
+const ACCENT = '#4318FF';
+
+// ── 라벨 렌더링용 CSS (화면 + 인쇄용 iframe 공용) ──
+const LABEL_CSS = `
+.bcl-sheet.bcl-roll{display:flex;flex-direction:column;gap:6px;}
+.bcl-sheet.bcl-a4{background:#fff;box-shadow:0 0 0 1px #ccc;display:grid;box-sizing:border-box;}
+.bcl-label{box-sizing:border-box;border:1px solid #999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:1mm;position:relative;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#1f2430;}
+.bcl-label.bcl-err{border-color:#dc2626;background:#fff5f5;}
+.bcl-label.bcl-divider{background:#EEF2FF;border:1.5px solid ${ACCENT};}
+.bcl-divider-text{font-weight:700;text-align:center;line-height:1.25;word-break:keep-all;padding:1mm;}
+.bcl-code{width:100%;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;position:relative;cursor:move;}
+.bcl-canvas{max-width:100%;max-height:100%;height:auto;display:block;pointer-events:none;}
+.bcl-qr canvas,.bcl-qr img{display:block;max-width:100%;max-height:100%;pointer-events:none;}
+.bcl-text{font-size:2.6mm;text-align:center;line-height:1.2;word-break:break-all;margin-top:0.5mm;flex-shrink:0;}
+.bcl-label [contenteditable="true"]{cursor:text;outline:1px dashed transparent;border-radius:2px;-webkit-user-drag:none;}
+.bcl-label [contenteditable="true"]:hover,.bcl-label [contenteditable="true"]:focus{outline-color:#A78BFA;}
+.bcl-add{display:none;position:absolute;top:1px;right:1px;width:20px;height:20px;border-radius:50%;background:${ACCENT};color:#fff;font-size:14px;line-height:20px;text-align:center;cursor:pointer;z-index:5;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.bcl-label:hover .bcl-add{display:block;}
+.bcl-movable{position:relative;flex-shrink:0;cursor:move;}
+.bcl-movable:hover,.bcl-code:hover{outline:1.5px dashed ${ACCENT};outline-offset:2px;}
+.bcl-handle{display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;left:-6px;width:24px;height:24px;border-radius:7px;background:${ACCENT};color:#fff;font-size:15px;cursor:grab;z-index:7;user-select:none;opacity:0;transition:opacity .12s,transform .12s;box-shadow:0 1px 4px rgba(0,0,0,.35);}
+.bcl-handle:active{cursor:grabbing;}
+.bcl-movable:hover .bcl-handle{opacity:.92;}
+.bcl-handle:hover{opacity:1 !important;transform:scale(1.1);}
+.bcl-custom .bcl-del{display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;right:-6px;width:20px;height:20px;background:#dc2626;color:#fff;border-radius:50%;font-size:13px;cursor:pointer;z-index:8;user-select:none;opacity:0;transition:opacity .12s;box-shadow:0 1px 4px rgba(0,0,0,.35);}
+.bcl-custom:hover .bcl-del{opacity:.92;}
+.bcl-del:hover{opacity:1 !important;}
+.bcl-rh{display:flex;position:absolute;width:18px;height:18px;background:${ACCENT};border:2px solid #fff;border-radius:50%;z-index:6;opacity:0;transition:opacity .12s,transform .12s;box-shadow:0 1px 4px rgba(0,0,0,.35);box-sizing:border-box;}
+.bcl-code:hover .bcl-rh{opacity:.92;}
+.bcl-rh:hover{opacity:1 !important;transform:scale(1.15);}
+.bcl-rh.rh-se{right:-9px;bottom:-9px;cursor:nwse-resize;}
+.bcl-rh.rh-sw{left:-9px;bottom:-9px;cursor:nesw-resize;}
+.bcl-rh.rh-ne{right:-9px;top:-9px;cursor:nesw-resize;}
+.bcl-rh.rh-nw{left:-9px;top:-9px;cursor:nwse-resize;}
+.bcl-ctx{position:fixed;z-index:5000;background:#fff;border:1px solid #E0E5FF;border-radius:10px;box-shadow:0 8px 24px rgba(27,37,89,.2);padding:5px;font-size:12.5px;min-width:180px;font-family:inherit;}
+.bcl-ctx .bcl-ctx-item{padding:8px 12px;border-radius:6px;cursor:pointer;white-space:nowrap;color:#1B2559;}
+.bcl-ctx .bcl-ctx-item:hover{background:#F5F3FF;color:${ACCENT};}
+.bcl-ctx .bcl-ctx-item.danger{color:#E53E3E;}
+.bcl-ctx .bcl-ctx-item.danger:hover{background:#FFF5F5;}
+.bcl-ctx .bcl-ctx-sep{height:1px;background:#E0E5FF;margin:4px 2px;}
+`;
+$('bc-label-style').textContent = LABEL_CSS;
+
+// ── 외부 라이브러리(QR/html2canvas) 지연 로드: 앱 시작 속도에 영향 없도록 페이지 첫 진입 시에만 로드 ──
+let _libPromise = null;
+function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = ()=> rej(new Error('라이브러리 로드 실패: ' + src));
+    document.head.appendChild(s);
+  });
+}
+function ensureLibs(){
+  if(!_libPromise){
+    const jobs = [];
+    if(typeof QRCode === 'undefined') jobs.push(loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'));
+    if(typeof html2canvas === 'undefined') jobs.push(loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'));
+    _libPromise = Promise.all(jobs).catch(err=>{ _libPromise = null; throw err; });
+  }
+  return _libPromise;
+}
+
+const state = { entries: [] };
+let excelAOA = null;
+let failLog = [];
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function flash(el, text, ok){
+  el.style.color = ok===false ? '#E53E3E' : '#1E9E63';
+  el.textContent = text;
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.textContent = ''; }, 4000);
+}
+
+/* ---------- 바코드 데이터베이스 ---------- */
+let uploadDB = { byName:{}, bySku:{}, count:0, updatedAt:null };
+let bcIndex = { list:[], bySku:{}, byName:{}, byCode:{}, byBarcode:{} };
+
+function loadUploadDb(){
+  try{
+    const raw = localStorage.getItem(BC_DB_KEY);
+    uploadDB = raw ? JSON.parse(raw) : { byName:{}, bySku:{}, count:0, updatedAt:null };
+  }catch(e){ uploadDB = { byName:{}, bySku:{}, count:0, updatedAt:null }; }
+}
+
+function rebuildIndex(){
+  loadUploadDb();
+  const idx = { list:[], bySku:{}, byName:{}, byCode:{}, byBarcode:{} };
+  const add = rec=>{
+    if(!rec.barcode) return;
+    idx.list.push(rec);
+    if(rec.sku) idx.bySku[rec.sku] = rec;
+    if(rec.name) idx.byName[rec.name] = rec;
+    if(rec.code) idx.byCode[rec.code] = rec;
+    idx.byBarcode[rec.barcode] = rec;
+  };
+  let cntLt = 0, cntCp = 0;
+  // 우선순위: 추가 업로드 > 쿠팡 기초데이터 > 롯데마트 (나중에 넣은 것이 같은 키를 덮어씀)
+  try{
+    const lt = (typeof lotteBaseLoad === 'function') ? lotteBaseLoad() : {};
+    Object.entries(lt||{}).forEach(([bc,p])=>{
+      add({ src:'lt', name:String(p.displayName||'').trim(), sku:'', code:String(p.spec||'').trim(), barcode:String(bc).trim() });
+      cntLt++;
+    });
+  }catch(e){}
+  try{
+    if(typeof skuBarcodeMap !== 'undefined'){
+      Object.entries(skuBarcodeMap||{}).forEach(([sid,bc])=>{
+        const b = String(bc==null?'':bc).trim(); if(!b) return;
+        const nm = (typeof skuNameMap !== 'undefined' && skuNameMap[sid]) ? String(skuNameMap[sid]).trim() : '';
+        add({ src:'cp', name:nm, sku:String(sid), code:'', barcode:b });
+        cntCp++;
+      });
+    }
+  }catch(e){}
+  Object.values(uploadDB.byName||{}).forEach(r=> add({ src:'up', name:r.name, sku:r.sku||'', code:'', barcode:r.barcode }));
+  bcIndex = idx;
+
+  $('bc-cnt-cp').textContent = cntCp.toLocaleString();
+  $('bc-cnt-lt').textContent = cntLt.toLocaleString();
+  $('bc-cnt-up').textContent = (uploadDB.count||0).toLocaleString();
+  $('bc-dbStatus').textContent = uploadDB.count ? `추가 업로드 ${uploadDB.count}건 (업데이트: ${uploadDB.updatedAt})` : '';
+  const dl = $('bc-nameList');
+  dl.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  Object.keys(idx.byName).forEach(name=> frag.appendChild(new Option(name)));
+  dl.appendChild(frag);
+}
+
+function lookupBarcode(query){
+  if(!query) return null;
+  const q0 = String(query).trim();
+  if(bcIndex.bySku[q0]) return bcIndex.bySku[q0];
+  if(bcIndex.byName[q0]) return bcIndex.byName[q0];
+  if(bcIndex.byCode[q0]) return bcIndex.byCode[q0];
+  if(bcIndex.byBarcode[q0]) return bcIndex.byBarcode[q0];
+  const q = q0.toLowerCase();
+  const matches = Object.values(bcIndex.byName).filter(v=> v.name.toLowerCase().includes(q));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+const SRC_LABEL = { cp:'쿠팡', lt:'롯데마트', up:'업로드' };
+function renderDbSearch(){
+  const q = $('bc-dbSearch').value.trim().toLowerCase();
+  const box = $('bc-dbResult');
+  if(!q){ box.innerHTML = ''; return; }
+  const hits = bcIndex.list.filter(r=>
+    r.name.toLowerCase().includes(q) || r.sku.toLowerCase().includes(q) ||
+    r.code.toLowerCase().includes(q) || r.barcode.toLowerCase().includes(q));
+  if(!hits.length){ box.innerHTML = '<div class="bc-tip" style="padding:6px 0;">검색 결과가 없습니다.</div>'; return; }
+  const shown = hits.slice(0, 100);
+  box.innerHTML = `<div class="bc-tip" style="margin:4px 0 6px;">${hits.length.toLocaleString()}건${hits.length>100?' (상위 100건 표시)':''}</div>
+    <div style="overflow-x:auto;max-height:320px;overflow-y:auto;"><table class="bc-tbl"><thead><tr>
+      <th style="width:70px;">구분</th><th>상품명</th><th>SKU ID / 상품코드</th><th>바코드</th><th style="width:70px;"></th>
+    </tr></thead><tbody>${shown.map((r,i)=>`<tr>
+      <td><span class="bc-src ${r.src}">${SRC_LABEL[r.src]}</span></td>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.sku || r.code)}</td>
+      <td style="font-family:Consolas,monospace;">${escapeHtml(r.barcode)}</td>
+      <td style="text-align:center;"><button type="button" class="bc-btn sm" data-i="${i}">+ 추가</button></td>
+    </tr>`).join('')}</tbody></table></div>`;
+  box.querySelectorAll('button[data-i]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const r = shown[+btn.dataset.i];
+      addRecordToDirect(r);
+      btn.textContent = '✓ 추가됨'; btn.disabled = true;
+    });
+  });
+}
+
+// 검색 결과 → "직접 입력" 표의 빈 행(없으면 새 행)에 채움
+function addRecordToDirect(r){
+  let tr = Array.from(document.querySelectorAll('#bc-directRows tr'))
+    .find(row=> !row.querySelector('.bc-rn').value.trim() && !row.querySelector('.bc-rb').value.trim());
+  if(!tr) tr = addDirectRow();
+  tr.querySelector('.bc-rn').value = r.name;
+  tr.querySelector('.bc-rb').value = r.barcode;
+  tr.querySelector('.bc-rc').value = r.code || '';
+  switchTab('bc-tabDirect');
+}
+
+$('bc-dbSearchBtn').addEventListener('click', renderDbSearch);
+$('bc-dbSearch').addEventListener('keydown', e=>{ if(e.key === 'Enter') renderDbSearch(); });
+
+$('bc-dbFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const wb = XLSX.read(ev.target.result, {type:'array'});
+    const sheetName = wb.SheetNames.find(n=> n.includes('바코드')) || wb.SheetNames[0];
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, defval:''});
+    if(!aoa.length){ alert('빈 시트입니다.'); e.target.value=''; return; }
+    const headers = aoa[0].map(h=> String(h).trim());
+    const skuIdx = headers.findIndex(h=> h.includes('SKU'));
+    const nameIdx = headers.findIndex(h=> h.includes('상품명'));
+    const barcodeIdx = headers.findIndex(h=> h.includes('바코드') && !h.includes('부착'));
+    if(nameIdx<0 || barcodeIdx<0){
+      alert(`"${sheetName}" 시트에서 상품명/바코드 컬럼을 찾지 못했습니다. 시트 구성을 확인해주세요.`);
+      e.target.value=''; return;
+    }
+    const byName = {}, bySku = {};
+    let count = 0;
+    for(let r=1; r<aoa.length; r++){
+      const row = aoa[r];
+      const name = String(row[nameIdx] ?? '').trim();
+      const barcode = String(row[barcodeIdx] ?? '').trim();
+      const sku = skuIdx>=0 ? String(row[skuIdx] ?? '').trim() : '';
+      if(!name || !barcode) continue;
+      const rec = { name, barcode, sku };
+      byName[name] = rec;
+      if(sku) bySku[sku] = rec;
+      count++;
+    }
+    uploadDB = { byName, bySku, count, updatedAt: new Date().toLocaleString('ko-KR') };
+    try{ localStorage.setItem(BC_DB_KEY, JSON.stringify(uploadDB)); }catch(err){ alert('저장 용량이 초과되었습니다.'); }
+    if(typeof _sharedWrite === 'function') _sharedWrite(BC_DB_KEY, uploadDB);
+    rebuildIndex();
+    alert(`추가 바코드 데이터 ${count}건 저장되었습니다.`);
+    e.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+$('bc-dbClear').addEventListener('click', ()=>{
+  if(!uploadDB.count){ alert('삭제할 추가 업로드 데이터가 없습니다.'); return; }
+  if(!confirm('추가 업로드한 바코드 데이터베이스를 삭제하시겠습니까?\n(쿠팡 기초데이터/롯데마트 상품 데이터는 삭제되지 않습니다)')) return;
+  uploadDB = { byName:{}, bySku:{}, count:0, updatedAt:null };
+  try{ localStorage.setItem(BC_DB_KEY, JSON.stringify(uploadDB)); }catch(err){}
+  if(typeof _sharedWrite === 'function') _sharedWrite(BC_DB_KEY, uploadDB);
+  rebuildIndex();
+  renderDbSearch();
+});
+
+/* ---------- 상품위치 QR ---------- */
+$('bc-locationBtn').addEventListener('click', ()=>{
+  const input = $('bc-locationInput');
+  const value = input.value.trim();
+  if(!value){ alert('상품위치를 입력하세요. (예: 3F-A1-35-2)'); return; }
+  state.entries = state.entries.filter(e=> !e.locationTag);
+  state.entries.push({ barcode: value, text: value, name: value, qty: 1, locationTag: true });
+  reportEntries();
+  flash($('bc-locationMsg'), `✓ "${value}" 위치 QR이 미리보기 대상에 추가되었습니다. "미리보기 생성"을 눌러 확인하세요.`);
+  input.value = '';
+  input.focus();
+});
+$('bc-locationInput').addEventListener('keydown', e=>{ if(e.key === 'Enter') $('bc-locationBtn').click(); });
+
+/* ---------- 탭 전환 ---------- */
+function switchTab(tabId){
+  document.querySelectorAll('#barcode-page .bc-tab').forEach(b=> b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('#barcode-page .bc-tabc').forEach(c=> c.classList.toggle('active', c.id === tabId));
+}
+document.querySelectorAll('#barcode-page .bc-tab').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
+
+/* ---------- 라벨 설정 ---------- */
+function syncSettingVisibility(){
+  $('bc-a4Options').style.display = $('bc-paper').value === 'a4' ? 'flex' : 'none';
+  // 라벨 프린터(낱장) 인쇄 안내: 크롬은 프린터 드라이버에 등록된 용지 크기로만 인쇄하므로 드라이버에 같은 크기 용지가 있어야 함
+  const tip = $('bc-rollTip');
+  if(tip){
+    const isRoll = $('bc-paper').value === 'roll';
+    tip.style.display = isRoll ? 'block' : 'none';
+    if(isRoll){
+      const w = $('bc-labelW').value, h = $('bc-labelH').value;
+      tip.innerHTML = `🖨 <b>라벨 프린터 인쇄 전 확인</b> — 이 라벨은 <b>${w} x ${h}mm</b> 크기로 1장씩 출력됩니다. 인쇄 미리보기에서 라벨이 큰 종이 가운데에 작게 보이면, 프린터에 ${w} x ${h}mm 용지가 설정되지 않은 것입니다.<br>`
+        + `① Windows <b>설정 → 프린터 및 스캐너 → (라벨 프린터) → 인쇄 기본 설정</b>에서 용지를 <b>${w} x ${h}mm</b>로 새로 만들거나 선택 &nbsp;② 크롬 인쇄창 <b>기타 설정</b>에서 용지 크기 <b>${w} x ${h}mm</b>, 여백 <b>없음</b>, 배율 <b>기본값(100)</b> 선택 &nbsp;③ 라벨이 90° 돌아가서 나오면 레이아웃(세로/가로)을 바꿔서 인쇄`;
+    }
+  }
+  $('bc-companyField').style.display = $('bc-template').value === 'lotte' ? 'flex' : 'none';
+}
+$('bc-paper').addEventListener('change', syncSettingVisibility);
+$('bc-template').addEventListener('change', (e)=>{
+  syncSettingVisibility();
+  if(e.target.value === 'lotte' && $('bc-preset').value !== '63.5,71.98'){
+    $('bc-preset').value = '63.5,71.98';
+    applyPreset();
+  }
+});
+
+/* 규격 프리셋 (프린텍): A4 여백/간격 자동 계산
+   V3410(40칸)은 실측값, 나머지는 gapX 2mm / gapY 0mm 가정 추정값 → 대량 인쇄 전 1장 테스트 필요 */
+const PRESET_LAYOUT = {
+  '38.1,21.08': { cols:5, rows:13, gapX:2,   gapY:0, verified:false },
+  '26,29.5':    { cols:6, rows:9,  gapX:2,   gapY:0, verified:false },
+  '47,26.9':    { cols:4, rows:10, gapX:2.5, gapY:0, verified:true  },
+  '64,33.86':   { cols:3, rows:8,  gapX:2,   gapY:0, verified:false },
+  '63.5,38.1':  { cols:3, rows:7,  gapX:2,   gapY:0, verified:false },
+  '63.5,46.55': { cols:3, rows:6,  gapX:2,   gapY:0, verified:false },
+  '100,30':     { cols:2, rows:9,  gapX:2,   gapY:0, verified:false },
+  '99.06,33.85':{ cols:2, rows:8,  gapX:2,   gapY:0, verified:false },
+  '76.14,46.68':{ cols:2, rows:6,  gapX:2,   gapY:0, verified:false },
+  '88.9,52':    { cols:2, rows:5,  gapX:2,   gapY:0, verified:false },
+  '99.06,67.71':{ cols:2, rows:4,  gapX:2,   gapY:0, verified:false },
+  '119.12,33.75':{cols:1, rows:8,  gapX:2,   gapY:0, verified:false },
+  '120,43':     { cols:1, rows:6,  gapX:2,   gapY:0, verified:false },
+  '63.5,71.98': { cols:3, rows:4,  gapX:2,   gapY:0, verified:false },
+  '70,71.88':   { cols:2, rows:4,  gapX:2,   gapY:0, verified:false },
+  '99.06,93.11':{ cols:2, rows:3,  gapX:2,   gapY:0, verified:false },
+  '98.73,138.94':{cols:2, rows:2,  gapX:2,   gapY:0, verified:false },
+  '191.5,91':   { cols:1, rows:3,  gapX:0,   gapY:0, verified:false },
+  '199.9,143.51':{cols:1, rows:2,  gapX:0,   gapY:0, verified:false },
+  '210,297':    { cols:1, rows:1,  gapX:0,   gapY:0, verified:true  },
+};
+function applyPreset(){
+  const v = $('bc-preset').value;
+  const note = $('bc-presetNote');
+  if(!v){ note.textContent = ''; saveSettings(); return; }
+  // 롤 라벨(감열 라벨 프린터): 라벨 1장 = 1페이지, A4 배치 없음
+  if(v.startsWith('roll:')){
+    const [rw, rh] = v.slice(5).split(',').map(Number);
+    $('bc-labelW').value = rw;
+    $('bc-labelH').value = rh;
+    $('bc-paper').value = 'roll';
+    note.textContent = `✓ 롤 라벨 ${rw} x ${rh}mm (낱장 라벨 프린터용)으로 설정되었습니다. 프린터 드라이버의 용지 크기도 ${rw} x ${rh}mm로 맞춰주세요.`;
+    syncSettingVisibility();
+    saveSettings();
+    return;
+  }
+  const [w, h] = v.split(',').map(Number);
+  $('bc-labelW').value = w;
+  $('bc-labelH').value = h;
+  $('bc-paper').value = 'a4';
+  if(v === '63.5,71.98') $('bc-template').value = 'lotte';
+  const layout = PRESET_LAYOUT[v];
+  if(layout){
+    const marginX = (210 - w*layout.cols - layout.gapX*(layout.cols-1)) / 2;
+    const marginY = (297 - h*layout.rows - layout.gapY*(layout.rows-1)) / 2;
+    $('bc-a4MarginX').value = Math.round(marginX*100)/100;
+    $('bc-a4MarginY').value = Math.round(marginY*100)/100;
+    $('bc-a4GapX').value = layout.gapX;
+    $('bc-a4GapY').value = layout.gapY;
+    note.textContent = layout.verified
+      ? '✓ 실측 확인된 규격으로 여백/간격이 자동 적용되었습니다.'
+      : '⚠ 여백/간격은 A4 크기에 맞춰 계산된 추정값입니다. 대량 인쇄 전 1장을 실제 라벨지에 테스트 인쇄해 위치를 확인하세요.';
+  } else note.textContent = '';
+  syncSettingVisibility();
+  saveSettings();
+}
+$('bc-preset').addEventListener('change', applyPreset);
+
+// 라벨 설정값 기억(이 PC 기준): 다음에 페이지를 열어도 같은 설정으로 시작
+function saveSettings(){
+  const o = {};
+  document.querySelectorAll('#barcode-page .bc-set').forEach(el=>{ o[el.id] = el.type === 'checkbox' ? el.checked : el.value; });
+  try{ localStorage.setItem(BC_SETTINGS_KEY, JSON.stringify(o)); }catch(e){}
+}
+function restoreSettings(){
+  let o = null;
+  try{ o = JSON.parse(localStorage.getItem(BC_SETTINGS_KEY) || 'null'); }catch(e){}
+  if(o) Object.entries(o).forEach(([id,v])=>{
+    const el = $(id); if(!el) return;
+    if(el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
+  syncSettingVisibility();
+}
+document.querySelectorAll('#barcode-page .bc-set').forEach(el=> el.addEventListener('change', ()=>{ saveSettings(); syncSettingVisibility(); }));
+restoreSettings();
+
+/* ---------- 엑셀 업로드 ---------- */
+$('bc-excelFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const wb = XLSX.read(ev.target.result, {type:'array'});
+    excelAOA = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+    if(!excelAOA.length){ alert('빈 엑셀 파일입니다.'); return; }
+    const headers = excelAOA[0].map((h,i)=> (h===''? `열${i+1}` : String(h)));
+    const sels = ['bc-mapBarcode','bc-mapText','bc-mapQty','bc-mapCode'].map($);
+    sels.forEach(sel=> sel.innerHTML = '');
+    headers.forEach((h,i)=> sels.forEach(sel=> sel.appendChild(new Option(h, i))));
+    [[sels[1],'(사용 안 함)'],[sels[2],'(사용 안 함, 항상 1개)'],[sels[3],'(사용 안 함)']].forEach(([sel,t])=>{
+      sel.insertBefore(new Option(t, '-1'), sel.firstChild); sel.value = '-1';
+    });
+    $('bc-excelMap').style.display = 'block';
+    $('bc-excelRowCount').textContent = `${excelAOA.length - 1}개 행 감지됨`;
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+$('bc-applyExcel').addEventListener('click', ()=>{
+  if(!excelAOA){ alert('먼저 엑셀 파일을 업로드하세요.'); return; }
+  const bIdx = parseInt($('bc-mapBarcode').value, 10);
+  const tIdx = parseInt($('bc-mapText').value, 10);
+  const qIdx = parseInt($('bc-mapQty').value, 10);
+  const cIdx = parseInt($('bc-mapCode').value, 10);
+  const entries = [];
+  for(let r=1; r<excelAOA.length; r++){
+    const row = excelAOA[r];
+    const barcode = String(row[bIdx] ?? '').trim();
+    if(!barcode) continue;
+    const text = tIdx>=0 ? String(row[tIdx] ?? '').trim() : '';
+    const code = cIdx>=0 ? String(row[cIdx] ?? '').trim() : '';
+    let qty = 1;
+    if(qIdx>=0){ const q = parseInt(row[qIdx], 10); if(!isNaN(q) && q>0) qty = q; }
+    entries.push({barcode, text, code, qty});
+  }
+  state.entries = entries;
+  reportEntries();
+});
+
+/* ---------- 직접 입력 ---------- */
+function addDirectRow(){
+  const tbody = $('bc-directRows');
+  const tr = document.createElement('tr');
+  tr.innerHTML =
+    '<td><input type="text" class="bc-rn" list="bc-nameList" placeholder="상품명 / SKU ID / 상품코드"></td>' +
+    '<td><input type="text" class="bc-rb" placeholder="바코드값"></td>' +
+    '<td><input type="text" class="bc-rc" placeholder="상품코드 (선택)"></td>' +
+    '<td><input type="number" class="bc-rq" min="1" step="1" value="1"></td>' +
+    '<td style="text-align:center;"><button type="button" class="bc-btn ghost sm bc-rdel">삭제</button></td>';
+  tbody.appendChild(tr);
+  tr.querySelector('.bc-rdel').addEventListener('click', ()=>{
+    if(tbody.querySelectorAll('tr').length > 1) tr.remove();
+    else tr.querySelectorAll('input').forEach(inp=> inp.value = inp.classList.contains('bc-rq') ? '1' : '');
+  });
+  const nameInput = tr.querySelector('.bc-rn');
+  nameInput.addEventListener('change', ()=>{
+    const barcodeInput = tr.querySelector('.bc-rb');
+    if(barcodeInput.value.trim()) return;
+    const found = lookupBarcode(nameInput.value.trim());
+    if(found){
+      barcodeInput.value = found.barcode;
+      if(found.name) nameInput.value = found.name;
+      const codeInput = tr.querySelector('.bc-rc');
+      if(found.code && !codeInput.value.trim()) codeInput.value = found.code;
+    }
+  });
+  return tr;
+}
+$('bc-addRow').addEventListener('click', ()=> addDirectRow());
+addDirectRow();
+
+$('bc-applyDirect').addEventListener('click', ()=>{
+  const entries = [];
+  document.querySelectorAll('#bc-directRows tr').forEach(row=>{
+    const name = row.querySelector('.bc-rn').value.trim();
+    const barcode = row.querySelector('.bc-rb').value.trim();
+    if(!barcode) return;
+    const code = row.querySelector('.bc-rc').value.trim();
+    let qty = parseInt(row.querySelector('.bc-rq').value, 10);
+    if(isNaN(qty) || qty < 1) qty = 1;
+    entries.push({barcode, text: name, name, code, qty});
+  });
+  state.entries = entries;
+  reportEntries();
+});
+
+/* ---------- 쿠팡 바코드 엑셀 전용 (C:SKU이름 / D:반복횟수 / E:SKU Barcode 고정) ---------- */
+$('bc-coupangFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const wb = XLSX.read(ev.target.result, {type:'array'});
+    const sheetName = wb.SheetNames.find(n=> n.includes('바코드')) || wb.SheetNames[0];
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, defval:''});
+    if(aoa.length < 2){ alert('빈 시트입니다.'); e.target.value=''; return; }
+    const entries = [];
+    let dividerCount = 0;
+    for(let r=1; r<aoa.length; r++){
+      const row = aoa[r];
+      const text = String(row[2] ?? '').trim();
+      const barcode = String(row[4] ?? '').trim();
+      if(!text && !barcode) continue;
+      let qty = parseInt(row[3], 10);
+      if(isNaN(qty) || qty < 1) qty = 1;
+      if(!barcode){ entries.push({divider:true, text, qty:1}); dividerCount++; }
+      else entries.push({barcode, text, name:text, qty});
+    }
+    state.entries = entries;
+    reportEntries();
+    $('bc-coupangStatus').textContent = `✓ 상품 ${entries.length - dividerCount}건 / 센터 구분 ${dividerCount}건 인식됨`;
+    $('bc-preset').value = '47,26.9';
+    applyPreset();
+    e.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+function reportEntries(){
+  const totalCopies = state.entries.reduce((s,e)=>s+e.qty, 0);
+  const el = $('bc-entrySummary');
+  el.classList.toggle('empty', !state.entries.length);
+  el.textContent = state.entries.length
+    ? `✓ 데이터 ${state.entries.length}건 / 인쇄 매수 ${totalCopies}장 준비됨 — 아래 "미리보기 생성"을 눌러주세요.`
+    : '데이터를 입력하고 적용 버튼을 눌러주세요.';
+  $('bc-generate').disabled = state.entries.length === 0;
+}
+
+/* ---------- 설정 읽기 ---------- */
+function getSettings(){
+  const num = (id, d)=> parseFloat($(id).value) || d;
+  return {
+    format: $('bc-format').value,
+    template: $('bc-template').value,
+    companyName: $('bc-company').value.trim(),
+    paperType: $('bc-paper').value,
+    labelW: num('bc-labelW', 50),
+    labelH: num('bc-labelH', 30),
+    a4MarginX: num('bc-a4MarginX', 0),
+    a4MarginY: num('bc-a4MarginY', 0),
+    a4GapX: num('bc-a4GapX', 0),
+    a4GapY: num('bc-a4GapY', 0),
+    showText: $('bc-showText').checked,
+    showValue: $('bc-showValue').checked,
+    textPosition: $('bc-textPos').value,
+    barcodeScale: num('bc-scale', 100),
+    barcodeSideMargin: num('bc-sideMargin', 0),
+    textFontSize: num('bc-textFont', 2.6),
+    valueFontSize: num('bc-valueFont', 12),
+  };
+}
+let lastRenderSettings = null;
+
+function buildRenderList(){
+  const list = [];
+  state.entries.forEach(e=>{
+    for(let i=0; i<e.qty; i++) list.push({barcode: e.barcode, text: e.text, code: e.code || '', divider: !!e.divider, locationTag: !!e.locationTag});
+  });
+  return list;
+}
+
+function pageCss(settings){
+  if(settings.paperType === 'roll'){
+    return `@page{ size:${settings.labelW}mm ${settings.labelH}mm; margin:0; }
+      .bcl-sheet.bcl-roll{gap:0;}
+      .bcl-label{ page-break-after: always; break-after: page; }
+      .bcl-label:last-child{ page-break-after: auto; break-after: auto; }`;
+  }
+  return `@page{ size:A4; margin:0; }
+    .bcl-sheet.bcl-a4{ page-break-after: always; break-after: page; box-shadow:none; }
+    .bcl-sheet.bcl-a4:last-child{ page-break-after: auto; break-after: auto; }`;
+}
+
+/* ---------- 바코드 캔버스를 라벨 크기에 맞춰 생성 ---------- */
+const PX_PER_MM = 3.78;
+function renderBarcodeFitted(canvas, value, format, showValue, targetWidthPx, targetHeightPx, fontSize){
+  let moduleWidth = 2;
+  let ok = true;
+  const build = ()=> JsBarcode(canvas, value, {
+    format, displayValue: showValue, fontSize: fontSize, margin: 3,
+    height: targetHeightPx, width: moduleWidth,
+    valid: (v)=>{ ok = v; }
+  });
+  build();
+  if(ok && canvas.width > targetWidthPx){
+    moduleWidth = Math.max(0.5, moduleWidth * (targetWidthPx / canvas.width));
+    build();
+  }
+  return ok;
+}
+
+/* ---------- 미리보기 라벨 직접 편집 ---------- */
+let activeCtxMenu = null;
+function closeContextMenu(){ if(activeCtxMenu){ activeCtxMenu.remove(); activeCtxMenu = null; } }
+document.addEventListener('mousedown', (e)=>{ if(activeCtxMenu && !activeCtxMenu.contains(e.target)) closeContextMenu(); });
+document.addEventListener('contextmenu', (e)=>{ if(activeCtxMenu && !e.target.closest('.bcl-movable, .bcl-code, .bcl-label')) closeContextMenu(); });
+window.addEventListener('scroll', ()=>{ if(activeCtxMenu) closeContextMenu(); }, true);
+window.addEventListener('resize', ()=>{ if(activeCtxMenu) closeContextMenu(); });
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && activeCtxMenu) closeContextMenu(); });
+
+function openContextMenu(x, y, items){
+  closeContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'bcl-ctx';
+  items.forEach(it=>{
+    if(it.sep){ const s = document.createElement('div'); s.className = 'bcl-ctx-sep'; menu.appendChild(s); return; }
+    const row = document.createElement('div');
+    row.className = 'bcl-ctx-item' + (it.danger ? ' danger' : '');
+    row.textContent = it.label;
+    row.addEventListener('click', ()=>{ closeContextMenu(); it.onClick(); });
+    menu.appendChild(row);
+  });
+  document.body.appendChild(menu);
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  menu.style.left = Math.min(x, window.innerWidth - mw - 6) + 'px';
+  menu.style.top = Math.min(y, window.innerHeight - mh - 6) + 'px';
+  activeCtxMenu = menu;
+}
+
+function bumpFontSize(target, deltaMm){
+  const cur = parseFloat(target.style.fontSize) || 2.6;
+  target.style.fontSize = Math.max(1, Math.round((cur + deltaMm) * 10) / 10) + 'mm';
+}
+
+function resetBlockPosition(el){
+  ['position','left','top','margin','maxWidth','zIndex'].forEach(p=> el.style[p] = '');
+  if(el.classList.contains('bcl-code')){ el.style.width = ''; el.style.height = ''; el.style.flex = ''; }
+}
+
+function showContextMenuFor(el, label, opts, x, y, clickTarget){
+  const items = [];
+  const clickedEditable = clickTarget && clickTarget.closest && clickTarget.closest('[contenteditable="true"]');
+  const editable = opts.fixSize ? null : (clickedEditable || (el.matches('[contenteditable="true"]') ? el : el.querySelector('[contenteditable="true"]')));
+  if(editable){
+    items.push({ label:'✏️ 텍스트 편집', onClick:()=> editable.focus() });
+    items.push({ label:'글자 크게 (+)', onClick:()=> bumpFontSize(editable, 0.3) });
+    items.push({ label:'글자 작게 (-)', onClick:()=> bumpFontSize(editable, -0.3) });
+    items.push({ sep:true });
+  }
+  if(opts.fixSize){
+    const resize = (factor)=>{
+      const w = el.clientWidth, h = el.clientHeight;
+      el.style.flex = '0 0 auto';
+      el.style.width = Math.max(15, Math.round(w*factor)) + 'px';
+      el.style.height = Math.max(15, Math.round(h*factor)) + 'px';
+      const item = el.closest('.bcl-label')._labelItem;
+      const settings = el.closest('.bcl-label')._settings || getSettings();
+      renderCodeContent(el, item, settings, el.clientWidth, el.clientHeight);
+      addResizeHandle(el, item, settings);
+    };
+    items.push({ label:'바코드/QR 크게 (+)', onClick:()=> resize(1.1) });
+    items.push({ label:'바코드/QR 작게 (-)', onClick:()=> resize(0.9) });
+    items.push({ sep:true });
+  }
+  const delBtn = el.querySelector('.bcl-del');
+  if(delBtn) items.push({ label:'🗑 이 텍스트 삭제', danger:true, onClick:()=> delBtn.click() });
+  items.push({ label:'↩ 위치/크기 초기화', onClick:()=> resetBlockPosition(el) });
+  items.push({ label:'＋ 텍스트 줄 추가', onClick:()=> addCustomTextLine(label, getSettings(), null) });
+  openContextMenu(x, y, items);
+}
+
+function beginBlockDrag(el, label, startClientX, startClientY, opts){
+  const labelRect = label.getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  const origLeft = elRect.left - labelRect.left;
+  const origTop = elRect.top - labelRect.top;
+  el.style.position = 'absolute';
+  el.style.margin = '0';
+  el.style.left = origLeft + 'px';
+  el.style.top = origTop + 'px';
+  el.style.zIndex = '10';
+  if(opts.fixSize){ el.style.width = elRect.width + 'px'; el.style.height = elRect.height + 'px'; }
+  else el.style.maxWidth = Math.max(10, label.clientWidth - origLeft - 2) + 'px';
+  function onMove(ev){
+    ev.preventDefault();
+    el.style.left = Math.max(0, origLeft + ev.clientX - startClientX) + 'px';
+    el.style.top = Math.max(0, origTop + ev.clientY - startClientY) + 'px';
+  }
+  function onUp(){
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+// 클릭=편집, 4px 이상 끌기=이동 (텍스트칸), 그 외 몸통은 바로 이동
+function makeMovable(el, label, opts){
+  opts = opts || {};
+  el.classList.add('bcl-movable');
+  el.addEventListener('dragstart', e=>e.preventDefault());
+  const handle = document.createElement('span');
+  handle.className = 'bcl-handle bcl-noprint';
+  handle.textContent = '✥';
+  handle.title = '드래그해서 위치 이동';
+  el.appendChild(handle);
+  handle.addEventListener('mousedown', (e)=>{
+    if(e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    beginBlockDrag(el, label, e.clientX, e.clientY, opts);
+  });
+  el.addEventListener('mousedown', (e)=>{
+    if(e.button !== 0 || e.target === handle) return;
+    if(e.target.closest('.bcl-rh, .bcl-del, .bcl-add')) return;
+    const editTarget = opts.fixSize ? null : e.target.closest('[contenteditable="true"]');
+    if(!editTarget){
+      e.preventDefault();
+      beginBlockDrag(el, label, e.clientX, e.clientY, opts);
+      return;
+    }
+    const startX = e.clientX, startY = e.clientY;
+    function onPreMove(ev){
+      if(Math.abs(ev.clientX - startX) > 4 || Math.abs(ev.clientY - startY) > 4){
+        document.removeEventListener('mousemove', onPreMove);
+        document.removeEventListener('mouseup', onPreUp);
+        if(document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        beginBlockDrag(el, label, startX, startY, opts);
+      }
+    }
+    function onPreUp(){
+      document.removeEventListener('mousemove', onPreMove);
+      document.removeEventListener('mouseup', onPreUp);
+    }
+    document.addEventListener('mousemove', onPreMove);
+    document.addEventListener('mouseup', onPreUp);
+  });
+  el.addEventListener('contextmenu', (e)=>{
+    e.preventDefault(); e.stopPropagation();
+    showContextMenuFor(el, label, opts, e.clientX, e.clientY, e.target);
+  });
+  return handle;
+}
+
+function buildCustomLine(text, fontSize){
+  const wrap = document.createElement('div');
+  wrap.className = 'bcl-custom';
+  const t = document.createElement('div');
+  t.className = 'bcl-text';
+  t.contentEditable = 'true';
+  t.style.fontSize = fontSize;
+  t.style.margin = '0.5mm 0';
+  t.textContent = text;
+  wrap.appendChild(t);
+  const del = document.createElement('span');
+  del.className = 'bcl-del bcl-noprint';
+  del.textContent = '×';
+  del.title = '이 텍스트 삭제';
+  del.addEventListener('click', (e)=>{ e.stopPropagation(); wrap.remove(); });
+  wrap.appendChild(del);
+  return { wrap, t };
+}
+
+function addCustomTextLine(labelDiv, settings, refNode){
+  const { wrap, t } = buildCustomLine('텍스트 입력', settings.textFontSize + 'mm');
+  t.addEventListener('focus', function onFocus(){
+    if(this.textContent === '텍스트 입력') this.textContent = '';
+    this.removeEventListener('focus', onFocus);
+  });
+  if(refNode) labelDiv.insertBefore(wrap, refNode); else labelDiv.appendChild(wrap);
+  makeMovable(wrap, labelDiv, {});
+  t.focus();
+}
+
+function addLabelEditControls(div, settings){
+  const addBtn = document.createElement('div');
+  addBtn.className = 'bcl-add bcl-noprint';
+  addBtn.textContent = '+';
+  addBtn.title = '텍스트 추가';
+  addBtn.addEventListener('click', (e)=>{ e.stopPropagation(); addCustomTextLine(div, settings, null); });
+  div.appendChild(addBtn);
+  div.addEventListener('contextmenu', (e)=>{
+    if(e.target !== div) return;
+    e.preventDefault();
+    openContextMenu(e.clientX, e.clientY, [{ label:'＋ 텍스트 줄 추가', onClick:()=> addCustomTextLine(div, settings, null) }]);
+  });
+}
+
+function renderCodeContent(codeBox, item, settings, targetWidthPx, targetHeightPx){
+  codeBox.querySelectorAll('.bcl-qr, .bcl-canvas').forEach(n=>n.remove());
+  let ok = true;
+  if(settings.format === 'QRCODE'){
+    const qrSize = Math.max(10, Math.round(Math.min(targetWidthPx, targetHeightPx)));
+    const qrDiv = document.createElement('div');
+    qrDiv.className = 'bcl-qr';
+    codeBox.insertBefore(qrDiv, codeBox.firstChild);
+    new QRCode(qrDiv, { text: item.barcode, width: qrSize, height: qrSize, correctLevel: QRCode.CorrectLevel.M });
+  } else {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'bcl-canvas';
+    codeBox.insertBefore(canvas, codeBox.firstChild);
+    ok = renderBarcodeFitted(canvas, item.barcode, settings.format, settings.showValue, Math.max(10, targetWidthPx), Math.max(10, targetHeightPx), settings.valueFontSize);
+  }
+  return ok;
+}
+
+function addResizeHandle(codeBox, item, settings){
+  codeBox.querySelectorAll('.bcl-rh').forEach(n=>n.remove());
+  [{ cls:'rh-se', sx:1, sy:1 }, { cls:'rh-sw', sx:-1, sy:1 }, { cls:'rh-ne', sx:1, sy:-1 }, { cls:'rh-nw', sx:-1, sy:-1 }].forEach(c=>{
+    const handle = document.createElement('div');
+    handle.className = `bcl-rh ${c.cls} bcl-noprint`;
+    handle.title = '드래그해서 크기 조절';
+    codeBox.appendChild(handle);
+    handle.addEventListener('mousedown', (e)=>{
+      e.stopPropagation(); e.preventDefault();
+      const startX = e.clientX, startY = e.clientY;
+      const rect = codeBox.getBoundingClientRect();
+      const parent = codeBox.offsetParent;
+      const parentRect = parent ? parent.getBoundingClientRect() : rect;
+      const startLeft = rect.left - parentRect.left;
+      const startTop = rect.top - parentRect.top;
+      const wasAbsolute = codeBox.style.position === 'absolute';
+      codeBox.style.flex = '0 0 auto';
+      codeBox.style.width = rect.width + 'px';
+      codeBox.style.height = rect.height + 'px';
+      function onMove(ev){
+        const newW = Math.max(15, rect.width + c.sx * (ev.clientX - startX));
+        const newH = Math.max(15, rect.height + c.sy * (ev.clientY - startY));
+        codeBox.style.width = newW + 'px';
+        codeBox.style.height = newH + 'px';
+        if(wasAbsolute){
+          if(c.sx < 0) codeBox.style.left = (startLeft + (rect.width - newW)) + 'px';
+          if(c.sy < 0) codeBox.style.top = (startTop + (rect.height - newH)) + 'px';
+        }
+      }
+      function onUp(){
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        renderCodeContent(codeBox, item, settings, codeBox.clientWidth, codeBox.clientHeight);
+        addResizeHandle(codeBox, item, settings);
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+  });
+}
+
+// 1번 라벨의 배치(위치/크기/글자크기/추가 텍스트)를 나머지 라벨에 적용 (각 라벨 고유 내용은 유지)
+function applyFirstLabelToAll(){
+  const msg = $('bc-applyMsg');
+  const labels = Array.from(document.querySelectorAll('#bc-previewArea .bcl-label'))
+    .filter(l=>!l.classList.contains('bcl-divider') && !l.classList.contains('bcl-err'));
+  if(labels.length < 2){ flash(msg, '적용할 다른 라벨이 없습니다 (라벨이 1개뿐이거나 미리보기가 없습니다).', false); return; }
+  const first = labels[0];
+  const settings = getSettings();
+
+  const roleLayout = {};
+  ['header','company','text'].forEach(role=>{
+    const el = first.querySelector(`[data-role="${role}"]`);
+    if(!el) return;
+    const moved = el.style.position === 'absolute';
+    const layout = { moved };
+    if(moved){ layout.left = el.style.left; layout.top = el.style.top; layout.maxWidth = el.style.maxWidth; }
+    if(el.matches('[contenteditable="true"]')) layout.fontSize = el.style.fontSize;
+    else layout.childFontSizes = Array.from(el.children).filter(c=>c.isContentEditable).map(c=>c.style.fontSize);
+    roleLayout[role] = layout;
+  });
+
+  const cbFirst = first.querySelector('.bcl-code');
+  let codeBoxLayout = null;
+  if(cbFirst){
+    const moved = cbFirst.style.position === 'absolute';
+    const resized = !!(cbFirst.style.width || cbFirst.style.height);
+    if(moved || resized) codeBoxLayout = { moved, left: cbFirst.style.left, top: cbFirst.style.top, width: cbFirst.style.width, height: cbFirst.style.height };
+  }
+
+  const customLines = Array.from(first.querySelectorAll('.bcl-custom')).map(w=>{
+    const textEl = w.querySelector('.bcl-text');
+    return { text: textEl.textContent, fontSize: textEl.style.fontSize, position: w.style.position, left: w.style.left, top: w.style.top, maxWidth: w.style.maxWidth };
+  });
+
+  labels.slice(1).forEach(lbl=>{
+    ['header','company','text'].forEach(role=>{
+      const layout = roleLayout[role];
+      if(!layout) return;
+      const el = lbl.querySelector(`[data-role="${role}"]`);
+      if(!el) return;
+      if(layout.moved){
+        el.style.position = 'absolute'; el.style.margin = '0';
+        el.style.left = layout.left; el.style.top = layout.top;
+        if(layout.maxWidth) el.style.maxWidth = layout.maxWidth;
+        el.style.zIndex = '10';
+      } else {
+        ['position','margin','left','top','maxWidth','zIndex'].forEach(p=> el.style[p] = '');
+      }
+      if(layout.fontSize) el.style.fontSize = layout.fontSize;
+      else if(layout.childFontSizes){
+        Array.from(el.children).filter(c=>c.isContentEditable).forEach((c,i)=>{ if(layout.childFontSizes[i]) c.style.fontSize = layout.childFontSizes[i]; });
+      }
+    });
+
+    if(codeBoxLayout){
+      const cb = lbl.querySelector('.bcl-code');
+      const item = lbl._labelItem;
+      const lblSettings = lbl._settings || settings;
+      if(cb && item){
+        if(codeBoxLayout.moved){
+          cb.style.position = 'absolute'; cb.style.margin = '0';
+          cb.style.left = codeBoxLayout.left; cb.style.top = codeBoxLayout.top;
+          cb.style.zIndex = '10';
+        } else cb.style.flex = '0 0 auto';
+        cb.style.width = codeBoxLayout.width;
+        cb.style.height = codeBoxLayout.height;
+        renderCodeContent(cb, item, lblSettings, cb.clientWidth, cb.clientHeight);
+        addResizeHandle(cb, item, lblSettings);
+      }
+    }
+
+    lbl.querySelectorAll('.bcl-custom').forEach(n=>n.remove());
+    customLines.forEach(cl=>{
+      const { wrap } = buildCustomLine(cl.text, cl.fontSize || (settings.textFontSize + 'mm'));
+      lbl.appendChild(wrap);
+      if(cl.position === 'absolute'){
+        wrap.style.position = 'absolute'; wrap.style.margin = '0';
+        wrap.style.left = cl.left; wrap.style.top = cl.top;
+        if(cl.maxWidth) wrap.style.maxWidth = cl.maxWidth;
+        wrap.style.zIndex = '10';
+      }
+      makeMovable(wrap, lbl, {});
+    });
+  });
+  flash(msg, `✓ 1번 라벨의 배치를 나머지 ${labels.length - 1}개 라벨에 적용했습니다.`);
+}
+
+function makeLabelNode(item, settings){
+  // 상품위치 QR은 전역 형식/템플릿과 무관하게 항상 QR + 기본형
+  if(item.locationTag) settings = Object.assign({}, settings, { format: 'QRCODE', template: 'basic', showText: true });
+
+  const div = document.createElement('div');
+  div.className = 'bcl-label';
+  div.style.width = settings.labelW + 'mm';
+  div.style.height = settings.labelH + 'mm';
+  div._labelItem = item;
+  div._settings = settings;
+
+  if(item.divider){
+    div.classList.add('bcl-divider');
+    const t = document.createElement('div');
+    t.className = 'bcl-divider-text';
+    t.contentEditable = 'true';
+    t.style.fontSize = Math.max(settings.textFontSize * 1.4, 4) + 'mm';
+    t.textContent = item.text;
+    div.appendChild(t);
+    makeMovable(t, div, {});
+    addLabelEditControls(div, settings);
+    return div;
+  }
+
+  const isLotte = settings.template === 'lotte';
+  if(isLotte){
+    div.style.alignItems = 'stretch';
+    div.style.justifyContent = 'space-between';
+    div.style.padding = '1.5mm 2mm';
+    const header = document.createElement('div');
+    header.dataset.role = 'header';
+    header.style.textAlign = 'left';
+    header.style.flexShrink = '0';
+    const addLine = txt=>{
+      const ln = document.createElement('div');
+      ln.contentEditable = 'true';
+      ln.style.fontSize = settings.textFontSize + 'mm';
+      ln.style.lineHeight = '1.3';
+      ln.textContent = txt;
+      header.appendChild(ln);
+    };
+    if(item.code) addLine(`상품코드 : ${item.code}`);
+    if(item.text) addLine(item.text);
+    div.appendChild(header);
+    makeMovable(header, div, {});
+  }
+
+  const codeBox = document.createElement('div');
+  codeBox.className = 'bcl-code';
+  div.appendChild(codeBox);
+
+  try{
+    const scale = settings.barcodeScale / 100;
+    const usableW = Math.max(5, settings.labelW - settings.barcodeSideMargin * 2);
+    let ok;
+    if(settings.format === 'QRCODE'){
+      const qrSize = Math.round(Math.min(usableW, settings.labelH * (settings.showText ? 0.75 : 0.95)) * PX_PER_MM * scale);
+      ok = renderCodeContent(codeBox, item, settings, qrSize, qrSize);
+    } else {
+      const targetW = Math.round(usableW * PX_PER_MM * scale);
+      const heightRatio = isLotte ? 0.4 : (settings.showText ? 0.55 : 0.75);
+      const targetH = Math.round(settings.labelH * heightRatio * PX_PER_MM * scale);
+      ok = renderCodeContent(codeBox, item, settings, targetW, targetH);
+    }
+    if(!ok) throw new Error('형식에 맞지 않는 값 (EAN-13은 12~13자리 숫자여야 함)');
+  }catch(err){
+    failLog.push(`${item.barcode} : ${err.message}`);
+    div.classList.add('bcl-err');
+    div.innerHTML = `<div style="color:#dc2626;font-size:2.2mm;text-align:center;padding:2mm;">생성 실패<br>${escapeHtml(item.barcode)}</div>`;
+    return div;
+  }
+  addResizeHandle(codeBox, item, settings);
+  makeMovable(codeBox, div, {fixSize:true});
+
+  if(isLotte){
+    const company = document.createElement('div');
+    company.dataset.role = 'company';
+    company.contentEditable = 'true';
+    company.style.textAlign = 'center';
+    company.style.fontSize = settings.textFontSize + 'mm';
+    company.style.lineHeight = '1.3';
+    company.style.flexShrink = '0';
+    company.textContent = settings.companyName;
+    div.appendChild(company);
+    makeMovable(company, div, {});
+    addLabelEditControls(div, settings);
+    return div;
+  }
+
+  if(settings.showText && item.text){
+    const t = document.createElement('div');
+    t.className = 'bcl-text';
+    t.dataset.role = 'text';
+    t.contentEditable = 'true';
+    t.style.fontSize = settings.textFontSize + 'mm';
+    t.textContent = item.text;
+    if(settings.textPosition === 'above'){
+      t.style.marginTop = '0';
+      t.style.marginBottom = '0.5mm';
+      div.insertBefore(t, codeBox);
+    } else div.appendChild(t);
+    makeMovable(t, div, {});
+  }
+  addLabelEditControls(div, settings);
+  return div;
+}
+
+/* ---------- 미리보기 생성 ---------- */
+function setOutputButtons(on){
+  ['bc-print','bc-pdf','bc-addTextAll','bc-applyFirstAll'].forEach(id=> $(id).disabled = !on);
+}
+
+async function renderPreview(){
+  const btn = $('bc-generate');
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = '생성 중...';
+  try{
+    if(typeof JsBarcode === 'undefined') throw new Error('바코드 라이브러리(JsBarcode)를 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+    try{ await ensureLibs(); }
+    catch(err){ if(typeof QRCode === 'undefined' && (getSettings().format === 'QRCODE' || state.entries.some(e=>e.locationTag))) throw err; }
+    failLog = [];
+    const settings = getSettings();
+    lastRenderSettings = settings;
+    const list = buildRenderList();
+    const area = $('bc-previewArea');
+    area.innerHTML = '';
+
+    if(settings.paperType === 'roll'){
+      const sheet = document.createElement('div');
+      sheet.className = 'bcl-sheet bcl-roll';
+      list.forEach(item => sheet.appendChild(makeLabelNode(item, settings)));
+      area.appendChild(sheet);
+    } else {
+      const usableW = 210 - settings.a4MarginX * 2;
+      const usableH = 297 - settings.a4MarginY * 2;
+      const EPS = 1e-6;
+      const cols = Math.max(1, Math.floor((usableW + settings.a4GapX) / (settings.labelW + settings.a4GapX) + EPS));
+      const rows = Math.max(1, Math.floor((usableH + settings.a4GapY) / (settings.labelH + settings.a4GapY) + EPS));
+      const perPage = cols * rows;
+      for(let p=0; p<list.length; p+=perPage){
+        const sheet = document.createElement('div');
+        sheet.className = 'bcl-sheet bcl-a4';
+        Object.assign(sheet.style, {
+          width:'210mm', height:'297mm',
+          padding:`${settings.a4MarginY}mm ${settings.a4MarginX}mm`,
+          gridTemplateColumns:`repeat(${cols}, ${settings.labelW}mm)`,
+          gridAutoRows:`${settings.labelH}mm`,
+          columnGap:`${settings.a4GapX}mm`, rowGap:`${settings.a4GapY}mm`,
+        });
+        list.slice(p, p+perPage).forEach(item => sheet.appendChild(makeLabelNode(item, settings)));
+        area.appendChild(sheet);
+      }
+    }
+
+    const failBox = $('bc-errorList');
+    if(failLog.length){
+      failBox.style.display = 'block';
+      failBox.innerHTML = `실패 ${failLog.length}건:<br>` + failLog.slice(0,30).map(escapeHtml).join('<br>');
+    } else failBox.style.display = 'none';
+    $('bc-previewSummary').textContent = `총 ${list.length}장 · 성공 ${list.length - failLog.length}장 · 실패 ${failLog.length}장`;
+    setOutputButtons(list.length > 0);
+  }catch(err){
+    console.error(err);
+    alert('미리보기 생성 중 오류: ' + err.message);
+  }finally{
+    btn.textContent = orig;
+    btn.disabled = state.entries.length === 0;
+  }
+}
+$('bc-generate').addEventListener('click', renderPreview);
+
+$('bc-addTextAll').addEventListener('click', ()=>{
+  const settings = getSettings();
+  document.querySelectorAll('#bc-previewArea .bcl-label').forEach(lbl=> addCustomTextLine(lbl, settings, null));
+});
+$('bc-applyFirstAll').addEventListener('click', applyFirstLabelToAll);
+
+/* ---------- 인쇄: 앱 화면과 분리된 숨김 iframe에 라벨만 복제해서 인쇄 (다른 페이지 레이아웃에 영향 없음) ---------- */
+function cloneForOutput(){
+  const area = $('bc-previewArea');
+  const clone = area.cloneNode(true);
+  const srcCanvases = area.querySelectorAll('canvas');
+  const dstCanvases = clone.querySelectorAll('canvas');
+  srcCanvases.forEach((c, i)=>{
+    const img = document.createElement('img');
+    try{ img.src = c.toDataURL('image/png'); }catch(e){}
+    img.className = c.className;
+    img.setAttribute('style', c.getAttribute('style') || '');
+    dstCanvases[i].replaceWith(img);
+  });
+  clone.querySelectorAll('.bcl-noprint').forEach(n=> n.remove());
+  clone.querySelectorAll('[contenteditable]').forEach(n=> n.removeAttribute('contenteditable'));
+  return clone;
+}
+
+function printLabels(){
+  if(!document.querySelector('#bc-previewArea .bcl-label')){ alert('먼저 미리보기를 생성하세요.'); return; }
+  const settings = lastRenderSettings || getSettings();
+  const clone = cloneForOutput();
+  const old = $('bc-print-frame'); if(old) old.remove();
+  const frame = document.createElement('iframe');
+  frame.id = 'bc-print-frame';
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>바코드라벨</title><style>
+    ${LABEL_CSS}
+    html,body{margin:0;padding:0;background:#fff;}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #bc-previewArea{display:block;}
+    .bcl-label{border-color:transparent;}
+    .bcl-movable:hover,.bcl-code:hover{outline:none;}
+    ${pageCss(settings)}
+  </style></head><body>${clone.outerHTML}</body></html>`);
+  doc.close();
+  const imgs = Array.from(doc.images);
+  Promise.all(imgs.map(im=> im.complete ? Promise.resolve() : new Promise(r=>{ im.onload = im.onerror = r; }))).then(()=>{
+    setTimeout(()=>{
+      // 주의: 인쇄창이 열려 있는 동안 iframe을 지우면 '인쇄' 버튼을 눌러도 출력이 취소됨(미리보기는 보이는데 인쇄가 안 되던 원인).
+      // → 인쇄창이 닫힌(afterprint) 뒤에만 정리하고, 그 외엔 다음 인쇄 시작 시 이전 iframe을 지움.
+      const w = frame.contentWindow;
+      w.addEventListener('afterprint', ()=>{ setTimeout(()=>{ if(frame.isConnected) frame.remove(); }, 3000); });
+      w.focus();
+      w.print();
+    }, 80);
+  });
+}
+$('bc-print').addEventListener('click', printLabels);
+
+/* ---------- PDF 다운로드 ---------- */
+async function exportPdf(){
+  const settings = lastRenderSettings || getSettings();
+  const btn = $('bc-pdf');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'PDF 생성 중...';
+  try{
+    await ensureLibs();
+    const { jsPDF } = window.jspdf;
+    let pdf;
+    if(settings.paperType === 'roll'){
+      const labels = document.querySelectorAll('#bc-previewArea .bcl-label');
+      if(!labels.length){ alert('먼저 미리보기를 생성하세요.'); return; }
+      for(let i=0; i<labels.length; i++){
+        btn.textContent = `PDF 생성 중... (${i+1}/${labels.length})`;
+        const canvas = await html2canvas(labels[i], { scale:4, backgroundColor:'#ffffff' });
+        const img = canvas.toDataURL('image/png');
+        if(i === 0) pdf = new jsPDF({ unit:'mm', format:[settings.labelW, settings.labelH], orientation: settings.labelW > settings.labelH ? 'landscape' : 'portrait' });
+        else pdf.addPage([settings.labelW, settings.labelH], settings.labelW > settings.labelH ? 'landscape' : 'portrait');
+        pdf.addImage(img, 'PNG', 0, 0, settings.labelW, settings.labelH, undefined, 'FAST');
+      }
+    } else {
+      const sheets = document.querySelectorAll('#bc-previewArea .bcl-sheet.bcl-a4');
+      if(!sheets.length){ alert('먼저 미리보기를 생성하세요.'); return; }
+      for(let i=0; i<sheets.length; i++){
+        btn.textContent = `PDF 생성 중... (${i+1}/${sheets.length})`;
+        const canvas = await html2canvas(sheets[i], { scale:2.5, backgroundColor:'#ffffff' });
+        const img = canvas.toDataURL('image/png');
+        if(i === 0) pdf = new jsPDF({ unit:'mm', format:'a4' });
+        else pdf.addPage('a4');
+        pdf.addImage(img, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+      }
+    }
+    pdf.save(`바코드라벨_${new Date().toISOString().slice(0,10)}.pdf`);
+  }catch(err){
+    console.error(err);
+    alert('PDF 생성 중 오류: ' + err.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+$('bc-pdf').addEventListener('click', exportPdf);
+
+/* ---------- 초기화 ---------- */
+$('bc-reset').addEventListener('click', ()=>{
+  if(state.entries.length && !confirm('입력한 데이터와 미리보기를 모두 초기화할까요?\n(라벨 설정과 바코드 데이터베이스는 유지됩니다)')) return;
+  state.entries = [];
+  excelAOA = null;
+  $('bc-excelFile').value = '';
+  $('bc-excelMap').style.display = 'none';
+  $('bc-coupangStatus').textContent = '';
+  $('bc-directRows').innerHTML = '';
+  addDirectRow();
+  reportEntries();
+  $('bc-previewArea').innerHTML = '<div class="bc-preview-empty">미리보기가 여기에 표시됩니다.</div>';
+  $('bc-previewSummary').textContent = '';
+  $('bc-errorList').style.display = 'none';
+  setOutputButtons(false);
+});
+
+/* ---------- 페이지 열기/닫기 (사이드바 공통 메뉴) ---------- */
+window.openBarcodePage = function(){
+  closeAllSubPages();
+  $('barcode-page').style.display = 'block';
+  setSidebarActive('barcode');
+  rebuildIndex(); // 기초데이터/롯데마트 상품/추가 업로드가 바뀌었을 수 있으니 열 때마다 최신 반영
+  if($('bc-dbSearch').value.trim()) renderDbSearch();
+  ensureLibs().catch(err=> console.warn('[바코드] ' + err.message));
+};
+window.closeBarcodePage = function(){
+  $('barcode-page').style.display = 'none';
+  const stack = $('sb-menu-stack');
+  if(stack && stack.classList.contains('lotte-active') && typeof openLotteBasePage === 'function') openLotteBasePage();
+  else setSidebarActive('main');
+};
+})();
 </script>
 </body>
 </html>
