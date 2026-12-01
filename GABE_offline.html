@@ -899,6 +899,16 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           <div class="bc-field"><label>용지 타입</label>
             <select id="bc-paper" class="bc-set"><option value="roll">낱장 라벨 (라벨 프린터)</option><option value="a4">A4 시트 (여러 개 배치)</option></select>
           </div>
+          <div class="bc-field" id="bc-rollModeField"><label>라벨 프린터 출력 방식</label>
+            <select id="bc-rollMode" class="bc-set">
+              <option value="printer">① 프린터 용지 설정 따르기 (권장)</option>
+              <option value="rot90">② 90° 회전해서 출력</option>
+              <option value="rot270">③ 90° 반대방향 회전해서 출력</option>
+              <option value="css">④ 라벨 크기로 용지 강제 지정 (이전 방식)</option>
+            </select>
+          </div>
+          <div class="bc-field" id="bc-offXField"><label>인쇄 위치 보정 →(mm)</label><input type="number" id="bc-offX" class="bc-set" value="0" step="0.5" title="+ 값이면 오른쪽, - 값이면 왼쪽으로 이동"></div>
+          <div class="bc-field" id="bc-offYField"><label>인쇄 위치 보정 ↓(mm)</label><input type="number" id="bc-offY" class="bc-set" value="0" step="0.5" title="+ 값이면 아래, - 값이면 위로 이동"></div>
           <div class="bc-field"><label>라벨 가로(mm)</label><input type="number" id="bc-labelW" class="bc-set" value="50" min="5" step="0.5"></div>
           <div class="bc-field"><label>라벨 세로(mm)</label><input type="number" id="bc-labelH" class="bc-set" value="30" min="5" step="0.5"></div>
         </div>
@@ -17317,10 +17327,18 @@ function syncSettingVisibility(){
   if(tip){
     const isRoll = $('bc-paper').value === 'roll';
     tip.style.display = isRoll ? 'block' : 'none';
+    $('bc-rollModeField').style.display = isRoll ? 'flex' : 'none';
+    $('bc-offXField').style.display = isRoll ? 'flex' : 'none';
+    $('bc-offYField').style.display = isRoll ? 'flex' : 'none';
     if(isRoll){
       const w = $('bc-labelW').value, h = $('bc-labelH').value;
-      tip.innerHTML = `🖨 <b>라벨 프린터 인쇄 전 확인</b> — 이 라벨은 <b>${w} x ${h}mm</b> 크기로 1장씩 출력됩니다. 인쇄 미리보기에서 라벨이 큰 종이 가운데에 작게 보이면, 프린터에 ${w} x ${h}mm 용지가 설정되지 않은 것입니다.<br>`
-        + `① Windows <b>설정 → 프린터 및 스캐너 → (라벨 프린터) → 인쇄 기본 설정</b>에서 용지를 <b>${w} x ${h}mm</b>로 새로 만들거나 선택 &nbsp;② 크롬 인쇄창 <b>기타 설정</b>에서 용지 크기 <b>${w} x ${h}mm</b>, 여백 <b>없음</b>, 배율 <b>기본값(100)</b> 선택 &nbsp;③ 라벨이 90° 돌아가서 나오면 레이아웃(세로/가로)을 바꿔서 인쇄`;
+      const portraitWarn = (+w < +h && +h <= 60)
+        ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;">⚠ 지금 라벨 크기가 <b>가로 ${w} · 세로 ${h}mm</b>(세로로 긴 라벨)로 되어 있습니다. 50 x 30 바코드 라벨이라면 <b>라벨 가로 50, 세로 30</b>으로 되돌려 주세요. 회전(②/③)은 프로그램이 알아서 하므로 가로/세로 값을 바꿀 필요가 없습니다.</div>`
+        : '';
+      tip.innerHTML = `🖨 <b>라벨 프린터 인쇄 전 확인</b> — 라벨 가로/세로는 <b>롤에 붙은 라벨을 글자가 바로 읽히는 방향으로 봤을 때의 크기</b>입니다(50 x 30 바코드 라벨 = 가로 50, 세로 30). 지금은 <b>가로 ${w} x 세로 ${h}mm</b>로 1장씩 출력됩니다.<br>`
+        + `① 프린터 드라이버 용지(Windows <b>설정 → 프린터 및 스캐너 → (라벨 프린터) → 인쇄 기본 설정</b>)는 <b>너비 ${w} x 높이 ${h}mm</b> — 출력 방식을 ②/③으로 바꿔도 이 값은 그대로 둡니다 &nbsp;② 크롬/엣지 인쇄창 <b>기타 설정</b>: 여백 <b>없음</b>, 배율 <b>기본값(100)</b> &nbsp;③ 라벨이 90° 돌아가서 나오면 <b>라벨 프린터 출력 방식</b>을 ②/③으로 바꿔서 출력, 1~2mm 밀리면 <b>인쇄 위치 보정</b>으로 맞추기<br>`
+        + `✅ <b>정상 확인법</b>: 인쇄 미리보기 종이 모양이 <b>가로 ${w} · 세로 ${h}</b>이고 글자가 바로 서 있으면 정상입니다. 미리보기 종이가 세로로 길게(${h} x ${w}) 보이면 라벨 2장에 걸쳐 찍히니, 프린터 드라이버 용지의 너비/높이 값을 확인하세요.`
+        + portraitWarn;
     }
   }
   $('bc-companyField').style.display = $('bc-template').value === 'lotte' ? 'flex' : 'none';
@@ -17580,6 +17598,24 @@ function buildRenderList(){
 
 function pageCss(settings){
   if(settings.paperType === 'roll'){
+    const mode = $('bc-rollMode').value;
+    if(mode === 'rot90' || mode === 'rot270'){
+      // ②③: 회전 후 페이지는 세로형(라벨세로 x 라벨가로)이라 '세로 방향' 작업으로 나감 → 드라이버 추가 회전 없음.
+      // 용지 크기를 정확히 지정해야 배율/여백 없이 라벨에 딱 맞음
+      return `@page{ size:${settings.labelH}mm ${settings.labelW}mm; margin:0; }
+      html,body{width:${settings.labelH}mm;}
+      .bcl-sheet.bcl-roll{gap:0;}
+      .bcl-page{ page-break-after: always; break-after: page; overflow:hidden; position:relative; }
+      .bcl-page:last-child{ page-break-after: auto; break-after: auto; }`;
+    }
+    if(mode !== 'css'){
+      // ①: 용지 크기를 강제하지 않음 → 프린터 드라이버 용지 + 인쇄창 레이아웃(세로/가로)이 그대로 적용됨
+      // (@page size를 지정하면 크롬/엣지가 가로 라벨을 '가로 방향' 작업으로 보내 드라이버가 90° 돌려 찍고, 레이아웃 변경도 무시됨)
+      return `@page{ margin:0; }
+      .bcl-sheet.bcl-roll{gap:0;}
+      .bcl-page{ page-break-after: always; break-after: page; overflow:hidden; position:relative; }
+      .bcl-page:last-child{ page-break-after: auto; break-after: auto; }`;
+    }
     return `@page{ size:${settings.labelW}mm ${settings.labelH}mm; margin:0; }
       .bcl-sheet.bcl-roll{gap:0;}
       .bcl-label{ page-break-after: always; break-after: page; }
@@ -18140,6 +18176,27 @@ function printLabels(){
   if(!document.querySelector('#bc-previewArea .bcl-label')){ alert('먼저 미리보기를 생성하세요.'); return; }
   const settings = lastRenderSettings || getSettings();
   const clone = cloneForOutput();
+  const rollMode = $('bc-rollMode').value;
+  if(settings.paperType === 'roll' && rollMode !== 'css'){
+    // 라벨 1장 = 1페이지 래퍼. 회전 모드면 래퍼를 세로x가로로 바꾸고 라벨을 90° 돌려 넣음
+    const W = settings.labelW, H = settings.labelH;
+    const rot = rollMode === 'rot90' ? 90 : rollMode === 'rot270' ? 270 : 0;
+    const offX = parseFloat($('bc-offX').value) || 0, offY = parseFloat($('bc-offY').value) || 0;
+    clone.querySelectorAll('.bcl-label').forEach(lbl=>{
+      const page = document.createElement('div');
+      page.className = 'bcl-page';
+      page.style.width = (rot ? H : W) + 'mm';
+      page.style.height = (rot ? W : H) + 'mm';
+      lbl.replaceWith(page);
+      page.appendChild(lbl);
+      lbl.style.position = 'absolute';
+      lbl.style.left = offX + 'mm'; lbl.style.top = offY + 'mm';
+      if(rot){
+        lbl.style.transformOrigin = '0 0';
+        lbl.style.transform = rot === 90 ? `translateX(${H}mm) rotate(90deg)` : `translateY(${W}mm) rotate(-90deg)`;
+      }
+    });
+  }
   const old = $('bc-print-frame'); if(old) old.remove();
   const frame = document.createElement('iframe');
   frame.id = 'bc-print-frame';
