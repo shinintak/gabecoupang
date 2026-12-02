@@ -10489,11 +10489,12 @@ function _lotteDetectCenter(rows,fileName){
   return null;
 }
 
-function _lotteSaveOrderResult(center,fileName,rows){
+function _lotteSaveOrderResult(center,fileName,rows,forceDate){
   const uploadedAt=new Date().toISOString();
   rows=rows.map(r=>Object.assign({},r,{_mt:uploadedAt}));
   const result=_lotteComputeCenterResult(rows);
-  const dateKey=(rows[0]&&rows[0].orderDate)||uploadedAt.slice(0,10);
+  const dateKey=forceDate||(rows[0]&&rows[0].orderDate)||uploadedAt.slice(0,10);
+  _lotteMgrDate=dateKey; // 업로드한 날짜로 화면 전환 (이전 날짜에 등록된 것처럼 보이지 않게)
   const record={ uploadedAt, fileName, rows, result };
   lotteCenterSave(center,Object.assign({histDate:dateKey},record));
   const hist=lotteHistoryLoad();
@@ -10502,30 +10503,91 @@ function _lotteSaveOrderResult(center,fileName,rows){
   lotteHistorySave(hist);
 }
 
-function handleLotteOrderUploadMulti(e){
+// 발주서 업로드: 파일을 모두 읽은 뒤 [등록 날짜·센터 확인] 창에서 날짜를 확인/변경하고 등록
+let _lotteUploadTargetDate=null; // 달력에서 "이 날짜로 발주서 업로드"를 누른 경우 기본 등록 날짜
+let _lotteUpPending=[];
+async function handleLotteOrderUploadMulti(e){
   const files=[...e.target.files];
-  if(!files.length) return;
-  if(!canEdit('lotte_upload')){ alert('롯데마트 데이터 업로드 권한이 없습니다.'); e.target.value=''; return; }
-  let pending=files.length;
-  const done=()=>{
-    pending--;
-    if(pending===0) _lotteRefreshAll();
-  };
-  files.forEach(file=>{
-    const reader=new FileReader();
-    reader.onload=function(ev){
-      try{
-        const rows=_lotteParseOrderHtml(ev.target.result);
-        if(!rows.length){ alert(`${file.name}: 발주 항목을 찾을 수 없습니다. 파일 형식을 확인해주세요.`); return done(); }
-        const center=_lotteDetectCenter(rows,file.name);
-        if(!center){ alert(`${file.name}: 오산/김해 센터를 구분할 수 없습니다. 파일명이나 발주처 항목을 확인해주세요.`); return done(); }
-        _lotteSaveOrderResult(center,file.name,rows);
-      }catch(err){ alert(`${file.name} 처리 중 오류: `+err.message); }
-      done();
-    };
-    reader.readAsText(file,'utf-8');
-  });
   e.target.value='';
+  if(!files.length) return;
+  if(!canEdit('lotte_upload')){ alert('롯데마트 데이터 업로드 권한이 없습니다.'); return; }
+  const readText=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=ev=>res(ev.target.result); r.onerror=()=>rej(new Error('파일을 읽을 수 없습니다.')); r.readAsText(f,'utf-8'); });
+  const items=[];
+  for(const file of files){
+    try{
+      const rows=_lotteParseOrderHtml(await readText(file));
+      if(!rows.length){ alert(`${file.name}: 발주 항목을 찾을 수 없습니다. 파일 형식을 확인해주세요.`); continue; }
+      const fileDate=(rows[0]&&rows[0].orderDate)||'';
+      items.push({fileName:file.name, rows, center:_lotteDetectCenter(rows,file.name), fileDate,
+        date:_lotteUploadTargetDate||fileDate||_lotteTodayStr(),
+        box:rows.reduce((s,r)=>s+(r.receiveQty||0),0)});
+    }catch(err){ alert(`${file.name} 처리 중 오류: `+err.message); }
+  }
+  _lotteUploadTargetDate=null;
+  if(!items.length) return;
+  _lotteUpPending=items;
+  _lotteUpModalRender();
+}
+function _lotteTodayStr(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+const _LOTTE_WD=['일','월','화','수','목','금','토'];
+function _lotteDateWd(d){ const t=new Date(d+'T00:00:00'); return isNaN(t)?'':_LOTTE_WD[t.getDay()]; }
+function _lotteUpModalRender(){
+  let m=document.getElementById('lotte-up-modal');
+  if(!m){
+    m=document.createElement('div'); m.id='lotte-up-modal';
+    m.style.cssText='position:fixed;inset:0;z-index:3500;background:rgba(27,37,89,.5);display:flex;align-items:center;justify-content:center;';
+    document.body.appendChild(m);
+  }
+  const hist=lotteHistoryLoad();
+  const rowsHtml=_lotteUpPending.map((it,i)=>{
+    const cc=it.center?_LOTTE_CC[it.center]:null;
+    const exist=it.center&&it.date&&hist[it.date]&&hist[it.date][it.center];
+    const dup=_lotteUpPending.some((o,j)=>j!==i&&o.center&&o.center===it.center&&o.date===it.date);
+    const notes=[];
+    if(!it.center) notes.push(_lotteBadge('센터를 선택하세요','bad'));
+    if(it.fileDate&&it.date!==it.fileDate) notes.push(_lotteBadge(`파일 주문일자(${it.fileDate})와 다른 날짜`,'warn'));
+    if(exist) notes.push(_lotteBadge(`이 날짜에 ${_LOTTE_CENTER_LABEL[it.center]} 발주서가 이미 있음 → 합쳐서 저장`,'warn'));
+    if(dup) notes.push(_lotteBadge('같은 날짜·센터 파일이 함께 선택됨 → 합쳐서 저장','warn'));
+    if(!notes.length) notes.push(_lotteBadge('새로 등록','ok'));
+    return `<div style="border:1.5px solid #E3E8F4;border-left:5px solid ${cc?cc.c:'#DC2626'};border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+      <div style="font-size:12px;color:#6B7385;margin-bottom:6px;word-break:break-all;">📄 ${_lotteEsc(it.fileName)} · ${it.rows.length}품목 · ${it.box.toLocaleString()}박스${it.fileDate?` · 파일 주문일자 <b style="color:#1E2530;">${it.fileDate}</b>`:''}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select onchange="_lotteUpSet(${i},'center',this.value)" style="height:32px;padding:0 8px;font-size:13px;font-weight:800;border:1.5px solid #E0E5FF;border-radius:8px;color:${cc?cc.c:'#DC2626'};">
+          <option value=""${it.center?'':' selected'}>센터 선택</option>
+          <option value="osan"${it.center==='osan'?' selected':''}>● 오산센터</option>
+          <option value="gimhae"${it.center==='gimhae'?' selected':''}>● 김해센터</option>
+        </select>
+        <span style="font-size:12.5px;font-weight:700;color:#1E2530;">등록 날짜</span>
+        <input type="date" value="${it.date}" onchange="_lotteUpSet(${i},'date',this.value)" style="height:32px;padding:0 8px;font-size:13px;font-weight:800;border:1.5px solid #4318FF;border-radius:8px;color:#1B2559;">
+        <span style="font-size:12px;color:#6B7385;">(${_lotteDateWd(it.date)})</span>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">${notes.join('')}</div>
+    </div>`;
+  }).join('');
+  const ok=_lotteUpPending.every(it=>it.center&&it.date);
+  m.innerHTML=`<div style="background:#fff;border-radius:14px;width:min(620px,94vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25);">
+    <div style="padding:14px 18px;border-bottom:1px solid #EEF0F5;font-size:15px;font-weight:800;color:#1E2530;">📥 발주서 등록 — 날짜·센터 확인</div>
+    <div style="padding:12px 18px;overflow:auto;">
+      <div style="font-size:12px;color:#6B7385;margin-bottom:10px;">발주서를 <b>어느 날짜(주문일자)</b>에 등록할지 확인하세요. 기본값은 파일에 적힌 주문일자이며, 필요하면 날짜를 바꿀 수 있습니다.</div>
+      ${rowsHtml}
+    </div>
+    <div style="padding:12px 18px;border-top:1px solid #EEF0F5;display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="_lotteUpClose()" style="height:34px;padding:0 16px;font-size:13px;font-weight:700;border-radius:8px;border:1.5px solid #D5D0EE;background:#fff;color:#2D1660;cursor:pointer;">취소</button>
+      <button onclick="_lotteUpConfirm()" ${ok?'':'disabled'} style="height:34px;padding:0 18px;font-size:13px;font-weight:800;border-radius:8px;border:none;background:${ok?'#2D1660':'#B9B3D6'};color:#fff;cursor:${ok?'pointer':'not-allowed'};">✔ 등록</button>
+    </div></div>`;
+}
+function _lotteUpSet(i,k,v){ if(_lotteUpPending[i]){ _lotteUpPending[i][k]=v||(k==='center'?null:''); _lotteUpModalRender(); } }
+function _lotteUpClose(){ _lotteUpPending=[]; const m=document.getElementById('lotte-up-modal'); if(m) m.remove(); }
+function _lotteUpConfirm(){
+  const items=_lotteUpPending.filter(it=>it.center&&it.date);
+  if(!items.length) return;
+  items.forEach(it=>_lotteSaveOrderResult(it.center,it.fileName,it.rows,it.date));
+  _lotteMgrDate=items.map(it=>it.date).sort().reverse()[0];
+  _lotteUpClose();
+  _lotteRefreshAll();
+  const byDate={};
+  items.forEach(it=>{ (byDate[it.date]=byDate[it.date]||new Set()).add(_LOTTE_CENTER_LABEL[it.center]); });
+  alert('발주서 등록 완료\n\n'+Object.keys(byDate).sort().map(d=>`${d} (${_lotteDateWd(d)}) : ${[...byDate[d]].join(', ')}`).join('\n'));
 }
 
 function deleteLotteCenterOrder(center){
@@ -10572,6 +10634,91 @@ function lotteMgrStepDate(step){
   const i=dates.indexOf(_lotteMgrDate);
   const n=dates[i+step];
   if(n) lotteMgrSelDate(n);
+}
+
+// ── 주문일자 달력 선택 ──
+// 버튼을 누르면 달력이 열리고, 발주서가 있는 날짜에 오산(빨강)·김해(파랑) 점이 표시됨
+// 발주서가 있는 날짜 클릭 → 그 날짜로 이동 / 빈 날짜 클릭 → "이 날짜로 발주서 업로드"
+let _lotteCalMonth=null, _lotteCalPick=null;
+function _lotteDateBtnHtml(d,hist){
+  const day=hist[d]||{};
+  const dots=['osan','gimhae'].filter(c=>day[c]).map(c=>`<span style="display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:${_LOTTE_CC[c].c};"><span style="width:7px;height:7px;border-radius:50%;background:${_LOTTE_CC[c].c};"></span>${c==='osan'?'오산':'김해'} ${day[c].result?day[c].result.totalBox:0}박스</span>`).join('');
+  return `<button onclick="lotteCalOpen(this)" title="클릭하여 달력에서 주문일자 선택" style="height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:10px;border:1.5px solid #4318FF;border-radius:8px;background:#fff;cursor:pointer;box-sizing:border-box;">
+    <span style="font-size:13.5px;font-weight:800;color:#1B2559;">📅 ${d} (${_lotteDateWd(d)})</span>${dots}<span style="font-size:10px;color:#4318FF;">▼</span></button>`;
+}
+function lotteCalOpen(btn){
+  let p=document.getElementById('lotte-cal-pop');
+  if(p){ p.remove(); return; }
+  _lotteCalMonth=(_lotteMgrDate||_lotteTodayStr()).slice(0,7);
+  _lotteCalPick=null;
+  p=document.createElement('div'); p.id='lotte-cal-pop';
+  const r=btn.getBoundingClientRect();
+  p.style.cssText=`position:fixed;z-index:3400;top:${Math.min(r.bottom+6,window.innerHeight-430)}px;left:${Math.max(8,Math.min(r.left,window.innerWidth-340))}px;width:320px;background:#fff;border:1px solid #E0E5FF;border-radius:12px;box-shadow:0 10px 30px rgba(27,37,89,.22);padding:12px;`;
+  document.body.appendChild(p);
+  _lotteCalRender();
+  setTimeout(()=>document.addEventListener('mousedown',_lotteCalOutside),0);
+}
+function _lotteCalOutside(e){
+  const p=document.getElementById('lotte-cal-pop');
+  if(!p){ document.removeEventListener('mousedown',_lotteCalOutside); return; }
+  if(!p.contains(e.target)){ p.remove(); document.removeEventListener('mousedown',_lotteCalOutside); }
+}
+function _lotteCalClose(){ const p=document.getElementById('lotte-cal-pop'); if(p) p.remove(); document.removeEventListener('mousedown',_lotteCalOutside); }
+function lotteCalMove(step){
+  const [y,m]=_lotteCalMonth.split('-').map(Number);
+  const t=new Date(y,m-1+step,1);
+  _lotteCalMonth=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
+  _lotteCalPick=null; _lotteCalRender();
+}
+function lotteCalClick(d){
+  const hist=lotteHistoryLoad();
+  if(hist[d]&&(hist[d].osan||hist[d].gimhae)){ _lotteCalClose(); lotteMgrSelDate(d); return; }
+  _lotteCalPick=d; _lotteCalRender();
+}
+function lotteCalUploadFor(d){
+  _lotteCalClose();
+  _lotteUploadTargetDate=d;
+  const f=document.getElementById('lotte-file-combined');
+  if(f) f.click();
+}
+function _lotteCalRender(){
+  const p=document.getElementById('lotte-cal-pop'); if(!p) return;
+  const hist=lotteHistoryLoad(), today=_lotteTodayStr();
+  const [y,m]=_lotteCalMonth.split('-').map(Number);
+  const first=new Date(y,m-1,1), start=new Date(y,m-1,1-first.getDay());
+  const nav='width:30px;height:28px;border:1.5px solid #E0E5FF;border-radius:7px;background:#fff;color:#4318FF;cursor:pointer;font-weight:800;';
+  let cells='';
+  for(let i=0;i<42;i++){
+    const t=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+    const ds=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+    const inM=t.getMonth()===m-1, day=hist[ds]||{};
+    const has=day.osan||day.gimhae, sel=ds===_lotteMgrDate, pick=ds===_lotteCalPick;
+    const wd=t.getDay(), col=!inM?'#C3C9D6':sel?'#fff':wd===0?'#DC2626':wd===6?'#2563EB':'#1E2530';
+    const bg=sel?'#4318FF':pick?'#EEEBFF':has?'#F7F5FF':'transparent';
+    const ring=ds===today&&!sel?'box-shadow:inset 0 0 0 1.5px #4318FF;':'';
+    const dots=['osan','gimhae'].filter(c=>day[c]).map(c=>`<span style="width:6px;height:6px;border-radius:50%;background:${sel?'#fff':_LOTTE_CC[c].c};"></span>`).join('');
+    cells+=`<div onclick="lotteCalClick('${ds}')" title="${has?['osan','gimhae'].filter(c=>day[c]).map(c=>_LOTTE_CENTER_LABEL[c]).join(' · '):'등록된 발주서 없음'}" style="height:40px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;background:${bg};${ring}">
+      <span style="font-size:13px;font-weight:${has||sel?800:500};color:${col};">${t.getDate()}</span><span style="display:flex;gap:3px;height:6px;">${dots}</span></div>`;
+  }
+  let foot='';
+  if(_lotteCalPick){
+    foot=`<div style="margin-top:8px;padding:8px 10px;background:#F7F8FC;border-radius:8px;font-size:12px;color:#4A5468;">
+      <b style="color:#1E2530;">${_lotteCalPick} (${_lotteDateWd(_lotteCalPick)})</b> — 등록된 발주서가 없습니다.
+      <button onclick="lotteCalUploadFor('${_lotteCalPick}')" style="margin-top:6px;width:100%;height:30px;font-size:12px;font-weight:800;border:none;border-radius:7px;background:#2D1660;color:#fff;cursor:pointer;">📥 이 날짜로 발주서 업로드</button></div>`;
+  }
+  p.innerHTML=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+      <button onclick="lotteCalMove(-1)" style="${nav}">◀</button>
+      <span style="flex:1;text-align:center;font-size:14px;font-weight:800;color:#1B2559;">${y}년 ${m}월</span>
+      <button onclick="lotteCalMove(1)" style="${nav}">▶</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px;">${_LOTTE_WD.map((w,i)=>`<div style="text-align:center;font-size:11.5px;font-weight:700;color:${i===0?'#DC2626':i===6?'#2563EB':'#6B7385'};padding:2px 0;">${w}</div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;">${cells}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:8px;font-size:11px;color:#6B7385;">
+      <span style="display:inline-flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:${_LOTTE_CC.osan.c};"></span>오산</span>
+      <span style="display:inline-flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:${_LOTTE_CC.gimhae.c};"></span>김해</span>
+      <span style="flex:1;"></span>
+      <button onclick="_lotteCalMonth=_lotteTodayStr().slice(0,7);lotteCalClick(_lotteTodayStr())" style="height:24px;padding:0 10px;font-size:11px;font-weight:700;border:1.5px solid #E0E5FF;border-radius:6px;background:#fff;color:#4318FF;cursor:pointer;">오늘</button>
+    </div>${foot}`;
 }
 function _lotteOrderGroups(rec){
   const g=new Map();
@@ -10644,7 +10791,7 @@ function _lotteRenderOrderMgr(id){
   let html=`<div class="lotte-card">${head}
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
       <button onclick="lotteMgrStepDate(-1)" style="${bSub}" title="이전 날짜">◀</button>
-      <select onchange="lotteMgrSelDate(this.value)" style="height:30px;padding:0 8px;font-size:12px;font-weight:700;border:1.5px solid #E0E5FF;border-radius:8px;color:#1B2559;">${opts}</select>
+      ${_lotteDateBtnHtml(d,hist)}
       <button onclick="lotteMgrStepDate(1)" style="${bSub}" title="다음 날짜">▶</button>
       <button onclick="lotteMgrDeleteDate('${d}')" style="${bDel}">🗑 이 날짜 전체 삭제</button>
     </div></div>
@@ -10830,7 +10977,7 @@ function _lotteRenderCentersDash(id){
   let rows='';
   C.forEach(c=>{
     const x=info[c], cc=_LOTTE_CC[c];
-    const name=`<td style="border-left:4px solid ${cc.c};"><b style="color:${cc.c};font-size:13px;">● ${_LOTTE_CENTER_LABEL[c]}</b>${x.rec&&x.cr&&!x.loaded?`<div style="font-size:10.5px;color:#B7791F;font-weight:600;margin-top:2px;" title="ERP 엑셀·작업지시서는 불러온 발주서 기준으로 만들어집니다">ERP·작업지시서: ${x.crDate||'다른'} 데이터</div>`:''}</td>`;
+    const name=`<td style="border-left:4px solid ${cc.c};"><b style="color:${cc.c};font-size:13px;">● ${_LOTTE_CENTER_LABEL[c]}</b>${x.rec&&x.cr&&!x.loaded?`<div style="font-size:10.5px;color:#B7791F;font-weight:600;margin-top:2px;" title="ERP 엑셀·작업지시서는 불러온 발주서 기준으로 만들어집니다">⚠ ERP 추출은 ${x.crDate||'다른 날짜'} 발주서 사용 중 → [불러오기]로 이 날짜 사용</div>`:''}</td>`;
     if(!x.rec){ rows+=`<tr>${name}<td colspan="8" style="color:#A0AEC0;">이 날짜에 등록된 발주서가 없습니다.</td></tr>`; return; }
     const f=x.freight;
     const fr=(f.cost||f.truck)?`<span style="font-size:12px;">${_lotteEsc(f.truck||'-')} · <b>${(f.cost||0).toLocaleString()}</b>원</span>`:_lotteBadge('미입력','warn');
@@ -10854,7 +11001,7 @@ function _lotteRenderCentersDash(id){
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #EEF0F5;">
       <span style="font-size:13px;font-weight:800;color:#1E2530;margin-right:4px;">🗓 주문일자</span>
       <button onclick="lotteMgrStepDate(-1)" style="${bArr}" title="이전 날짜">◀</button>
-      <select onchange="lotteMgrSelDate(this.value)" style="height:30px;padding:0 8px;font-size:12.5px;font-weight:700;border:1.5px solid #E0E5FF;border-radius:8px;color:#1B2559;">${opts}</select>
+      ${_lotteDateBtnHtml(d,hist)}
       <button onclick="lotteMgrStepDate(1)" style="${bArr}" title="다음 날짜">▶</button>
       <span style="flex:1;"></span>${tools}
     </div>
