@@ -10790,7 +10790,7 @@ function _lotteRenderCentersDash(id){
   const tools=`<label for="lotte-file-combined" style="${bOut}" title="롯데마트 시스템에서 받은 입고예약 상세내역(.xls) 파일을 오산·김해 두 개 한 번에 선택(Ctrl/Shift 다중 선택)하면 자동으로 각 센터에 등록됩니다.">📥 발주서 업로드</label>
     <button onclick="downloadLotteWorkOrder()" style="${bOut}" title="선택한 주문일자에 등록된 센터 발주서만 센터별 시트로 나눈 작업지시서 엑셀 1개 (A4 인쇄용)">📋 작업지시서</button>
     <button id="lotte-lbl-btn-all" onclick="downloadLotteOrderLabelsAll()" style="${bOut}" title="선택한 주문일자의 오산·김해 물류바코드 PDF를 zip으로"${dates.length?'':' disabled'}>📦 바코드 .zip</button>
-    <button onclick="downloadLotteErpAll()" style="${bPri}" title="오산·김해 ERP 등록용 엑셀 모두 다운로드">📥 ERP 엑셀 전체</button>`;
+    <button onclick="downloadLotteErpAll()" style="${bPri}" title="선택한 주문일자에 등록된 센터의 ERP 등록용 엑셀 다운로드">📥 ERP 엑셀 전체</button>`;
   if(!dates.length){
     el.innerHTML=`<div class="lotte-card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><span style="font-size:13px;font-weight:800;color:#1E2530;">🗓 주문일자</span><span style="font-size:12px;color:#8A94A6;">저장된 발주서가 없습니다.</span><span style="flex:1;"></span>${tools}</div>
       <label class="lotte-drop" for="lotte-file-combined">클릭하여 발주서 파일 선택 (오산·김해 여러 개 동시 선택 가능)</label></div>`;
@@ -10873,16 +10873,22 @@ function _lotteRenderCentersDash(id){
     `<div class="lotte-centers-row">${C.map(c=>_lotteDashCenterBox(c, day[c]?_lotteMgrCenterHtml(id,d,c,day[c],true):_lotteDashEmpty('이 날짜에 등록된 발주서가 없습니다.'))).join('')}</div>`);
 
   // ── ② ERP 등록용 추출 결과 (센터별 추출 데이터) ──
+  // 선택한 주문일자의 데이터만 표시 (다른 날짜에 남아있는 센터 추출 결과는 숨김)
   const erpBadges=C.map(c=>{
     const cr=info[c].cr, short=c==='osan'?'오산':'김해';
-    if(!cr) return _lotteBadge(`${short} 없음`,'mute');
-    const other=info[c].crDate!==d;
-    return _lotteBadge(`${short} ${cr.result.erpRows.length}건${other?' ('+(info[c].crDate||'다른 날짜')+')':''}`, other?'warn':(cr.result.unmatched.length?'bad':'ok'));
+    if(!cr||!info[c].loaded) return _lotteBadge(`${short} 없음`,'mute');
+    return _lotteBadge(`${short} ${cr.result.erpRows.length}건`, cr.result.unmatched.length?'bad':'ok');
   }).join(' ');
+  const erpBox=c=>{
+    const x=info[c];
+    if(x.cr&&x.loaded) return _lotteErpTableHtml(c,x.cr);
+    if(x.rec) return _lotteDashEmpty(`이 날짜 발주서가 아직 추출로 불러와지지 않았습니다.<div style="margin-top:8px;"><button onclick="lotteMgrLoadToCenter('${d}','${c}')" style="${bOut}height:26px;font-size:11.5px;">⬆ 불러오기</button></div>`);
+    return _lotteDashEmpty('이 날짜에 등록된 발주서가 없습니다.');
+  };
   html+=_lotteDashSection('dash-erp','📊 ERP 등록용 추출 결과',
-    'ERP 엑셀·작업지시서는 마지막으로 업로드했거나 [불러오기]한 발주서 기준입니다. 다른 날짜 데이터로 만들려면 요약표에서 [불러오기]를 누르세요.',
+    '선택한 주문일자에 등록된 센터의 ERP 등록용 추출 결과만 표시합니다. 다른 날짜 데이터로 만들려면 주문일자를 바꾼 뒤 요약표에서 [불러오기]를 누르세요.',
     erpBadges,'',
-    `<div class="lotte-centers-row">${C.map(c=>_lotteDashCenterBox(c, info[c].cr?_lotteErpTableHtml(c,info[c].cr):_lotteDashEmpty('추출된 데이터가 없습니다.'))).join('')}</div>`);
+    `<div class="lotte-centers-row">${C.map(c=>_lotteDashCenterBox(c, erpBox(c))).join('')}</div>`);
 
   // ── ③ 물류바코드 상품 목록 ──
   const itemN=has.reduce((s,c)=>s+info[c].items.length,0), lblWarnN=sum('lblWarn');
@@ -10992,11 +10998,17 @@ function lotteMgrLoadToCenter(date,center){
 }
 
 function downloadLotteErpAll(){
-  const osan=lotteCenterLoad('osan');
-  const gimhae=lotteCenterLoad('gimhae');
-  const hasOsan=osan&&osan.result.erpRows.length;
-  const hasGimhae=gimhae&&gimhae.result.erpRows.length;
-  if(!hasOsan&&!hasGimhae){ alert('추출된 데이터가 없습니다.'); return; }
+  // 선택한 주문일자에 해당하는 센터 추출 데이터만 다운로드 (다른 날짜 데이터는 제외)
+  const d=_lotteMgrDate;
+  const ok=c=>{
+    const cr=lotteCenterLoad(c);
+    if(!cr||!cr.result.erpRows.length) return false;
+    if(!d) return true;
+    const crDate=cr.histDate||(cr.rows&&cr.rows[0]&&cr.rows[0].orderDate);
+    return crDate===d;
+  };
+  const hasOsan=ok('osan'), hasGimhae=ok('gimhae');
+  if(!hasOsan&&!hasGimhae){ alert(d?`${d} 주문일자의 추출된 데이터가 없습니다.`:'추출된 데이터가 없습니다.'); return; }
   if(hasOsan) downloadLotteErp('osan');
   if(hasGimhae) downloadLotteErp('gimhae');
 }
