@@ -10098,8 +10098,12 @@ function _lotteDrawLabel(cv, cfg, value, pxPerMm, tag){
   ctx.font=`${font}px "Malgun Gothic",Arial,sans-serif`;
   ctx.textAlign='left';
   let y=padY;
-  if(cfg.code){ ctx.fillText(`상품코드 : ${cfg.code}`, padX, y); y+=lineH; }
-  if(cfg.name){ _lotteWrapText(ctx, cfg.name, W-padX*2).forEach(l=>{ ctx.fillText(l, padX, y); y+=lineH; }); }
+  // 상품코드(SPEC)·상품명은 1.5배 굵게 (현장에서 잘 보이도록)
+  const big=font*1.5, bigH=big*1.25;
+  ctx.font=`bold ${big}px "Malgun Gothic",Arial,sans-serif`;
+  if(cfg.code){ ctx.fillText(`상품코드 : ${cfg.code}`, padX, y); y+=bigH; }
+  if(cfg.name){ _lotteWrapText(ctx, cfg.name, W-padX*2).forEach(l=>{ ctx.fillText(l, padX, y); y+=bigH; }); }
+  ctx.font=`${font}px "Malgun Gothic",Arial,sans-serif`;
   if(cfg.pack){ ctx.fillText(`입수량 : ${cfg.pack}${/^\d+(\.\d+)?$/.test(cfg.pack)?'개':''}`, padX, y); y+=lineH; }
   if(cfg.boxNo){ ctx.fillText(`박스번호 : ${cfg.boxNo}`, padX, y); y+=lineH; }
   const headerBottom=y;
@@ -11166,6 +11170,13 @@ function downloadLotteErpAll(){
 // 주문일자별 발주서의 상품마다 입고(박스) × 3장씩, 데이터업로드 페이지의 물류바코드 설정(생성 라벨 또는 업로드 PDF)을 그대로 사용
 // ══════════════════════════════════════
 const LOTTE_LABELS_PER_BOX=3;
+// 작업지시서·물류바코드 공통 정렬: 작업박스(박스 크기) 오름차순 → SPEC → 바코드, 작업박스 없는 상품은 맨 뒤
+function _lotteBoxSortCmp(a,b){
+  const wa=String(a.workBox||'').trim(), wb=String(b.workBox||'').trim();
+  if(!wa!==!wb) return wa?-1:1;
+  const o={numeric:true, sensitivity:'base'};
+  return wa.localeCompare(wb,'ko',o) || String(a.spec||'').localeCompare(String(b.spec||''),'ko',o) || String(a.barcode||'').localeCompare(String(b.barcode||''),'ko',o);
+}
 // 센터 구분 표기: 오산=빨강, 김해=파랑
 const LOTTE_CENTER_TAG={ osan:{text:'오산', color:'#E00000'}, gimhae:{text:'김해', color:'#0047D6'} };
 let _lotteLblDate=null;
@@ -11190,8 +11201,8 @@ function _lotteLblItems(rec){
     else if(p.logisticsBarcode) src='라벨 생성';
     else if(p.labelPdf) src='업로드 PDF';
     else warn='물류바코드 미설정';
-    return Object.assign(it,{spec:p?p.spec:'', displayName:p?p.displayName:'', sheets:it.box*LOTTE_LABELS_PER_BOX, src, warn});
-  });
+    return Object.assign(it,{spec:p?p.spec:'', displayName:p?p.displayName:'', workBox:p?p.workBox||'':'', sheets:it.box*LOTTE_LABELS_PER_BOX, src, warn});
+  }).sort(_lotteBoxSortCmp);
 }
 
 // 상품이 바뀌는 자리에 넣는 구분 칸: 다음 상품의 상품명(한글)·SPEC·장수 표기
@@ -11275,6 +11286,14 @@ async function _lotteBuildOrderLabelPdf(date, center, onProgress){
     placed++; sheets+=it.sheets;
   }
   if(!out.getPageCount()) return {blob:null, sheets:0, fails};
+  // 각 페이지 하단 가운데에 페이지 번호 (예: 3 / 12) — A4 라벨 시트 하단 여백(약 4.5mm) 안에 작게
+  const pgFont=await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
+  const pgs=out.getPages(), pgTotal=pgs.length;
+  pgs.forEach((pg,i)=>{
+    const t=`${i+1} / ${pgTotal}`, sz=7;
+    const {width}=pg.getSize();
+    pg.drawText(t, {x:(width-pgFont.widthOfTextAtSize(t,sz))/2, y:2.6*PT, size:sz, font:pgFont, color:PDFLib.rgb(0.15,0.15,0.15)});
+  });
   const bytes=await out.save();
   return { blob:new Blob([bytes],{type:'application/pdf'}), filename:`롯데마트_물류바코드_${_LOTTE_CENTER_LABEL[center]}_${date}.pdf`, sheets, fails };
 }
@@ -11364,7 +11383,7 @@ function downloadLotteWorkOrder(){
         boxQty:r.receiveQty,
         workBox:base?base.workBox||'':''
       };
-    });
+    }).sort(_lotteBoxSortCmp);
 
     const ws={}, merges=[];
     const rowHeights=[];
