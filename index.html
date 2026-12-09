@@ -811,6 +811,36 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #pk-m .pkm-in .cl{height:46px;padding:0 12px;border-radius:10px;border:1.5px solid #E2E8F0;background:#fff;color:#718096;font-weight:800;font-size:14px;}
 #pk-m .pkm-msg{font-size:13px;font-weight:700;margin-top:6px;color:#1E7A4D;min-height:4px;}
 #pk-m .pkm-msg.ng{color:#E53E3E;}
+#pk-m .pkm-photo{background:#fff;border:1.5px dashed #9F87F0;border-radius:14px;padding:12px;margin:4px 0 10px;}
+#pk-m .pkm-cam{display:flex;align-items:center;justify-content:center;height:54px;border-radius:12px;background:#4318FF;color:#fff;font-size:17px;font-weight:900;cursor:pointer;}
+#pk-m .pkm-photo-sub{font-size:12.5px;color:#4A5568;margin-top:6px;text-align:center;}
+#pk-m .pkm-photo-msg{font-size:13px;font-weight:700;color:#1E7A4D;margin-top:4px;text-align:center;}
+#pk-m .pkm-photo-msg.ng{color:#E53E3E;}
+#pk-m .pkm-thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+#pk-m .pkm-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1.5px solid #E0E5FF;}
+#pkm-viewer{position:fixed;inset:0;z-index:1300;background:#111;flex-direction:column;}
+#pkm-viewer .bar{display:flex;justify-content:flex-end;gap:8px;padding:10px;}
+#pkm-viewer .bar button{height:40px;padding:0 16px;border-radius:10px;border:none;font-weight:800;font-size:15px;background:#fff;color:#1B2559;}
+#pkm-viewer .bar #pkm-v-del{background:#E53E3E;color:#fff;}
+#pkm-viewer .body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;}
+#pkm-viewer .body img{width:100%;display:block;}
+#pk-ph{display:none;position:fixed;top:0;right:0;bottom:0;width:46vw;z-index:620;background:#2A2F3A;flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.25);}
+#pk-ph.open{display:flex;}
+#picking-page.ph-open .pk-wrap{margin-right:46vw;}
+#pk-ph .pkph-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#1E2530;color:#fff;font-size:13px;}
+#pk-ph #pkph-idx{font-weight:800;color:#C3CBFF;}
+#pk-ph #pkph-meta{color:#A0AEC0;font-size:12px;}
+#pk-ph .pkph-tools{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
+#pk-ph .pkph-tools button{height:28px;min-width:30px;padding:0 8px;border-radius:6px;border:1px solid #4A5568;background:#2D3748;color:#fff;font-weight:700;font-size:12px;cursor:pointer;}
+#pk-ph .pkph-tools button[data-a="del"]{border-color:#9B2C2C;color:#FEB2B2;}
+#pk-ph .pkph-thumbs{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;background:#232833;}
+#pk-ph .pkph-thumbs:empty{display:none;}
+#pk-ph .pkph-thumbs img{height:46px;border-radius:4px;border:2px solid transparent;cursor:pointer;opacity:.7;}
+#pk-ph .pkph-thumbs img.on{border-color:#9F87F0;opacity:1;}
+#pk-ph .pkph-body{flex:1;overflow:auto;}
+#pk-ph .pkph-body img{display:block;margin:0 auto;cursor:zoom-in;}
+#pk-ph #pkph-empty{color:#A0AEC0;text-align:center;padding:40px;display:none;}
+@media (max-width:760px){ #pk-ph{width:100vw;top:50px;} #picking-page.ph-open .pk-wrap{margin-right:0;} }
 #pk-m .pkm-help{font-size:12.5px;color:#4A5568;line-height:1.7;background:#fff;border-radius:12px;padding:12px;}
 @media (max-width:760px){ #picking-page{left:0;z-index:600;} #picking-page .delivery-header > span:nth-of-type(2){display:none;} }
 #picking-page .pk-empty{padding:30px;text-align:center;color:#A0AEC0;font-size:13px;}
@@ -869,9 +899,15 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <button class="pk-btn sub" id="pk-share">휴대폰으로 보내기</button>
         <button class="pk-btn sub" id="pk-pull">입력 가져오기</button>
         <span id="pk-share-msg" class="pk-q-msg"></span>
+        <span style="width:1px;height:24px;background:#B7E4CB;"></span>
+        <button class="pk-btn sub" id="pk-photo-open" disabled>📷 사진 보기 <b id="pk-photo-cnt">0</b></button>
+        <label class="pk-btn sub" id="pk-photo-up" for="pk-photo-file" style="display:inline-flex;align-items:center;cursor:pointer;">사진 올리기</label>
+        <input type="file" id="pk-photo-file" accept="image/*" multiple style="display:none;">
+        <span id="pk-photo-msg" class="pk-q-msg"></span>
         <button class="pk-mini" id="pk-mview" style="margin-left:auto;">휴대폰 화면 미리보기</button>
       </div>
-      <p class="pk-tip" style="margin:0 0 8px;">「휴대폰으로 보내기」를 누르면 팀원 휴대폰에서 <b>gabecoupang.pages.dev/#field</b> 로 접속(로그인)해 품목별 현장 결과를 입력할 수 있습니다. 입력한 내용은 이 화면에 <b>자동으로(20초마다)</b> 반영되고, 「현장 결과」 칸에 📱 표시가 붙습니다.</p>
+      <p class="pk-tip" style="margin:0 0 8px;">「휴대폰으로 보내기」를 누르면 팀원 휴대폰에서 <b>gabecoupang.pages.dev/#field</b> 로 접속(로그인)해 품목별 현장 결과를 입력할 수 있습니다. 입력한 내용은 이 화면에 <b>자동으로(20초마다)</b> 반영되고, 「현장 결과」 칸에 📱 표시가 붙습니다.
+        휴대폰에서 <b>수기로 적은 피킹리스트 사진</b>을 올리면 「📷 사진 보기」로 이 화면 오른쪽에 띄워 표와 나란히 보면서 바뀐 칸만 입력할 수 있습니다(스캔 파일은 「사진 올리기」).</p>
       <div class="pk-quick">
         <span class="pk-quick-t">✍️ 현장 결과 입력</span>
         <label class="pk-field" style="flex-direction:row;align-items:center;gap:5px;">No<input type="number" id="pk-q-no" min="1" style="width:70px;"></label>
@@ -902,6 +938,13 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
   </div>
   <!-- 휴대폰 현장 입력 화면 -->
   <div id="pk-m" style="display:none;">
+    <div class="pkm-photo">
+      <label class="pkm-cam" for="pkm-photo-file">📷 피킹리스트 사진 올리기</label>
+      <input type="file" id="pkm-photo-file" accept="image/*" multiple style="display:none;">
+      <div class="pkm-photo-sub"><span id="pkm-photo-cnt"></span></div>
+      <div id="pkm-photo-msg" class="pkm-photo-msg"></div>
+      <div id="pkm-thumbs" class="pkm-thumbs"></div>
+    </div>
     <div class="pkm-top">
       <div class="pkm-file" id="pkm-file">불러오는 중…</div>
       <div class="pkm-bar">
@@ -913,6 +956,19 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
     <div id="pkm-list"></div>
     <div class="pkm-help">입력 예: <b>5F 40</b>(5층에서 40개) · <b>4F-KS 12</b> · <b>24</b>(위치 그대로 수량만) · <b>5F 12, 3F 4</b>(두 위치) · <b>0</b>(출고 안 함). 위치 버튼을 누르면 위치가 먼저 들어갑니다. 바뀐 것만 입력하세요.
       <br><button class="pkm-btn" id="pkm-desk" style="margin-top:8px;">PC 화면으로</button></div>
+    <div id="pkm-viewer" style="display:none;">
+      <div class="bar"><button type="button" id="pkm-v-del">삭제</button><button type="button" id="pkm-v-close">닫기</button></div>
+      <div class="body"><img id="pkm-v-img" alt=""></div>
+    </div>
+  </div>
+  <!-- PC: 현장 사진 창 -->
+  <div id="pk-ph">
+    <div class="pkph-hd">
+      <b>📷 현장 사진</b><span id="pkph-idx"></span><span id="pkph-meta"></span>
+      <span class="pkph-tools"><button data-a="prev" title="이전(←)">◀</button><button data-a="next" title="다음(→)">▶</button><button data-a="out" title="축소">－</button><button data-a="in" title="확대">＋</button><button data-a="fit">맞춤</button><button data-a="rot">⟳ 회전</button><button data-a="del">삭제</button><button data-a="close" title="닫기(Esc)">✕</button></span>
+    </div>
+    <div class="pkph-thumbs" id="pkph-thumbs"></div>
+    <div class="pkph-body"><div id="pkph-empty">사진이 없습니다.</div><img id="pkph-img" alt=""></div>
   </div>
 </div>
 
@@ -19731,10 +19787,12 @@ function hm(iso){ const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth(
 function fieldKeyPrefix(id){ return PK_FIELD_PREFIX + id + '_'; }
 function renderShare(newCnt){
   const el = $('pk-share-msg'); if(!el) return;
+  if(!job || phListId!==job.shareId){ phList = []; phListId = job ? (job.shareId||'') : ''; phIdx = 0; closePh(); }
+  renderPhotoBtn();
   ['pk-share','pk-pull'].forEach(id=>$(id).disabled = !job);
   $('pk-pull').disabled = !job || !job.shareId;
   if(!job){ el.textContent=''; return; }
-  if(!job.shareId){ el.className='pk-q-msg'; el.textContent='아직 휴대폰으로 보내지 않았습니다.'; return; }
+  if(!job.sharedAt){ el.className='pk-q-msg'; el.textContent='아직 휴대폰으로 보내지 않았습니다.'; return; }
   const n = job.rows.filter(r=>r.fieldPhone).length;
   el.className = 'pk-q-msg ok';
   el.textContent = `보냄 ${hm(job.sharedAt)} · 휴대폰 입력 ${n}건 반영` + (newCnt ? ` (방금 ${newCnt}건 새로 들어옴)` : '');
@@ -19744,14 +19802,14 @@ async function shareJob(){
   if(!cloudOk()){ alert('서버에 연결되어 있지 않아(로컬 모드) 휴대폰으로 보낼 수 없습니다. 로그인 상태를 확인해 주세요.'); return; }
   const el = $('pk-share-msg'); el.className='pk-q-msg'; el.textContent='보내는 중…';
   const prev = await _sharedRead(PK_SHARE_KEY);
-  if(prev && prev.id && prev.id!==job.shareId && !confirm(`휴대폰에 다른 피킹리스트(${prev.fileName||''}, ${hm(prev.sharedAt)})가 올라가 있습니다.\n이 목록으로 바꿀까요? (이전 목록의 휴대폰 입력은 지워집니다)`)){ renderShare(); return; }
+  if(prev && prev.id && prev.id!==job.shareId && !confirm(`휴대폰에 다른 피킹리스트(${prev.fileName||''}, ${hm(prev.sharedAt)})가 올라가 있습니다.\n이 목록으로 바꿀까요? (이전 목록의 휴대폰 입력·사진은 지워집니다)`)){ renderShare(); return; }
   if(!job.shareId) job.shareId = Date.now().toString(36);
   const snap = { id:job.shareId, fileName:job.fileName, sharedAt:new Date().toISOString(), by:myName(),
     rows: job.rows.map(r=>({ no:r.no, spec:r.spec, name:r.name, unit:r.unit, qty:r.qty, box:r.box||0, pickLoc:r.pickLoc||'', pickFloor:r.pickFloor||'',
       entries:r.entries.map(e=>({loc:e.loc, date:e.date, stock:e.stock})),
       lines:r.lines.map(l=>({loc:l.loc, date:l.date||'', stock:l.stock||0, qty:l.qty})), noShip:!!r.noShip })) };
   if(!await _sharedWrite(PK_SHARE_KEY, snap)){ el.className='pk-q-msg ng'; el.textContent='보내기 실패 — 잠시 후 다시 시도하세요.'; return; }
-  if(prev && prev.id && prev.id!==job.shareId){ try{ await _getSupabase().from('gabe_kv').delete().like('key', fieldKeyPrefix(prev.id)+'%'); }catch(e){} }
+  if(prev && prev.id && prev.id!==job.shareId){ try{ await _getSupabase().from('gabe_kv').delete().like('key', fieldKeyPrefix(prev.id)+'%'); await _getSupabase().from('gabe_kv').delete().like('key', photoPrefix(prev.id)+'%'); }catch(e){} }
   job.sharedAt = snap.sharedAt; save(); renderShare(); startPull();
 }
 async function pullField(manual){
@@ -19781,6 +19839,7 @@ async function pullField(manual){
     renderShare(n);
   }catch(e){ if(manual) alert('휴대폰 입력을 가져오지 못했습니다.\n'+(e.message||e)); }
   finally{ _pulling = false; }
+  syncPhotos(manual);
 }
 function startPull(){
   if(_pullTimer) return;
@@ -19839,7 +19898,8 @@ async function mLoad(){
   list.innerHTML = '<div class="pk-empty">불러오는 중…</div>';
   if(!cloudOk()){ $('pkm-file').textContent=''; list.innerHTML = '<div class="pk-empty">서버에 연결되어 있지 않습니다. 로그인 후 다시 열어 주세요.</div>'; return; }
   mShare = await _sharedRead(PK_SHARE_KEY);
-  if(!mShare || !mShare.rows){ mShare=null; $('pkm-file').textContent=''; $('pkm-chips').innerHTML=''; list.innerHTML = '<div class="pk-empty">공유된 피킹리스트가 없습니다.<br>PC의 피킹리스트 출고 화면에서 「휴대폰으로 보내기」를 눌러 주세요.</div>'; return; }
+  if(!mShare || !mShare.rows){ mShare=null; $('pkm-file').textContent=''; $('pkm-chips').innerHTML=''; list.innerHTML = '<div class="pk-empty">공유된 피킹리스트가 없습니다.<br>PC의 피킹리스트 출고 화면에서 「휴대폰으로 보내기」를 눌러 주세요.</div>'; mRenderPhotos(); return; }
+  if(mPhotos.length && mPhotos[0].key.indexOf(photoPrefix(mShare.id))!==0) mPhotos = [];
   mInputs = {};
   try{
     const { data } = await _getSupabase().from('gabe_kv').select('key,data').like('key', fieldKeyPrefix(mShare.id)+'%');
@@ -19847,6 +19907,7 @@ async function mLoad(){
     (data||[]).forEach(it=>{ mInputs[parseInt(it.key.slice(pre.length),10)] = it.data||{}; });
   }catch(e){}
   mRender();
+  mPhotoCount();
 }
 async function mSave(card, text){
   const no = parseInt(card.dataset.no,10);
@@ -19892,6 +19953,187 @@ $('pkm-desk').addEventListener('click', ()=>{ fieldMode = false; applyMode(); })
 $('pk-mview').addEventListener('click', ()=>{ fieldMode = true; applyMode(); });
 $('pk-share').addEventListener('click', shareJob);
 $('pk-pull').addEventListener('click', ()=>pullField(true));
+
+/* ══════════ 📷 현장 사진 (무료: gabe_kv 에 압축 JPEG 저장) ══════════
+   휴대폰/PC에서 수기 피킹리스트 사진을 올리면 gabe_pkph_{공유ID}_{시각} 키에 1장씩 저장.
+   PC 피킹 화면 오른쪽 사진 창에서 표와 나란히 보며 「현장 결과」를 입력한다. */
+const PK_PHOTO_PREFIX = 'gabe_pkph_';
+function photoPrefix(id){ return PK_PHOTO_PREFIX + id + '_'; }
+function compressImage(file, maxSide, q){
+  maxSide = maxSide || 2000; q = q || 0.72;
+  return new Promise((res, rej)=>{
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = ()=>{
+      let w = im.naturalWidth, h = im.naturalHeight;
+      const s = Math.min(1, maxSide / Math.max(w, h)); w = Math.round(w*s); h = Math.round(h*s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,w,h); g.drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      res({ img:c.toDataURL('image/jpeg', q), w, h });
+    };
+    im.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('사진 파일을 읽을 수 없습니다.')); };
+    im.src = url;
+  });
+}
+async function uploadPhotos(files, shareId, onMsg){
+  const list = [...(files||[])].filter(f=>/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+  if(!list.length){ onMsg && onMsg('사진 파일이 아닙니다.', true); return []; }
+  const done = [];
+  for(let i=0;i<list.length;i++){
+    onMsg && onMsg(`사진 올리는 중… (${i+1}/${list.length})`);
+    try{
+      const c = await compressImage(list[i]);
+      const key = photoPrefix(shareId) + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+      const d = { img:c.img, w:c.w, h:c.h, by:myName(), at:new Date().toISOString() };
+      if(!await _sharedWrite(key, d)) throw new Error('서버 저장 실패 — 인터넷 연결을 확인해 주세요.');
+      done.push({ key, ...d });
+    }catch(e){ onMsg && onMsg(`✗ ${i+1}번째 사진: ${e.message||e}`, true); return done; }
+  }
+  onMsg && onMsg(`✓ 사진 ${done.length}장 올림`);
+  return done;
+}
+async function deletePhoto(key){
+  try{ const { error } = await _getSupabase().from('gabe_kv').delete().eq('key', key); if(error) throw error; return true; }
+  catch(e){ alert('사진을 지우지 못했습니다.\n'+(e.message||e)); return false; }
+}
+function rotateUrl(src, deg){
+  return new Promise(res=>{
+    const im = new Image();
+    im.onload = ()=>{
+      const r = ((deg%360)+360)%360, sw = (r===90||r===270);
+      const c = document.createElement('canvas'); c.width = sw?im.height:im.width; c.height = sw?im.width:im.height;
+      const g = c.getContext('2d'); g.translate(c.width/2, c.height/2); g.rotate(r*Math.PI/180); g.drawImage(im, -im.width/2, -im.height/2);
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.src = src;
+  });
+}
+
+/* ── PC: 사진 창 ── */
+let phList = [], phListId = '', phIdx = 0, phZoom = 1, _phSyncing = false;
+function renderPhotoBtn(newCnt){
+  const n = phList.length;
+  $('pk-photo-cnt').textContent = n;
+  $('pk-photo-open').disabled = !n;
+  $('pk-photo-up').classList.toggle('dis', !job);
+  const m = $('pk-photo-msg');
+  if(newCnt){ m.className='pk-q-msg ok'; m.textContent = `새 사진 ${newCnt}장`; }
+}
+async function syncPhotos(manual){
+  if(!job || !job.shareId || !cloudOk() || _phSyncing) return;
+  if(phListId !== job.shareId){ phList = []; phListId = job.shareId; phIdx = 0; }
+  _phSyncing = true;
+  try{
+    const pre = photoPrefix(job.shareId), sb = _getSupabase();
+    const { data, error } = await sb.from('gabe_kv').select('key,updated_at').like('key', pre+'%');
+    if(error) throw error;
+    const keys = (data||[]).map(x=>x.key).filter(k=>k.startsWith(pre)).sort();
+    const cur = phList[phIdx] && phList[phIdx].key;
+    phList = phList.filter(p=>keys.includes(p.key));
+    const need = keys.filter(k=>!phList.some(p=>p.key===k));
+    if(need.length){
+      const r = await sb.from('gabe_kv').select('key,data').in('key', need);
+      (r.data||[]).forEach(it=>{ if(it.data && it.data.img) phList.push({ key:it.key, ...it.data }); });
+      phList.sort((a,b)=>a.key<b.key?-1:1);
+    }
+    const ni = phList.findIndex(p=>p.key===cur); phIdx = ni>=0 ? ni : Math.min(phIdx, Math.max(0, phList.length-1));
+    renderPhotoBtn(need.length);
+    if(need.length && !$('pk-ph').classList.contains('open') && !manual) {} // 알림만
+    if($('pk-ph').classList.contains('open')) renderPh();
+  }catch(e){ if(manual) alert('사진을 가져오지 못했습니다.\n'+(e.message||e)); }
+  finally{ _phSyncing = false; }
+}
+async function renderPh(){
+  const p = phList[phIdx];
+  $('pkph-idx').textContent = phList.length ? `${phIdx+1} / ${phList.length}` : '';
+  $('pkph-meta').textContent = p ? `${p.by||''} ${hm(p.at)}` : '';
+  $('pkph-thumbs').innerHTML = phList.map((x,i)=>`<img src="${x.img}" data-i="${i}" class="${i===phIdx?'on':''}" alt="">`).join('');
+  const img = $('pkph-img');
+  if(!p){ img.removeAttribute('src'); $('pkph-empty').style.display='block'; return; }
+  $('pkph-empty').style.display='none';
+  const deg = p.deg||0;
+  img.src = deg ? (p.rot && p.rot[deg]) || p.img : p.img;
+  if(deg && !(p.rot && p.rot[deg])){ p.rot = p.rot||{}; p.rot[deg] = await rotateUrl(p.img, deg); if(phList[phIdx]===p) img.src = p.rot[deg]; }
+  img.style.width = (phZoom*100)+'%';
+}
+function openPh(){
+  if(!phList.length) return;
+  $('pk-ph').classList.add('open'); $('picking-page').classList.add('ph-open');
+  renderPh();
+}
+function closePh(){ $('pk-ph').classList.remove('open'); $('picking-page').classList.remove('ph-open'); }
+async function phAction(a){
+  const p = phList[phIdx];
+  if(a==='close') return closePh();
+  if(a==='prev' && phIdx>0){ phIdx--; phZoom=1; }
+  else if(a==='next' && phIdx<phList.length-1){ phIdx++; phZoom=1; }
+  else if(a==='in') phZoom = Math.min(4, +(phZoom+0.5).toFixed(1));
+  else if(a==='out') phZoom = Math.max(0.5, +(phZoom-0.5).toFixed(1));
+  else if(a==='fit') phZoom = 1;
+  else if(a==='rot' && p) p.deg = ((p.deg||0)+90)%360;
+  else if(a==='del' && p){
+    if(!confirm('이 사진을 지울까요? (휴대폰·다른 PC에서도 지워집니다)')) return;
+    if(!await deletePhoto(p.key)) return;
+    phList.splice(phIdx,1); phIdx = Math.max(0, Math.min(phIdx, phList.length-1)); $('pk-photo-msg').textContent='';
+    renderPhotoBtn(); if(!phList.length) return closePh();
+  }
+  renderPh();
+}
+$('pk-ph').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-a]'); if(b){ phAction(b.dataset.a); return; }
+  const t = e.target.closest('#pkph-thumbs img'); if(t){ phIdx = +t.dataset.i; phZoom = 1; renderPh(); }
+});
+$('pkph-img').addEventListener('dblclick', ()=>{ phZoom = phZoom===1 ? 2 : 1; renderPh(); });
+$('pk-photo-open').addEventListener('click', ()=>{ $('pk-ph').classList.contains('open') ? closePh() : openPh(); });
+$('pk-photo-file').addEventListener('change', async e=>{
+  const files = e.target.files; if(!files || !files.length) return;
+  const m = $('pk-photo-msg');
+  if(!job){ alert('먼저 피킹리스트 엑셀을 올려 주세요.'); e.target.value=''; return; }
+  if(!cloudOk()){ alert('서버에 연결되어 있지 않아 사진을 올릴 수 없습니다.'); e.target.value=''; return; }
+  if(!job.shareId){ job.shareId = Date.now().toString(36); save(); }
+  const up = await uploadPhotos(files, job.shareId, (t,ng)=>{ m.className='pk-q-msg'+(ng?' ng':''); m.textContent=t; });
+  e.target.value = '';
+  if(up.length){ phListId = job.shareId; up.forEach(p=>{ if(!phList.some(x=>x.key===p.key)) phList.push(p); }); phList.sort((a,b)=>a.key<b.key?-1:1); phIdx = phList.findIndex(x=>x.key===up[0].key); renderPhotoBtn(); openPh(); }
+});
+document.addEventListener('keydown', e=>{
+  if(!$('pk-ph').classList.contains('open') || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
+  if(e.key==='ArrowLeft') phAction('prev'); else if(e.key==='ArrowRight') phAction('next'); else if(e.key==='Escape') closePh();
+});
+
+/* ── 휴대폰: 사진 올리기 ── */
+let mPhotos = [], mPhotoTotal = 0, mViewIdx = -1;
+async function mPhotoCount(){
+  if(!mShare || !cloudOk()) return;
+  try{
+    const { data } = await _getSupabase().from('gabe_kv').select('key').like('key', photoPrefix(mShare.id)+'%');
+    mPhotoTotal = (data||[]).length; mRenderPhotos();
+  }catch(e){}
+}
+function mRenderPhotos(){
+  $('pkm-photo-cnt').textContent = mShare ? `이 목록에 올라간 사진 ${mPhotoTotal}장` : '';
+  $('pkm-thumbs').innerHTML = mPhotos.map((p,i)=>`<img src="${p.img}" data-i="${i}" alt="">`).join('');
+}
+$('pkm-photo-file').addEventListener('change', async e=>{
+  const files = e.target.files; if(!files || !files.length) return;
+  const m = $('pkm-photo-msg');
+  const say = (t,ng)=>{ m.className='pkm-photo-msg'+(ng?' ng':''); m.textContent=t; };
+  if(!mShare){ say('PC에서 먼저 「휴대폰으로 보내기」를 눌러야 사진을 올릴 수 있습니다.', true); e.target.value=''; return; }
+  if(!cloudOk()){ say('서버에 연결되어 있지 않습니다. 로그인 상태를 확인해 주세요.', true); e.target.value=''; return; }
+  const up = await uploadPhotos(files, mShare.id, say);
+  e.target.value = '';
+  if(up.length){ mPhotos.push(...up); mPhotoTotal += up.length; mRenderPhotos(); say(`✓ 사진 ${up.length}장 올림 — PC 피킹 화면 「사진 보기」에서 확인할 수 있습니다.`); }
+});
+$('pkm-thumbs').addEventListener('click', e=>{
+  const t = e.target.closest('img[data-i]'); if(!t) return;
+  mViewIdx = +t.dataset.i; $('pkm-v-img').src = mPhotos[mViewIdx].img; $('pkm-viewer').style.display='flex';
+});
+$('pkm-v-close').addEventListener('click', ()=>{ $('pkm-viewer').style.display='none'; });
+$('pkm-v-del').addEventListener('click', async ()=>{
+  const p = mPhotos[mViewIdx]; if(!p || !confirm('이 사진을 지울까요?')) return;
+  if(!await deletePhoto(p.key)) return;
+  mPhotos.splice(mViewIdx,1); mPhotoTotal = Math.max(0, mPhotoTotal-1); mRenderPhotos();
+  $('pkm-viewer').style.display='none'; $('pkm-photo-msg').textContent='사진 1장 지움';
+});
 
 function applyMode(){
   document.querySelector('#picking-page .pk-wrap').style.display = fieldMode ? 'none' : '';
