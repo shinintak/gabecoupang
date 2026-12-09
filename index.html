@@ -19843,8 +19843,11 @@ async function pullField(manual){
 }
 function startPull(){
   if(_pullTimer) return;
-  _pullTimer = setInterval(()=>{ if(!fieldMode && $('picking-page').style.display==='block' && job && job.shareId) pullField(false); }, 20000);
+  _pullTimer = setInterval(()=>{ if(pullActive()) pullField(false); }, 20000);
 }
+// 화면을 보고 있을 때만 자동 확인(다른 탭·창 최소화 중에는 멈춤), 돌아오면 바로 한 번 가져오기
+function pullActive(){ return !document.hidden && !fieldMode && $('picking-page').style.display==='block' && !!job && !!job.shareId; }
+document.addEventListener('visibilitychange', ()=>{ if(pullActive()) pullField(false); });
 
 /* ── 휴대폰 화면 ── */
 let mShare = null, mInputs = {}, mFilter = 'all';
