@@ -10101,7 +10101,15 @@ function _lotteDrawLabel(cv, cfg, value, pxPerMm, tag){
   // 상품코드(SPEC)·상품명은 1.5배 굵게 (현장에서 잘 보이도록)
   const big=font*1.5, bigH=big*1.25;
   ctx.font=`bold ${big}px "Malgun Gothic",Arial,sans-serif`;
-  if(cfg.code){ ctx.fillText(`상품코드 : ${cfg.code}`, padX, y); y+=bigH; }
+  if(cfg.code){
+    // "상품코드 : " 글자는 보통 굵기, 코드 값만 굵게
+    const lbl='상품코드 : ';
+    ctx.font=`${big}px "Malgun Gothic",Arial,sans-serif`;
+    ctx.fillText(lbl, padX, y);
+    const lw=ctx.measureText(lbl).width;
+    ctx.font=`bold ${big}px "Malgun Gothic",Arial,sans-serif`;
+    ctx.fillText(cfg.code, padX+lw, y); y+=bigH;
+  }
   if(cfg.name){ _lotteWrapText(ctx, cfg.name, W-padX*2).forEach(l=>{ ctx.fillText(l, padX, y); y+=bigH; }); }
   ctx.font=`${font}px "Malgun Gothic",Arial,sans-serif`;
   if(cfg.pack){ ctx.fillText(`입수량 : ${cfg.pack}${/^\d+(\.\d+)?$/.test(cfg.pack)?'개':''}`, padX, y); y+=lineH; }
@@ -11277,11 +11285,10 @@ async function _lotteBuildOrderLabelPdf(date, center, onProgress){
     const err=_lotteDrawLabel(cv, _lotteLabelCfg(it.barcode), (db[it.barcode]||{}).logisticsBarcode||'', 12, tag);
     if(err){ fail(it, err); continue; }
     const img=await canvasPng(cv);
-    if(placed){
-      const dv=document.createElement('canvas');
-      _lotteDrawLabelDivider(dv, it, 12, tag);
-      place(await canvasPng(dv));
-    }
+    // 구분 칸은 첫 상품(첫 페이지 첫 칸)에도 넣음
+    const dv=document.createElement('canvas');
+    _lotteDrawLabelDivider(dv, it, 12, tag);
+    place(await canvasPng(dv));
     for(let k=0;k<it.sheets;k++) place(img);
     placed++; sheets+=it.sheets;
   }
