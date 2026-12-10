@@ -8949,6 +8949,7 @@ function downloadPickingImageFromFile(){
         barcode:String(r[12]||r[5]||'').trim(),
         otherLoc:String(r[15]||'').trim(),
       })).filter(r=>r.spec);
+      _pickLocCacheUpdate(items);
       await _renderPickingImages(items, file.name);
     }catch(err){ alert('파일 처리 오류: '+err.message); }
   };
@@ -9158,6 +9159,51 @@ function _getSetCompsRaw(spec){
   return comps?comps.map(s=>({spec:s,qty:1})):null;
 }
 
+// ── 세트 구성품 창고 위치 ──
+// 출처: ① 지금 올린 피킹리스트 파일의 같은 SPEC 행 기타위치 ② 예전에 올린 피킹리스트에서 기억한 위치(이 PC, gabe_pick_loc_cache_v1)
+const _PICK_LOC_CACHE_KEY='gabe_pick_loc_cache_v1';
+let _pickLocIndex={}; // SPEC(대문자) → {otherLoc, wh, rack, col, dan, at, cached}
+function _pickLocCacheLoad(){ try{ return JSON.parse(localStorage.getItem(_PICK_LOC_CACHE_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function _pickLocCacheUpdate(items){
+  try{
+    const c=_pickLocCacheLoad(), at=Date.now();
+    (items||[]).forEach(it=>{
+      const k=String(it.spec||'').trim().toUpperCase();
+      if(!k||(!it.otherLoc&&!it.rack)) return;
+      c[k]={otherLoc:it.otherLoc||'',wh:it.warehouseName||'',rack:it.rack||'',col:it.col||'',dan:it.dan||'',at};
+    });
+    localStorage.setItem(_PICK_LOC_CACHE_KEY, JSON.stringify(c));
+  }catch(e){}
+}
+function _buildPickLocIndex(items){
+  const idx={};
+  const c=_pickLocCacheLoad();
+  Object.entries(c).forEach(([k,v])=>{ idx[k]=Object.assign({},v,{cached:true}); });
+  (items||[]).forEach(it=>{
+    const k=String(it.spec||'').trim().toUpperCase();
+    if(!k||(!it.otherLoc&&!it.rack)) return;
+    idx[k]={otherLoc:it.otherLoc||'',wh:it.warehouseName||'',rack:it.rack||'',col:it.col||'',dan:it.dan||'',cached:false};
+  });
+  return idx;
+}
+// 구성품 1종의 표시할 위치 목록 → [{ld, hl}] (최대 3개, 픽킹 대상 위치 우선·형광펜)
+function _setCompLocs(compSpec, needQty){
+  const k=String(compSpec||'').trim().toUpperCase();
+  const e=_pickLocIndex[k]||_pickLocIndex[String(normId(compSpec)||'').toUpperCase()];
+  if(!e) return {list:[],cached:false};
+  let lds=_parseLocations(e.otherLoc).map(_parseLocDetail);
+  if(!lds.length&&e.rack) lds=[{full:'',warehouseName:e.wh,rack:e.rack,col:e.col,dan:e.dan,date:'',qty:0}];
+  const hl=_pickHighlightSet(lds, needQty, _getBoxQty(compSpec));
+  const order=lds.map((ld,i)=>i).sort((a,b)=>(hl.has(b)?1:0)-(hl.has(a)?1:0));
+  return {list:order.slice(0,3).map(i=>({ld:lds[i],hl:hl.has(i)})), more:Math.max(0,lds.length-3), cached:!!e.cached};
+}
+function _setCompLineCount(spec, comps, qty){
+  return (comps||[]).reduce((s,sc)=>{
+    const n=_setCompLocs(sc.spec, (sc.qty||1)*(qty||1)).list.length;
+    return s+Math.max(1,n);
+  },0);
+}
+
 // 동적 행 높이: 상단(SPEC+품명) + 하단(위치 두 열)
 function _calcRowH(item){
   const S=30, TOP=52; // S=행높이 계산용, TOP=상단(SPEC+품명) 고정 영역
@@ -9166,7 +9212,7 @@ function _calcRowH(item){
   const comps=noPos?_getSetComps(item.spec):null;
   const locL=Math.min(locs.length,4);
   const locR=Math.max(0,locs.length-4);
-  const compR=comps?comps.length:0;
+  const compR=comps?_setCompLineCount(item.spec,comps,item.qty):0;
   const bottomRows=Math.max(locL,locR,compR);
   if(!bottomRows) return Math.max(60,TOP+8);
   return Math.max(60, TOP+bottomRows*S+8);
@@ -9198,6 +9244,8 @@ async function _renderPickingImages(items, fileName){
     }
     groups[groups.length-1].items.push(item);
   });
+
+  _pickLocIndex=_buildPickLocIndex(items);
 
   // ── 렌더 단위 목록 (동적 행 높이 포함) ──
   const units=[];
@@ -9311,7 +9359,6 @@ async function _renderPickingImages(items, fileName){
           ctx.beginPath();ctx.moveTo(cSpecMid,y+TOP);ctx.lineTo(cSpecMid,y+rh);ctx.stroke();
           ctx.strokeStyle='#ccc'; ctx.lineWidth=1;
 
-          const bottomRows=Math.max(locsLeft.length,locsRight.length,setComps?setComps.length:0);
 
           // 픽킹 대상 위치 결정
           const boxQtyForHL=_getBoxQty(item.spec);
@@ -9338,19 +9385,47 @@ async function _renderPickingImages(items, fileName){
             _drawLoc(locDetails[li], li, cSpec.x+8, y+TOP+S/2+li*S);
           }
 
-          // 오른쪽: 위치 5+ or 세트구성품
+          // 오른쪽: 위치 5+
           if(locsRight.length){
             for(let li=0;li<locsRight.length;li++){
               _drawLoc(locDetails[4+li], 4+li, cSpecMid+8, y+TOP+S/2+li*S);
             }
           } else if(setComps&&setComps.length){
+            // 세트구성품: 왼쪽 = 구성품 SPEC·수량, 오른쪽 = 그 구성품의 창고 위치
+            let line=0;
             for(let li=0;li<setComps.length;li++){
               const sc=setComps[li];
               const slabel=typeof sc==='object'
                 ?(sc.spec+(sc.qty>1&&item.qty>1?` ${sc.qty}개씩 (총 ${_fmtN(sc.qty*item.qty)}개)`:sc.qty>1?` ${sc.qty}개`:sc.qty>=1?' '+sc.qty+'개':''))
                 :sc;
-              ctx.fillStyle=li===0?'#BF360C':'#E64A19';
-              ctx.fillText('▷ '+slabel, cSpecMid+8, y+TOP+S/2+li*S);
+              const cspec=typeof sc==='object'?sc.spec:sc;
+              const need=(typeof sc==='object'?(sc.qty||1):1)*(item.qty||1);
+              const cl=_setCompLocs(cspec, need);
+              const ty0=y+TOP+S/2+line*S;
+              ctx.font='21px "Malgun Gothic",Arial,sans-serif'; ctx.textAlign='left';
+              ctx.fillStyle='#BF360C';
+              ctx.fillText(_pickTruncate(ctx,'▷ '+slabel,cSpecMid-cSpec.x-14), cSpec.x+8, ty0);
+              if(!cl.list.length){
+                ctx.fillStyle='#999';
+                ctx.fillText('위치 정보 없음', cSpecMid+8, ty0);
+              } else {
+                cl.list.forEach((o,j)=>{
+                  const ld=o.ld, ty=ty0+j*S;
+                  const lp=[ld.warehouseName,ld.rack,ld.col,ld.dan].filter(v=>v);
+                  let text='▪ '+(lp.length?'['+lp.join('-')+']':ld.full)+(ld.qty?'- '+_fmtN(ld.qty)+' '+item.unit:'');
+                  if(j===cl.list.length-1&&cl.more) text+=` 외 ${cl.more}곳`;
+                  if(cl.cached&&j===0) text+=' *';
+                  text=_pickTruncate(ctx,text,cQty.x-cSpecMid-12);
+                  if(o.hl){
+                    const tw=ctx.measureText(text).width;
+                    ctx.fillStyle=_HLCOLOR[_locType(ld)]||_HLCOLOR.other;
+                    ctx.fillRect(cSpecMid+6, ty-13, tw+6, 26);
+                  }
+                  ctx.fillStyle='#1565C0';
+                  ctx.fillText(text, cSpecMid+8, ty);
+                });
+              }
+              line+=Math.max(1,cl.list.length);
             }
           }
         }
@@ -9403,6 +9478,8 @@ async function _renderPickingImages(items, fileName){
     ctx.font='21px "Malgun Gothic",Arial,sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='bottom';
     ctx.fillText(String(pi+1)+' / '+String(totalPg), PW/2, PH-8);
+    ctx.font='16px "Malgun Gothic",Arial,sans-serif'; ctx.textAlign='left';
+    ctx.fillText('▷ 세트 구성품 위치  * = 이번 파일에 없어 이전 피킹리스트 기준', M, PH-8);
 
     // PDF에 페이지 추가 (A4 세로, 여백 없음)
     if(pi>0) pdf.addPage('a4','portrait');
@@ -19154,12 +19231,13 @@ function parseWorkbook(buf){
               unit:col('단위'), qty:col('수량'), bc:col('바코드'), etc:col('기타위치') };
   if(C.etc<0) throw new Error('「기타위치」 컬럼이 없습니다. 재고 위치 정보가 포함된 피킹리스트 엑셀을 올려 주세요.');
   const g = (r,i) => i<0 ? '' : String(r[i]==null?'':r[i]).trim();
-  const rows = [];
+  const rows = [], rawLocs = [];
   for(let i=h+1;i<aoa.length;i++){
     const r = aoa[i];
     const spec = g(r,C.spec);
     if(!spec) continue;
     const wh = g(r,C.wh);
+    rawLocs.push({spec, otherLoc:g(r,C.etc), warehouseName:wh, rack:g(r,C.rack), col:g(r,C.row), dan:g(r,C.lv)});
     const pickLoc = (wh && g(r,C.rack)) ? [wh,g(r,C.rack),g(r,C.row),g(r,C.lv)].filter(Boolean).join('-') : '';
     rows.push({
       no: rows.length+1, spec, name:g(r,C.name), unit:g(r,C.unit)||'EA',
@@ -19170,6 +19248,7 @@ function parseWorkbook(buf){
       lines:[], status:'', notes:[], edited:false
     });
   }
+  if(typeof _pickLocCacheUpdate==='function') _pickLocCacheUpdate(rawLocs); // 쿠팡 피킹리스트(인쇄용) 세트 구성품 위치용
   return rows;
 }
 
