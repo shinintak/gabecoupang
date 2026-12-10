@@ -933,7 +933,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <span style="width:1px;height:28px;background:#E0E5FF;"></span>
         <button class="pk-btn grn" id="pk-export" disabled>📥 ERP 입력용 목록 (엑셀)</button>
       </div>
-      <p class="pk-tip">인쇄물은 ERP 피킹리스트(픽킹위치정보) 양식에 <b>출고위치·실제수량</b> 열을 더한 형태이며, 출고위치 앞에 구분 모양(3층 <span style="color:#1E9E63">●</span> · 4층 <span style="color:#E53E3E">▲</span> · 5층 <span style="color:#E0B000">■</span> · B동 <span style="color:#F08C00">★</span>)이 컬러로 찍히고, 현장에서 바뀐 수량을 적을 <b>「실제수량」 칸</b>이 있습니다. 「ERP 입력용 목록」은 ERP [PC PDA] 출고처리 화면 표기(3F-A1-35-2, B1F-C6-1-1)로 변환한 위치별 출고 목록입니다.</p>
+      <p class="pk-tip">인쇄물은 ERP 피킹리스트(픽킹위치정보) 양식에 <b>출고수량·실제수량</b> 열을 더한 형태이며, 출고할 위치는 위치 목록에서 <b>형광펜처럼 색칠</b>(3층 <span style="color:#1E9E63">●</span> · 4층 <span style="color:#E53E3E">▲</span> · 5층 <span style="color:#E0B000">■</span> · B동 <span style="color:#F08C00">★</span> 색)되고 「→ 수량」이 붙으며, 현장에서 바뀐 수량을 적을 <b>「실제수량」 칸</b>이 있습니다. 「ERP 입력용 목록」은 ERP [PC PDA] 출고처리 화면 표기(3F-A1-35-2, B1F-C6-1-1)로 변환한 위치별 출고 목록입니다.</p>
     </div>
   </div>
   <!-- 휴대폰 현장 입력 화면 -->
@@ -19729,7 +19729,7 @@ function barcodeSvg(val){
   if(!val || typeof JsBarcode==='undefined') return '';
   try{
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-    JsBarcode(svg, String(val), {format:'CODE128', height:34, width:1.3, margin:0, displayValue:false});
+    JsBarcode(svg, String(val), {format:'CODE128', height:34, width:1.8, margin:0, displayValue:false});
     return svg.outerHTML;
   }catch(e){ return ''; }
 }
@@ -19766,6 +19766,10 @@ td.act{border-bottom:1px solid #777;}
 .oq{font-size:14px;font-weight:900;}
 .dt{font-size:9px;color:#555;}
 .note{font-size:9.5px;color:#C53030;font-weight:700;}
+td.oqc{text-align:center;border-bottom:1px solid #777;}
+.oqt{font-size:17px;font-weight:900;}
+.hl{font-weight:800;color:#000;padding:0 3px;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+.hl b{font-weight:900;}
 .sec{page-break-before:always;}
 .sec:first-child{page-break-before:auto;}
 `;
@@ -19786,23 +19790,39 @@ function headerHtml(sub){
     <div class="meta"><span>창고선택:전체 &nbsp;<span style="font-size:10px;color:#555;">${esc(job.fileName)}</span></span><span class="legend">${legend}</span><span>인쇄:${ts}</span></div>`;
 }
 function theadHtml(withBc){
-  return `<colgroup><col style="width:7mm"><col style="width:21mm"><col><col style="width:9mm"><col style="width:11mm"><col style="width:14mm">${withBc?'<col style="width:33mm">':''}<col style="width:45mm"><col style="width:15mm"></colgroup>
-    <thead><tr><th>No</th><th>창고명<br>랙-열-단</th><th>SPEC<br>품명</th><th>단위</th><th>수량</th><th>박스수</th>${withBc?'<th>바코드</th>':''}<th>출고위치</th><th>실제수량</th></tr></thead>`;
+  return `<colgroup><col style="width:7mm"><col style="width:21mm"><col><col style="width:9mm"><col style="width:11mm"><col style="width:14mm">${withBc?'<col style="width:44mm">':''}<col style="width:16mm"><col style="width:15mm"></colgroup>
+    <thead><tr><th>No</th><th>창고명<br>랙-열-단</th><th>SPEC<br>품명</th><th>단위</th><th>수량</th><th>박스수</th>${withBc?'<th>바코드</th>':''}<th>출고수량</th><th>실제수량</th></tr></thead>`;
 }
 /* 품목 1건 = 원래 양식처럼 2줄(본문 + 기타위치), 출고위치·실제수량은 2줄 병합 */
 function boxCntHtml(qty, box){
   if(!box) return '<span class="dt">입수 -</span>';
   const n = Math.floor(qty/box), rem = qty - n*box;
-  const main = n ? `${n}박스${rem?`<br><span class="bx-r">+${rem}개</span>`:''}` : `<span class="bx-r">${rem}개</span>`;
+  const main = `${n} box${rem?`<br><span class="bx-r">+${rem}개</span>`:''}`;
   return `<div class="bx">${main}</div><div class="dt">입수 ${box}</div>`;
 }
+/* 출고 위치 형광펜: 위치 구분 색(3층 녹색·4층 빨강·5층 노랑·B동 주황)을 옅게 깔아 형광펜으로 그은 것처럼 */
+function hlBg(loc){
+  const c = GRP_COLOR[grpOf(loc)] || '#FFE14D';
+  const h = c.replace('#',''), v = i=>parseInt(h.substr(i,2),16);
+  return `background:rgba(${v(0)},${v(2)},${v(4)},0.38);`;
+}
 function itemHtml(r, lines, withBc, notes){
+  const tot = lines.reduce((t,l)=>t+(l.qty||0),0);
   const out = lines.length
-    ? lines.map(l=>`<div class="ln">${shapeSvg(grpOf(l.loc),14)}<span class="loc">${esc(l.loc)}</span> → <span class="oq">${l.qty}</span>${l.all?' <span class="dt">(전체)</span>':''}<br><span class="dt">&nbsp;&nbsp;&nbsp;&nbsp;${esc(l.date||'')}</span></div>`).join('')
+    ? `<span class="oqt">${tot}</span>`
     : ((notes||[]).length ? '' : '<span class="note">위치 수기 작성</span>');
   const nt = (notes||[]).length ? `<div class="note">${notes.map(esc).join(' · ')}</div>` : '';
-  const ex = r.entries.map(e=>`<span>[${esc(e.loc)}]${esc(e.date||'')}(${e.stock})</span>`).join('');
-  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${esc(r.pickLoc||'')}</td><td class="sp">${esc(r.spec)}<br>${esc(r.name)}</td><td class="un">${esc(r.unit||'')}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td>${withBc?`<td class="bc">${barcodeSvg(r.barcode||r.spec)}</td>`:''}<td class="out" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td></tr>
+  const byLoc = new Map(); lines.forEach(l=>byLoc.set(l.loc, (byLoc.get(l.loc)||0)+(l.qty||0)));
+  const shown = new Set();
+  const ex = r.entries.map(e=>{
+    const q = byLoc.get(e.loc);
+    if(q==null) return `<span>[${esc(e.loc)}]${esc(e.date||'')}(${e.stock})</span>`;
+    shown.add(e.loc);
+    return `<span class="hl" style="${hlBg(e.loc)}">${shapeSvg(grpOf(e.loc),11)}[${esc(e.loc)}]${esc(e.date||'')}(${e.stock}) → <b>${q}</b></span>`;
+  }).join('') + lines.filter(l=>!shown.has(l.loc)&&(shown.add(l.loc),true)).map(l=>
+    `<span class="hl" style="${hlBg(l.loc)}">${shapeSvg(grpOf(l.loc),11)}[${esc(l.loc)}]${esc(l.date||'')} → <b>${byLoc.get(l.loc)}</b></span>`).join('');
+  const whHl = r.pickLoc && byLoc.has(r.pickLoc);
+  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp">${esc(r.spec)}<br>${esc(r.name)}</td><td class="un">${esc(r.unit||'')}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td>${withBc?`<td class="bc">${barcodeSvg(r.barcode||r.spec)}</td>`:''}<td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td></tr>
     <tr class="e"><td class="ex" colspan="${withBc?6:5}">${ex||'&nbsp;'}</td></tr></tbody>`;
 }
 $('pk-print-all').addEventListener('click', ()=>{
