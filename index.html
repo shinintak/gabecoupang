@@ -2992,7 +2992,33 @@ function _sharedRefreshAll() {
   if (typeof _settlementPageDirty !== 'undefined') _settlementPageDirty = false;
 }
 
-let _sharedSyncIntervalId = null;
+let _sharedSyncIntervalId = null, _sharedSyncDeferred = false, _sharedLastSyncAt = 0, _sharedSyncing = false;
+async function _sharedPeriodicSync() {
+  if (!_serverConnected || _sharedSyncing) return;
+  _sharedSyncing = true;
+  try { await _sharedSyncAll(); _sharedRefreshAll(); _sharedShowSyncTime(); await _supaUsageFlush(); _sharedLastSyncAt = Date.now(); }
+  catch(e) { console.warn('[자동 재동기화 실패]', e.message); }
+  finally { _sharedSyncing = false; }
+}
+// 로그인 후 탭을 계속 켜둔 채 쓰는 경우를 대비해 주기적으로 서버 데이터 재동기화
+// (기존엔 로그인 시 1회만 동기화되어, 다른 팀원이 저장한 내용이 재로그인 전까지 반영 안 되는 문제가 있었음)
+// Egress 절약: 탭을 내려놓았거나 다른 탭을 보는 중(document.hidden)에는 건너뛰고,
+// 화면으로 돌아왔을 때 마지막 동기화가 3분 넘게 지났으면 바로 1회 동기화
+function _startSharedSyncInterval() {
+  _sharedLastSyncAt = Date.now();
+  if (_sharedSyncIntervalId) return;
+  _sharedSyncIntervalId = setInterval(() => { if (!document.hidden) _sharedPeriodicSync(); }, 3 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && _sharedSyncIntervalId && Date.now() - _sharedLastSyncAt > 3 * 60 * 1000) _sharedPeriodicSync();
+  });
+}
+// 휴대폰 현장 입력으로 로그인해 미뤄둔 전체 동기화 — 다른 메뉴로 이동할 때 1회 실행
+async function _sharedRunDeferredSync() {
+  if (!_sharedSyncDeferred || !_serverConnected) return;
+  _sharedSyncDeferred = false;
+  try { await _sharedSyncAll(); _sharedRefreshAll(); _sharedShowSyncTime(); _supaUsageFlush(); } catch(e) { console.warn('[동기화 실패]', e.message); }
+  _startSharedSyncInterval();
+}
 async function _initSharedFolder() {
   // 로그인 후 호출됨 — Supabase 연결 확인 및 데이터 동기화
   const sb = _getSupabase();
@@ -3000,19 +3026,21 @@ async function _initSharedFolder() {
   try {
     _serverConnected = true;
     _sharedSetUI(true);
+    _renderSupaUsage();
+    // 휴대폰 현장 입력(#field)은 피킹 목록 1개만 필요 → 판매·정산·납품세션 등 전체 동기화(수십 MB)를 건너뜀.
+    // (Egress 절약: 휴대폰은 캐시가 자주 비워져 로그인할 때마다 전체를 처음부터 다시 받고 있었음)
+    // 현장 입력 화면을 벗어나 다른 메뉴로 가면 그때 1회 전체 동기화(_sharedRunDeferredSync)
+    if (/^#field/i.test(location.hash)) {
+      _sharedSyncDeferred = true;
+      const st = document.getElementById('shared-status');
+      if (st) st.textContent = '☁️ 클라우드 연결됨 — 현장 입력 모드(전체 동기화 생략)';
+      return;
+    }
     await _sharedSyncAll();
     _sharedRefreshAll();
     _sharedShowSyncTime();
-    _renderSupaUsage();
     _supaUsageFlush();
-    // 로그인 후 탭을 계속 켜둔 채 쓰는 경우를 대비해 주기적으로 서버 데이터 재동기화
-    // (기존엔 로그인 시 1회만 동기화되어, 다른 팀원이 저장한 내용이 재로그인 전까지 반영 안 되는 문제가 있었음)
-    if (!_sharedSyncIntervalId) {
-      _sharedSyncIntervalId = setInterval(async () => {
-        if (!_serverConnected) return;
-        try { await _sharedSyncAll(); _sharedRefreshAll(); _sharedShowSyncTime(); await _supaUsageFlush(); } catch(e) { console.warn('[자동 재동기화 실패]', e.message); }
-      }, 3 * 60 * 1000);
-    }
+    _startSharedSyncInterval();
   } catch(e) {
     console.warn('[Supabase 초기화 실패]', e.message);
     _serverConnected = false;
@@ -9978,6 +10006,11 @@ function closeSessionModal(){
 }
 // ── 사이드바 활성 상태 관리 ──
 function setSidebarActive(pageKey){
+  // 휴대폰 현장 입력으로 로그인해 전체 동기화를 미뤄둔 경우: 피킹 화면이 아닌 다른 메뉴로 가면 그때 1회 동기화
+  if(typeof _sharedSyncDeferred!=='undefined' && _sharedSyncDeferred) setTimeout(()=>{
+    const pk=document.getElementById('picking-page');
+    if(_sharedSyncDeferred && (!pk || pk.style.display!=='block')) _sharedRunDeferredSync();
+  },0);
   document.querySelectorAll('.sidebar .sb-item').forEach(el=>el.classList.remove('active'));
   const target=document.querySelector('.sidebar .sb-item[data-page="'+pageKey+'"]');
   if(target) target.classList.add('active');
@@ -20062,7 +20095,8 @@ $('pk-pull').addEventListener('click', ()=>pullField(true));
 const PK_PHOTO_PREFIX = 'gabe_pkph_';
 function photoPrefix(id){ return PK_PHOTO_PREFIX + id + '_'; }
 function compressImage(file, maxSide, q){
-  maxSide = maxSide || 2000; q = q || 0.72;
+  // Egress·DB 용량 절약: 2000px/0.72 → 1600px/0.65 (한 장 약 40% 작아짐, 손글씨 피킹리스트는 충분히 읽힘)
+  maxSide = maxSide || 1600; q = q || 0.65;
   return new Promise((res, rej)=>{
     const url = URL.createObjectURL(file), im = new Image();
     im.onload = ()=>{
@@ -20089,13 +20123,14 @@ async function uploadPhotos(files, shareId, onMsg){
       const d = { img:c.img, w:c.w, h:c.h, by:myName(), at:new Date().toISOString() };
       if(!await _sharedWrite(key, d)) throw new Error('서버 저장 실패 — 인터넷 연결을 확인해 주세요.');
       done.push({ key, ...d });
+      phCachePut([{ key, data:d }], photoPrefix(shareId));
     }catch(e){ onMsg && onMsg(`✗ ${i+1}번째 사진: ${e.message||e}`, true); return done; }
   }
   onMsg && onMsg(`✓ 사진 ${done.length}장 올림`);
   return done;
 }
 async function deletePhoto(key){
-  try{ const { error } = await _getSupabase().from('gabe_kv').delete().eq('key', key); if(error) throw error; return true; }
+  try{ const { error } = await _getSupabase().from('gabe_kv').delete().eq('key', key); if(error) throw error; phCacheDel(key); return true; }
   catch(e){ alert('사진을 지우지 못했습니다.\n'+(e.message||e)); return false; }
 }
 function rotateUrl(src, deg){
@@ -20109,6 +20144,45 @@ function rotateUrl(src, deg){
     };
     im.src = src;
   });
+}
+
+/* ── PC: 받은 사진 캐시(IndexedDB) ──
+   새로고침·재접속 때마다 같은 사진(장당 수백 KB)을 서버에서 다시 받지 않도록 이 PC에 보관.
+   다른 공유 목록의 사진은 사진 동기화 시 정리. */
+const PH_IDB = 'gabe_pkph_cache_v1';
+function phIdb(){
+  return new Promise(res=>{
+    try{
+      const r = indexedDB.open(PH_IDB, 1);
+      r.onupgradeneeded = e=>{ e.target.result.createObjectStore('ph'); };
+      r.onsuccess = e=>res(e.target.result);
+      r.onerror = ()=>res(null);
+    }catch(e){ res(null); }
+  });
+}
+async function phCacheGet(keys){
+  const db = await phIdb(); if(!db || !keys.length) return {};
+  return new Promise(res=>{
+    const out = {}; let left = keys.length;
+    try{
+      const st = db.transaction('ph','readonly').objectStore('ph');
+      keys.forEach(k=>{ const q = st.get(k); q.onsuccess = ()=>{ if(q.result) out[k] = q.result; if(--left===0) res(out); }; q.onerror = ()=>{ if(--left===0) res(out); }; });
+    }catch(e){ res(out); }
+  });
+}
+async function phCachePut(items, keepPre){
+  const db = await phIdb(); if(!db) return;
+  try{
+    const st = db.transaction('ph','readwrite').objectStore('ph');
+    items.forEach(it=>st.put(it.data, it.key));
+    // 지금 목록(keepPre)이 아닌 옛 사진은 지움
+    const q = st.getAllKeys();
+    q.onsuccess = ()=>{ (q.result||[]).forEach(k=>{ if(keepPre && String(k).indexOf(keepPre)!==0) st.delete(k); }); };
+  }catch(e){}
+}
+async function phCacheDel(key){
+  const db = await phIdb(); if(!db) return;
+  try{ db.transaction('ph','readwrite').objectStore('ph').delete(key); }catch(e){}
 }
 
 /* ── PC: 사진 창 ── */
@@ -20134,8 +20208,16 @@ async function syncPhotos(manual){
     phList = phList.filter(p=>keys.includes(p.key));
     const need = keys.filter(k=>!phList.some(p=>p.key===k));
     if(need.length){
-      const r = await sb.from('gabe_kv').select('key,data').in('key', need);
-      (r.data||[]).forEach(it=>{ if(it.data && it.data.img) phList.push({ key:it.key, ...it.data }); });
+      // 이 PC에 이미 받아둔 사진은 캐시에서, 처음 보는 사진만 서버에서 받음
+      const cached = await phCacheGet(need);
+      const fetchKeys = need.filter(k=>!cached[k]);
+      Object.entries(cached).forEach(([k,d])=>{ if(d && d.img) phList.push({ key:k, ...d }); });
+      const got = [];
+      if(fetchKeys.length){
+        const r = await sb.from('gabe_kv').select('key,data').in('key', fetchKeys);
+        (r.data||[]).forEach(it=>{ if(it.data && it.data.img){ phList.push({ key:it.key, ...it.data }); got.push({ key:it.key, data:it.data }); } });
+      }
+      phCachePut(got, pre);
       phList.sort((a,b)=>a.key<b.key?-1:1);
     }
     const ni = phList.findIndex(p=>p.key===cur); phIdx = ni>=0 ? ni : Math.min(phIdx, Math.max(0, phList.length-1));
