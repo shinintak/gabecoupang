@@ -5246,16 +5246,32 @@ function _llSetPalletForDate(dk,total){
   try{ localStorage.setItem(LL_PALLET_CACHE_KEY,JSON.stringify(_llPalletByDate)); }catch(e){}
   _markDeliveryDirty();
 }
+const LL_PALLET_META_KEY='ll_pallet_meta_v1';
+function _llPalletMetaLoad(){ try{ return JSON.parse(localStorage.getItem(LL_PALLET_META_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function _llPalletMetaSave(m){ try{ localStorage.setItem(LL_PALLET_META_KEY,JSON.stringify(m)); }catch(e){} }
+function _llPalletMetaForget(k){ const m=_llPalletMetaLoad(); if(m[k]!==undefined){ delete m[k]; _llPalletMetaSave(m); } }
 // Supabase ll_data 전체에서 납품일별 파렛트 수 갱신 (3분 이내 재호출은 생략)
 async function _llRefreshPalletByDate(force){
   if(!force&&Date.now()-_llPalletFetchedAt<180000) return false;
   _llPalletFetchedAt=Date.now();
   try{
     const sb=_getSupabase(); if(!sb) return false;
-    const {data,error}=await sb.from('ll_data').select('session_key,pallet_count,box_data,updated_at').order('updated_at',{ascending:true});
-    if(error||!data) return false;
+    // Egress 절약: 날짜별 updated_at만 먼저 받고, 바뀐 날짜만 box_data까지 받음(예전엔 3분마다 전체 행의 box_data를 통째로 받음)
+    const {data:metaRows,error}=await sb.from('ll_data').select('session_key,updated_at').order('updated_at',{ascending:true});
+    if(error||!metaRows) return false;
+    const latest={};
+    metaRows.forEach(r=>{ if(r.session_key) latest[r.session_key]=r.updated_at; }); // 중복행은 최신값
+    const meta=_llPalletMetaLoad();
+    const need=Object.keys(latest).filter(k=>meta[k]!==latest[k] || _llPalletByDate[k]===undefined && meta[k]===undefined);
     const map={};
-    data.forEach(r=>{ if(r.session_key) map[r.session_key]=_llCalcPalletTotal(r.pallet_count,r.box_data); }); // 중복행은 최신값이 덮어씀
+    Object.keys(latest).forEach(k=>{ if(meta[k]===latest[k] && _llPalletByDate[k]!==undefined) map[k]=_llPalletByDate[k]; });
+    if(need.length){
+      const {data:full,error:e2}=await sb.from('ll_data').select('session_key,pallet_count,box_data,updated_at').in('session_key',need).order('updated_at',{ascending:true});
+      if(e2||!full) return false;
+      full.forEach(r=>{ map[r.session_key]=_llCalcPalletTotal(r.pallet_count,r.box_data); });
+    }
+    const newMeta={}; Object.keys(latest).forEach(k=>{ newMeta[k]=latest[k]; });
+    _llPalletMetaSave(newMeta);
     Object.keys(map).forEach(k=>{ if(!map[k]) delete map[k]; });
     const changed=JSON.stringify(map)!==JSON.stringify(_llPalletByDate);
     if(changed){
@@ -8238,14 +8254,34 @@ function _llSafeKey(s){
   return String(s).replace(/[^a-zA-Z0-9]/g,ch=>'_'+ch.charCodeAt(0)+'_');
 }
 
+// 이 PC 백업 저장. pending=true면 "서버에는 아직 안 올라감" 표시(다음에 열 때 서버값보다 우선해서 보여줌)
+function _llSaveLocal(sk,pending){
+  const local={boxData:_llBoxData,palletCount:_llPalletCount,itemPallet:_llItemPallet,palletRanges:_llPalletRanges,savedAt:new Date().toISOString(),pending:!!pending};
+  try{ localStorage.setItem(LL_SAVE_KEY+'_'+sk,JSON.stringify(local)); return true; }
+  catch(e){ console.warn('[적재리스트] 이 PC 백업 실패(브라우저 저장공간 부족)',e); return false; }
+}
+function _llSaveBtn(text,bg,ms){
+  const btn=document.getElementById('ll-save-btn'); if(!btn) return;
+  btn.textContent=text; btn.style.background=bg; btn.disabled=false;
+  if(ms) setTimeout(()=>{btn.textContent='저장';btn.style.background='#2D3748';},ms);
+}
 async function llSaveData(){
   const btn=document.getElementById('ll-save-btn');
   if(btn){ btn.textContent='저장 중...'; btn.disabled=true; }
+  const sk=_llSessionKey();
+  // 오프라인 모드(서버 연결 실패로 로컬 데이터만 보는 상태)는 서버 로그인 세션이 없어 저장이 거부됨
+  // → 예전엔 이유 없이 "저장 실패"만 떴음. 이 PC에 보관하고 이유를 안내.
+  if(typeof _serverConnected!=='undefined' && !_serverConnected){
+    const ok=_llSaveLocal(sk,true);
+    _llSaveBtn(ok?'이 PC에만 저장됨':'저장 실패 ✕', ok?'#D97706':'#e74c3c', 3000);
+    alert('지금은 오프라인 모드(서버 미연결)라 서버에 저장할 수 없습니다.\n'
+      +(ok?'입력한 내용은 이 PC에 보관해 두었습니다.\n\n':'이 PC 보관도 실패했습니다(브라우저 저장공간 부족).\n\n')
+      +'로그아웃 후 다시 로그인해서 서버에 연결된 뒤, 적재리스트를 열고 「저장」을 한 번 더 눌러 주세요.');
+    return;
+  }
   try{
-    // localStorage 백업 — 세션 날짜별 키로 저장
-    const sk=_llSessionKey();
-    const local={boxData:_llBoxData,palletCount:_llPalletCount,itemPallet:_llItemPallet,palletRanges:_llPalletRanges};
-    localStorage.setItem(LL_SAVE_KEY+'_'+sk,JSON.stringify(local));
+    // localStorage 백업 — 실패해도(브라우저 저장공간 부족) 서버 저장은 계속 진행
+    _llSaveLocal(sk,true);
 
     // Supabase 저장 — session_key에 unique 제약이 없어 upsert(onConflict)를 못 쓰므로
     // 먼저 조회해서 있으면 update, 없으면 insert
@@ -8267,18 +8303,26 @@ async function llSaveData(){
       ? await sb.from('ll_data').update(payload).eq('session_key',sk)
       : await sb.from('ll_data').insert(payload);
     if(error) throw error;
+    _llSaveLocal(sk,false);
     _llSetPalletForDate(sk,_llCalcPalletTotal(_llPalletCount,_llBoxData));
+    _llPalletMetaForget(sk);
 
-    if(btn){ btn.textContent='저장됨 ✓'; btn.style.background='#059669'; btn.disabled=false; setTimeout(()=>{btn.textContent='저장';btn.style.background='#2D3748';},1500); }
+    _llSaveBtn('저장됨 ✓','#059669',1500);
   }catch(e){
     console.error('저장 실패',e);
-    if(btn){ btn.textContent='저장 실패 ✕'; btn.style.background='#e74c3c'; btn.disabled=false; setTimeout(()=>{btn.textContent='저장';btn.style.background='#2D3748';},2000); }
+    _llSaveBtn('저장 실패 ✕','#e74c3c',3000);
+    const m=String((e&&(e.message||e.details||e.hint))||e||'');
+    const why=/fetch|network|Failed/i.test(m)?'인터넷 또는 서버 연결 문제입니다.'
+      :/row-level security|permission|JWT|401|403/i.test(m)?'로그인 세션이 만료되었거나 권한이 없습니다. 로그아웃 후 다시 로그인해 주세요.'
+      :/402|quota|limit/i.test(m)?'Supabase 사용량 한도 문제일 수 있습니다.':'';
+    alert('적재리스트를 서버에 저장하지 못했습니다.\n'+(why?why+'\n':'')+'(오류: '+m+')\n\n입력한 내용은 이 PC에 보관해 두었습니다. 문제를 해결한 뒤 다시 「저장」을 눌러 주세요.');
   }
 }
 
 async function llLoadData(){
   // 세션 전환 시 항상 초기화 — 이전 세션 데이터가 남아있지 않도록
   _llBoxData={}; _llPalletCount={}; _llItemPallet={}; _llPalletRanges={}; _llExpectedBoxCount={};
+  _llLocalNotice='';
   const sk=_llSessionKey();
   // "전체 박스수" 입력값은 Supabase 스키마와 무관하게 로컬에만 저장/복원 (세션별)
   try{
@@ -8296,6 +8340,7 @@ async function llLoadData(){
         if(data.pallet_count)  _llPalletCount=data.pallet_count;
         if(data.item_pallet)   _llItemPallet=data.item_pallet;
         if(data.pallet_ranges) _llPalletRanges=data.pallet_ranges;
+        _llMergeLocalPending(sk,data.updated_at);
         return;
       }
     }
@@ -8312,6 +8357,27 @@ async function llLoadData(){
   }catch(e){}
 }
 
+// 서버 저장이 실패해 이 PC에만 남은 적재리스트 복구
+// - 서버에 못 올린(pending) 백업이 서버 저장 시각보다 최신이면 그 백업을 그대로 사용
+// - 그 외엔 서버에 없는 항목(예: 저장 실패한 센터)만 이 PC 백업에서 보충
+let _llLocalNotice='';
+function _llMergeLocalPending(sk,serverAt){
+  _llLocalNotice='';
+  let d=null; try{ d=JSON.parse(localStorage.getItem(LL_SAVE_KEY+'_'+sk)||'null'); }catch(e){}
+  if(!d) return;
+  if(d.pending && d.savedAt && (!serverAt || d.savedAt>serverAt)){
+    _llBoxData=d.boxData||{}; _llPalletCount=d.palletCount||{}; _llItemPallet=d.itemPallet||{}; _llPalletRanges=d.palletRanges||{};
+    _llLocalNotice='서버에 아직 저장되지 않은 이 PC의 최근 입력을 불러왔습니다. 확인 후 「저장」을 눌러 주세요.';
+    return;
+  }
+  let n=0;
+  const fill=(dst,src)=>{ Object.keys(src||{}).forEach(k=>{ if(dst[k]===undefined){ dst[k]=src[k]; n++; } }); };
+  const nb=Object.keys(_llBoxData).length;
+  fill(_llBoxData,d.boxData); const added=Object.keys(_llBoxData).length-nb;
+  if(added>0){ fill(_llPalletCount,d.palletCount); fill(_llItemPallet,d.itemPallet); fill(_llPalletRanges,d.palletRanges);
+    _llLocalNotice=`서버에 없던 ${added}개 품목 입력을 이 PC 백업에서 불러왔습니다. 확인 후 「저장」을 눌러 주세요.`; }
+}
+
 async function openLoadingListModal(){
   document.getElementById('ll-modal-overlay').style.display='block';
   const modal=document.getElementById('ll-modal');
@@ -8320,6 +8386,8 @@ async function openLoadingListModal(){
   if(area) area.innerHTML='<p style="color:#aaa;font-size:13px;padding:16px;">저장된 데이터 불러오는 중...</p>';
   await llLoadData();
   _llRebuild();
+  if(_llLocalNotice) _llSaveBtn('저장 필요 ⚠','#D97706');
+  if(_llLocalNotice) setTimeout(()=>alert(_llLocalNotice),50);
 }
 
 function closeLoadingListModal(){
