@@ -865,7 +865,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <details class="pk-rules">
         <summary>⚙ 지정 규칙 · 설정 보기</summary>
         <div class="pk-row" style="margin-top:10px;">
-          <label class="pk-field" title="3층(피킹 위치)에서 출고하고 남는 재고가 이 박스 수보다 적으면 4·5층 재고를 박스 단위로 출고해 보충합니다">보충 기준 (남는 3층 재고 &lt; N박스)
+          <label class="pk-field" title="3층(피킹 위치)에서 출고하고 남는 재고가 이 박스 수보다 적으면 4·5층 재고를 박스 단위로 출고해 보충합니다. 단, 남는 재고가 이번 주문수량 이상이면 보충하지 않고 3층에서 출고합니다">보충 기준 (남는 3층 재고 &lt; N박스)
             <input type="number" id="pk-k" min="0" step="0.5" value="1" style="width:90px;"></label>
           <label class="pk-field">4·5층 박스 출고 방식
             <select id="pk-mode">
@@ -878,7 +878,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           <b>자동 지정 규칙</b><br>
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
           ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(위 체크로 끌 수 있음)<br>
-          ① 3층 재고가 넉넉하면(출고 후 보충 기준 이상 남으면) <b>3층</b>에서 출고<br>
+          ① 3층 재고가 넉넉하면(출고 후 <b>보충 기준 이상</b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
           ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
           ④ 위치 정보가 없으면(세트상품·위치 미지정) <b>수기 작성</b><br>
@@ -19581,7 +19581,9 @@ function autoAssign(row, cfg){
   const bdong = live.filter(e=>e.grp==='B동').sort(byDate);
   const pickStock = sumStock(pick), rsvStock = sumStock(reserve);
   const pickEnough = pickStock >= need;
-  const comfortable = pickEnough && (!box || (pickStock - need) >= box*k);
+  // 넉넉함: 출고 후 남는 피킹층 재고가 보충 기준(N박스) 이상이거나, 이번 주문수량 이상 남으면(한 번 더 받을 수 있으면) 보충 안 함
+  //  (예: 주문 1 · 3층 11 · 입수 20 → 10개 남아 1박스 미만이지만 주문 1개는 충분 → 3층 출고)
+  const comfortable = pickEnough && (!box || (pickStock - need) >= box*k || (pickStock - need) >= need);
 
   if(need<=0) return { lines:[], status:'pick', notes:['주문수량 0'] };
   // 1층(1F · 1FS 등, 같은 1층의 다른 구역)에 재고가 있으면 1층을 먼저 출고 — 입고일 빠른 순
