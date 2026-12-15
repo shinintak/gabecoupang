@@ -769,10 +769,25 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #picking-page table.pk-erp input.pk-field-in{width:100%;}
 #picking-page table.pk-erp .pk-ferr{width:auto;}
 #picking-page table.pk-erp td.ex{white-space:normal;overflow:hidden;font-size:11px;color:#4A5568;padding:2px 8px 5px;border-top:1px dashed #D5DAE5;line-height:1.6;}
-#picking-page table.pk-erp td.ex span{display:inline-block;margin-right:12px;white-space:nowrap;}
+#picking-page table.pk-erp td.ex{padding:4px 8px 6px;}
 #picking-page table.pk-erp td.out{border-left:2px solid #C3CBFF;}
-#picking-page table.pk-erp td.gb{white-space:nowrap;}
+#picking-page table.pk-erp td.gb{white-space:normal;}
 #picking-page .pk-out-ft{display:flex;align-items:center;flex-wrap:wrap;gap:2px;}
+#picking-page .pk-ent{display:inline-flex;align-items:center;gap:3px;margin:2px 6px 2px 0;padding:2px 8px;border-radius:7px;border:1.5px solid #E2E6EE;background:#fff;color:#4A5568;font-size:11.5px;font-family:inherit;cursor:pointer;white-space:nowrap;line-height:1.5;}
+#picking-page .pk-ent:hover{border-color:#8F9BFF;background:#F7F8FF;}
+#picking-page .pk-ent small{color:#8A94A6;font-size:10.5px;}
+#picking-page .pk-ent b{color:#1B2559;}
+#picking-page .pk-ent.dim{opacity:.5;}
+#picking-page .pk-ent.on{box-shadow:0 1px 3px rgba(27,37,89,.18);}
+#picking-page .pk-ent-q{margin-left:4px;padding:0 6px;border-radius:9px;background:#1B2559;color:#fff;font-size:11px;font-weight:800;}
+#picking-page .pk-sel-loc{flex:1;min-width:0;display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border:1.5px solid;border-radius:7px;font-weight:800;color:#1B2559;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#picking-page .pk-sel-loc small{font-weight:500;color:#4A5568;font-size:10.5px;margin-left:4px;}
+#picking-page .pk-help{margin:0 0 8px;}
+#picking-page .pk-help summary{cursor:pointer;font-size:11.5px;font-weight:700;color:#8A94A6;user-select:none;}
+#picking-page .pk-help summary:hover{color:#4318FF;}
+#picking-page .pk-tot-up{color:#4318FF;font-weight:700;}
+#picking-page .pk-tot-ng{color:#E53E3E;font-weight:800;}
+#picking-page table.pk-erp tbody.ng td.no{background:#FDECEC;color:#E53E3E;}
 #picking-page .pk-tot{font-size:11px;color:#8A94A6;margin-left:auto;padding-left:8px;white-space:nowrap;}
 #picking-page .pk-tot b{font-size:13px;}
 #picking-page .pk-phone{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#F0FBF5;border:1.5px solid #B7E4CB;border-radius:10px;padding:8px 12px;margin-bottom:6px;}
@@ -860,6 +875,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div class="pk-row" style="align-items:center;margin-bottom:0;">
         <input type="file" id="pk-file" accept=".xlsx,.xls">
         <button class="pk-btn sub" id="pk-reassign">규칙대로 다시 지정</button>
+        <button class="pk-btn sub" id="pk-unit-btn" title="입수량(박스)과 상관없이 주문수량만 출고할 상품 목록 (전 계정 공유)">📦 낱개 출고 상품</button>
         <button class="pk-btn sub" id="pk-clear" style="color:#E53E3E;border-color:#F3C4C4;">작업 초기화</button>
       </div>
       <details class="pk-rules">
@@ -882,6 +898,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
           ④ 위치 정보가 없으면(세트상품·위치 미지정) <b>수기 작성</b><br>
+          · <b>낱개 출고 상품</b>(📦 버튼 또는 각 품목의 「낱개 출고」)은 입수량과 상관없이 <b>주문수량만</b> 출고합니다(박스 보충·박스 우선 안 함).<br>
           · 랙이 <b>CP · LO · IQ</b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
           · <b>3층</b>은 재고관리용으로 입고일이 모두 올해 마지막 날이라 날짜를 보지 않고, 엑셀의 지정 피킹 위치(창고명-랙-열-단)를 먼저 씁니다. <b>1층 · 1FS · 4층 · 5층 · B동</b>은 입고일 빠른 순입니다.<br>
           · 박스 입수량은 <b>쿠팡 기초데이터 「3.바코드 확인」 시트 J열</b>에서만 가져옵니다(롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
@@ -906,8 +923,8 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <span id="pk-photo-msg" class="pk-q-msg"></span>
         <button class="pk-mini" id="pk-mview" style="margin-left:auto;">휴대폰 화면 미리보기</button>
       </div>
-      <p class="pk-tip" style="margin:0 0 8px;">「휴대폰으로 보내기」를 누르면 팀원 휴대폰에서 <b>gabecoupang.pages.dev/#field</b> 로 접속(로그인)해 품목별 현장 결과를 입력할 수 있습니다. 입력한 내용은 이 화면에 <b>자동으로(20초마다)</b> 반영되고, 「현장 결과」 칸에 📱 표시가 붙습니다.
-        휴대폰에서 <b>수기로 적은 피킹리스트 사진</b>을 올리면 「📷 사진 보기」로 이 화면 오른쪽에 띄워 표와 나란히 보면서 바뀐 칸만 입력할 수 있습니다(스캔 파일은 「사진 올리기」).</p>
+      <details class="pk-help"><summary>ⓘ 휴대폰 현장 입력 사용법</summary><p class="pk-tip" style="margin:4px 0 8px;">「휴대폰으로 보내기」를 누르면 팀원 휴대폰에서 <b>gabecoupang.pages.dev/#field</b> 로 접속(로그인)해 품목별 현장 결과를 입력할 수 있습니다. 입력한 내용은 이 화면에 <b>자동으로(20초마다)</b> 반영되고, 「현장 결과」 칸에 📱 표시가 붙습니다.
+        휴대폰에서 <b>수기로 적은 피킹리스트 사진</b>을 올리면 「📷 사진 보기」로 이 화면 오른쪽에 띄워 표와 나란히 보면서 바뀐 칸만 입력할 수 있습니다(스캔 파일은 「사진 올리기」).</p></details>
       <div class="pk-quick">
         <span class="pk-quick-t">✍️ 현장 결과 입력</span>
         <label class="pk-field" style="flex-direction:row;align-items:center;gap:5px;">No<input type="number" id="pk-q-no" min="1" style="width:70px;"></label>
@@ -915,8 +932,8 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <button class="pk-btn" id="pk-q-apply" style="height:30px;">적용</button>
         <span id="pk-q-msg" class="pk-q-msg"></span>
       </div>
-      <p class="pk-tip" style="margin:0 0 8px;">인쇄물에 <b>실제수량을 적은 줄만</b> 입력하세요(동그라미·표시 없음 = 그대로). No 입력 → Enter → 결과 입력 → Enter 순서로 계속 입력됩니다.
-        <b>5F 40</b> = 5층(입고일 빠른 위치)에서 40개 · <b>4F-IQ 12</b> = 4층 IQ 랙에서 12개 · <b>24</b> = 위치는 그대로, 수량만 24 · <b>5F 12, 3F 4</b> = 두 위치 · <b>0</b> = 출고 안 함 · B동은 <b>B1F</b>, <b>B2F</b>처럼 입력. 표의 「현장 결과」 칸에 직접 써도 되고, 칸을 비우면 자동 지정으로 돌아갑니다.</p>
+      <details class="pk-help"><summary>ⓘ 현장 결과 입력 방법 (5F 40 · 4F-IQ 12 · 24 · 0 …)</summary><p class="pk-tip" style="margin:4px 0 8px;">인쇄물에 <b>실제수량을 적은 줄만</b> 입력하세요(동그라미·표시 없음 = 그대로). No 입력 → Enter → 결과 입력 → Enter 순서로 계속 입력됩니다.
+        <b>5F 40</b> = 5층(입고일 빠른 위치)에서 40개 · <b>4F-IQ 12</b> = 4층 IQ 랙에서 12개 · <b>24</b> = 위치는 그대로, 수량만 24 · <b>5F 12, 3F 4</b> = 두 위치 · <b>0</b> = 출고 안 함 · B동은 <b>B1F</b>, <b>B2F</b>처럼 입력. 표의 「현장 결과」 칸에 직접 써도 되고, 칸을 비우면 자동 지정으로 돌아갑니다.</p></details>
       <div class="pk-chips" id="pk-chips"></div>
       <div id="pk-table-wrap"><div class="pk-empty">피킹리스트 엑셀을 올리면 여기에 표시됩니다.</div></div>
     </div>
@@ -2493,6 +2510,7 @@ const _SHARED_KEYS = [
   'gabe_user_profiles_v1',   // 권한관리: 계정별 이름/직책
   'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
   'gabe_pick_loc_full_v1',   // 기초데이터: 전체 재고위치(세트 구성품 피킹 위치용)
+  'gabe_picking_unit_v1',    // 피킹리스트 출고: 낱개 출고 상품(입수량 무시, 주문수량만)
 ];
 let _serverConnected = false;
 
@@ -3537,6 +3555,7 @@ const _DATA_KEYS = [
   'gabe_user_profiles_v1',   // 권한관리: 계정별 이름/직책
   'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
   'gabe_pick_loc_full_v1',   // 기초데이터: 전체 재고위치(세트 구성품 피킹 위치용)
+  'gabe_picking_unit_v1',    // 피킹리스트 출고: 낱개 출고 상품(입수량 무시, 주문수량만)
 ];
 
 function toggleDataMgmtMenu(event){
@@ -9198,15 +9217,15 @@ function _pickHighlightSet(locDetails, qty, boxQty){
 }
 
 // 위치 유형별 형광펜 색상 (불투명도 높여 선명하게)
-const _HLCOLOR={
-  coupang_cp: 'rgba(255,140,0,0.80)',  // 주황 (4층과 동일)
-  coupang_a3: 'rgba(0,180,60,0.80)',   // 초록
-  floor5:     'rgba(255,220,0,0.85)',  // 노랑
-  floor4:     'rgba(255,140,0,0.80)',  // 주황
-  bdong:      'rgba(0,180,60,0.70)',   // 연초록
-  floor3:     'rgba(255,70,70,0.75)',  // 빨강
-  floor1:     'rgba(140,80,220,0.75)', // 보라 (1층/1층바닥)
-  other:      'rgba(120,120,120,0.65)'
+const _HLCOLOR={ // 검정 굵은 글씨가 잘 읽히도록 중간 농도
+  coupang_cp: 'rgba(255,140,0,0.55)',  // 주황 (4층과 동일)
+  coupang_a3: 'rgba(0,180,60,0.50)',   // 초록
+  floor5:     'rgba(255,220,0,0.70)',  // 노랑
+  floor4:     'rgba(255,140,0,0.55)',  // 주황
+  bdong:      'rgba(0,180,60,0.45)',   // 연초록
+  floor3:     'rgba(255,70,70,0.50)',  // 빨강
+  floor1:     'rgba(140,80,220,0.45)', // 보라 (1층/1층바닥)
+  other:      'rgba(120,120,120,0.40)'
 };
 
 // Box 내 총수량 조회 (SPEC → specBoxQtyMap, 없으면 extractSetCode 폴백)
@@ -9623,15 +9642,17 @@ async function _renderPickingImages(items, fileName){
             const lp=[ld.warehouseName,ld.rack,ld.col,ld.dan].filter(v=>v);
             const lb=(lp.length?'['+lp.join('-')+']':ld.full)+'- '+_fmtN(ld.qty)+' '+item.unit;
             const text='▪ '+lb;
-            ctx.font='21px "Malgun Gothic",Arial,sans-serif';
+            const on=hlSet.has(globalIdx);
+            ctx.font=(on?'bold ':'')+'21px "Malgun Gothic",Arial,sans-serif';
             ctx.textAlign='left';
-            if(hlSet.has(globalIdx)){
+            if(on){
               const tw=ctx.measureText(text).width;
               ctx.fillStyle=_HLCOLOR[_locType(ld)]||_HLCOLOR.other;
-              ctx.fillRect(tx-2, ty-13, tw+6, 26);
+              ctx.fillRect(tx-3, ty-14, tw+8, 28);
             }
-            ctx.fillStyle='#1565C0';
+            ctx.fillStyle=on?'#000':'#666'; // 출고 위치 = 검정 굵게 + 층별 색, 나머지 = 회색
             ctx.fillText(text, tx, ty);
+            ctx.font='21px "Malgun Gothic",Arial,sans-serif';
           };
 
           // 왼쪽: 위치 1~4
@@ -9686,14 +9707,16 @@ async function _renderPickingImages(items, fileName){
                   let text='▪ '+(lp.length?'['+lp.join('-')+']':ld.full)+(ld.qty?'- '+_fmtN(ld.qty)+' '+item.unit:'');
                   if(j===cl.list.length-1&&cl.more) text+=` 외 ${cl.more}곳`;
                   if(cl.cached&&j===0) text+=' *';
+                  ctx.font=(o.hl?'bold ':'')+'21px "Malgun Gothic",Arial,sans-serif';
                   text=_pickTruncate(ctx,text,cQty.x-cSpecMid-12);
                   if(o.hl){
                     const tw=ctx.measureText(text).width;
                     ctx.fillStyle=_HLCOLOR[_locType(ld)]||_HLCOLOR.other;
-                    ctx.fillRect(cSpecMid+6, ty-13, tw+6, 26);
+                    ctx.fillRect(cSpecMid+5, ty-14, tw+8, 28);
                   }
-                  ctx.fillStyle='#1565C0';
+                  ctx.fillStyle=o.hl?'#000':'#666';
                   ctx.fillText(text, cSpecMid+8, ty);
+                  ctx.font='21px "Malgun Gothic",Arial,sans-serif';
                 });
               }
               offY+=_setCompBlockH(sc,item.qty);
@@ -19420,6 +19443,8 @@ window.closeBarcodePage = function(){
 (function(){
 const PK_KEY = 'gabe_picking_job_v1';
 const PK_BOX_KEY = 'gabe_picking_box_v1';   // 표에서 직접 입력한 박스 입수량(SPEC → 수량), 다음 작업에도 사용
+const PK_UNIT_KEY = 'gabe_picking_unit_v1'; // 낱개 출고 상품 SPEC 목록(입수량 상관없이 주문수량만 출고) — 전 계정 공유
+const PK_UNIT_DEFAULT = ['KS4220','KS4230'];
 const $ = id => document.getElementById(id);
 const GRP_ORDER = ['3층','4층','5층','B동'];
 const GRP_MARK = { '3층':'●', '4층':'▲', '5층':'■', 'B동':'★' };   // 글자용(선택 목록·엑셀)
@@ -19481,6 +19506,40 @@ function saveBox(spec, n){
   if(n>0) m[spec] = n; else delete m[spec];
   try{ localStorage.setItem(PK_BOX_KEY, JSON.stringify(m)); }catch(e){}
 }
+/* ---------- 낱개 출고 상품 ---------- */
+function loadUnitList(){
+  try{ const v = JSON.parse(localStorage.getItem(PK_UNIT_KEY)||'null'); if(v && Array.isArray(v.specs)) return v.specs; }catch(e){}
+  return PK_UNIT_DEFAULT.slice();
+}
+function saveUnitList(specs){
+  const v = { specs:[...new Set(specs.map(x=>String(x||'').trim().toUpperCase()).filter(Boolean))].sort(), at:new Date().toISOString() };
+  try{ localStorage.setItem(PK_UNIT_KEY, JSON.stringify(v)); }catch(e){}
+  if(typeof _sharedWrite==='function') _sharedWrite(PK_UNIT_KEY, v);
+  return v.specs;
+}
+function isUnitShip(spec){ return loadUnitList().includes(String(spec||'').trim().toUpperCase()); }
+function toggleUnitShip(spec){
+  const k = String(spec||'').trim().toUpperCase(); if(!k) return;
+  const l = loadUnitList();
+  saveUnitList(l.includes(k) ? l.filter(x=>x!==k) : [...l, k]);
+}
+/* 낱개 출고 상품이 바뀌면: 그 SPEC 중 직접 수정 안 한 품목만 다시 자동 지정 */
+function reapplyUnit(specs){
+  if(!job) return;
+  const set = new Set(specs.map(x=>String(x).toUpperCase()));
+  job.rows.forEach(r=>{ if(set.has(String(r.spec).trim().toUpperCase()) && !r.edited) applyAuto(r); });
+  save(); renderAll();
+}
+function renderUnitBtn(){ const b = $('pk-unit-btn'); if(b) b.textContent = `📦 낱개 출고 상품 (${loadUnitList().length})`; }
+function openUnitModal(){
+  const old = loadUnitList();
+  const txt = prompt('낱개 출고 상품 — 입수량(박스)과 상관없이 주문수량만 출고합니다.\n전 계정 공유. SPEC을 쉼표나 띄어쓰기로 구분해 입력하세요.\n(빈칸으로 두면 모두 해제)', old.join(', '));
+  if(txt===null) return;
+  const now = saveUnitList(txt.split(/[\s,;]+/));
+  renderUnitBtn();
+  reapplyUnit([...new Set([...old, ...now])].filter(x=>old.includes(x)!==now.includes(x)));
+}
+
 /* 박스 입수량: 쿠팡 기초데이터 「3.바코드 확인」 시트 J열(Box 내 총수량)만 사용.
    (롯데마트 상품 입수량은 기준이 달라 쓰지 않음) 쿠팡 값이 없을 때만 표에서 직접 입력한 값 */
 function lookupBox(spec){
@@ -19566,9 +19625,11 @@ function pickOrder(row, pf){
   };
 }
 function autoAssign(row, cfg){
-  const need = row.qty, box = Number(row.box)||0, k = Number(cfg.k);
+  const unitShip = isUnitShip(row.spec);
+  const need = row.qty, box = unitShip ? 0 : (Number(row.box)||0), k = Number(cfg.k);
   const notes = [];
-  if(!box) notes.push('입수 정보 없음');
+  if(unitShip) notes.push('낱개 출고 상품 — 주문수량만');
+  else if(!box) notes.push('입수 정보 없음');
   const live = row.entries.filter(e=>e.stock>0 && !isExclRack(e.loc));
   if(!row.entries.length){
     return { lines:[], status:'manual', notes:['위치 정보 없음(세트상품·위치 미지정) — 수기 작성'] };
@@ -19787,20 +19848,32 @@ function entryLabel(e){
   const m = markOf(e.grp);
   return `${m?m+' ':''}${e.loc} · ${e.date||'-'} · 재고 ${e.stock}`;
 }
+/* 위치 칩 색: 층별 연한 배경 + 진한 테두리 (선택된 출고 위치) */
+const GRP_TINT = { '3층':['#E3F6EC','#1E9E63'], '4층':['#FDE8E8','#E53E3E'], '5층':['#FFF6CC','#D4A800'], 'B동':['#FFEEDD','#F08C00'] };
+function tintOf(grp){ return GRP_TINT[grp] || ['#ECEEFF','#4318FF']; }
 function lineHtml(row, li, l){
   const ri = row._i;
+  const known = row.entries.some(e=>e.loc===l.loc && e.date===l.date);
   let locCtl;
-  if(row.entries.length){
-    const opts = row.entries.slice().sort((a,b)=>natCmp(a.loc,b.loc)||(a.date||'').localeCompare(b.date||''))
-      .map(e=>{
-        const v = e.loc+'|'+e.date;
-        return `<option value="${esc(v)}"${(l.loc+'|'+l.date)===v?' selected':''}>${esc(entryLabel(e))}</option>`;
-      }).join('');
-    locCtl = `<select data-act="loc" data-r="${ri}" data-l="${li}">${opts}</select>`;
+  if(known || (l.loc && row.entries.length)){
+    const g = grpOf(l.loc), [bg,bd] = tintOf(g);
+    locCtl = `<span class="pk-sel-loc" style="background:${bg};border-color:${bd};">${shapeSvg(g,11)}${esc(l.loc)}${l.date?`<small>${esc(l.date)}</small>`:''}</span>`;
   } else {
     locCtl = `<input type="text" data-act="loctxt" data-r="${ri}" data-l="${li}" value="${esc(l.loc)}" placeholder="위치 직접 입력 (예: 5층-A1-1-1)">`;
   }
-  return `<div class="pk-line">${locCtl}<input type="number" min="0" data-act="qty" data-r="${ri}" data-l="${li}" value="${Number(l.qty)||0}"><span style="font-size:11px;color:#8A94A6;">개${l.all?' (전체)':''}</span><button class="pk-x" data-act="del" data-r="${ri}" data-l="${li}" title="이 줄 삭제">×</button></div>`;
+  return `<div class="pk-line">${locCtl}<input type="number" min="0" data-act="qty" data-r="${ri}" data-l="${li}" value="${Number(l.qty)||0}"><span style="font-size:11px;color:#8A94A6;">개${l.all?' (전체)':''}</span><button class="pk-x" data-act="del" data-r="${ri}" data-l="${li}" title="이 위치 빼기">×</button></div>`;
+}
+/* SPEC·품명 아래 재고 위치 칩: 누르면 출고 위치로 선택(색 입힘)/해제 */
+function entryChipsHtml(r){
+  if(!r.entries.length) return '<span style="color:#A0AEC0;">재고 위치 정보 없음 — 오른쪽 「+ 위치 직접 입력」</span>';
+  return r.entries.map((e,k)=>{
+    const sel = r.lines.find(l=>l.loc===e.loc && l.date===e.date);
+    const [bg,bd] = tintOf(e.grp);
+    const excl = isExclRack(e.loc), empty = !(e.stock>0);
+    const st = sel ? `background:${bg};border-color:${bd};color:#1B2559;font-weight:800;` : '';
+    const tip = sel ? '누르면 출고 위치에서 뺍니다' : (excl ? '자동 지정 제외 랙(CP·LO·IQ) — 눌러서 직접 선택 가능' : '누르면 출고 위치로 선택');
+    return `<button type="button" class="pk-ent${sel?' on':''}${(excl||empty)&&!sel?' dim':''}" data-act="pickloc" data-r="${r._i}" data-k="${k}" title="${tip}" style="${st}">${shapeSvg(e.grp,11)}${esc(e.loc)} <small>${esc(e.date||'')}</small> <b>${e.stock}</b>${sel?`<span class="pk-ent-q">→ ${Number(sel.qty)||0}개</span>`:''}</button>`;
+  }).join('');
 }
 function matchFilter(r){
   switch(filter){
@@ -19829,25 +19902,26 @@ function renderTable(){
     const st = STATUS[r.status]||['b-warn',r.status];
     const tot = sumQty(r.lines);
     const sumCls = (tot>=r.qty || r.noShip) ? 'pk-sum-ok' : 'pk-sum-ng';
-    const ex = r.entries.map(e=>`<span>${shapeSvg(e.grp,11)}[${esc(e.loc)}]${esc(e.date||'')}(${e.stock})</span>`).join(' ') || '<span style="color:#A0AEC0;">재고 위치 정보 없음</span>';
-    const cls = (r.edited?'edited':'') ;
+    const ex = entryChipsHtml(r);
+    const short = !r.noShip && tot < r.qty;
+    const cls = [r.edited?'edited':'', short?'ng':''].join(' ').trim();
+    const extra = tot - r.qty;
+    const totHtml = `<span class="pk-tot">출고 <b class="${sumCls}">${tot}</b> / 주문 ${r.qty}${extra>0?` <span class="pk-tot-up" title="주문보다 더 꺼내 3층(피킹층)에 보충하는 수량">3층 보충 +${extra}</span>`:''}${short?` <span class="pk-tot-ng">부족 ${r.qty-tot}</span>`:''}</span>`;
     return `<tbody class="${cls}"><tr class="m">
       <td class="no" rowspan="2">${r.no}</td>
       <td class="wh">${esc(r.pickLoc||'')}</td>
       <td class="sp"><div class="pk-spec">${esc(r.spec)}</div><div class="pk-name">${esc(r.name)}</div></td>
-      <td class="c">${esc(r.unit||'')}</td>
-      <td class="c qt">${r.qty}</td>
-      <td class="bc">${barcodeSvg(r.barcode||r.spec)}</td>
-      <td class="out" rowspan="2">${r.noShip?'<span class="pk-note" style="color:#718096;">현장: 출고 안 함</span>':''}${r.lines.map((l,li)=>lineHtml(r,li,l)).join('')}
-        <div class="pk-out-ft"><button class="pk-mini" data-act="add" data-r="${r._i}">+ 위치 추가</button>${r.edited?`<button class="pk-mini" data-act="reset" data-r="${r._i}">자동 지정으로 되돌리기</button>`:''}<span class="pk-tot">출고계 <b class="${sumCls}">${tot}</b></span></div>
+      <td class="c qt">${r.qty}${r.unit&&String(r.unit).toUpperCase()!=='EA'?`<div style="font-size:10.5px;font-weight:600;color:#8A94A6;">${esc(r.unit)}</div>`:''}</td>
+      <td class="out" rowspan="2">${r.noShip?'<span class="pk-note" style="color:#718096;">현장: 출고 안 함</span>':''}${r.lines.map((l,li)=>lineHtml(r,li,l)).join('')}${!r.lines.length&&!r.noShip&&r.entries.length?'<div class="pk-note" style="color:#A0AEC0;">← 왼쪽 재고 위치를 눌러 선택</div>':''}
+        <div class="pk-out-ft">${!r.entries.length?`<button class="pk-mini" data-act="add" data-r="${r._i}">+ 위치 직접 입력</button>`:''}${r.edited?`<button class="pk-mini" data-act="reset" data-r="${r._i}">자동 지정으로 되돌리기</button>`:''}${totHtml}</div>
         ${r.notes.length?`<div class="pk-note">${r.notes.map(esc).join(' · ')}</div>`:''}</td>
       <td rowspan="2"><input type="number" min="0" data-act="box" data-r="${r._i}" value="${r.box||''}" placeholder="?" style="width:56px;${r.box?'':'border-color:#F6AD55;'}"></td>
       <td rowspan="2"><input type="text" class="pk-field-in${r.fieldErr?' bad':(r.fieldInput?' has':'')}" data-act="field" data-r="${r._i}" value="${esc(r.fieldInput||'')}" placeholder="예: 5F 40">${r.fieldErr?`<div class="pk-ferr">${esc(r.fieldErr)}</div>`:''}${r.fieldPhone?`<div class="pk-fby" title="휴대폰에서 입력">📱 ${esc(r.fieldBy||'휴대폰')}</div>`:''}</td>
-      <td rowspan="2" class="gb"><span class="pk-badge ${st[0]}">${st[1]}</span>${r.edited?'<span class="pk-badge b-edit">수정함</span>':''}</td>
+      <td rowspan="2" class="gb"><span class="pk-badge ${st[0]}">${st[1]}</span>${r.edited?'<span class="pk-badge b-edit">수정함</span>':''}<button class="pk-mini" data-act="unit" data-r="${r._i}" title="입수량(박스)과 상관없이 주문수량만 출고하는 상품으로 지정/해제 (전 계정 공유)" style="display:block;margin-top:4px;${isUnitShip(r.spec)?'background:#4318FF;color:#fff;border-color:#4318FF;':''}">${isUnitShip(r.spec)?'✓ 낱개 출고':'낱개 출고'}</button></td>
     </tr>
-    <tr class="e"><td class="ex" colspan="5">${ex}</td></tr></tbody>`;
+    <tr class="e"><td class="ex" colspan="3">${ex}</td></tr></tbody>`;
   }).join('');
-  wrap.innerHTML = `<table class="pk-tbl pk-erp"><colgroup><col style="width:36px"><col style="width:92px"><col><col style="width:42px"><col style="width:50px"><col style="width:110px"><col style="width:340px"><col style="width:60px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th class="c">No</th><th class="c">창고명<br>랙-열-단</th><th class="c">SPEC<br>품명</th><th class="c">단위</th><th class="c">수량</th><th class="c">바코드</th><th class="wk">출고 위치 · 수량</th><th class="wk">입수</th><th class="wk">현장 결과</th><th class="wk">구분</th></tr></thead>${body}</table>`;
+  wrap.innerHTML = `<table class="pk-tbl pk-erp"><colgroup><col style="width:36px"><col style="width:92px"><col><col style="width:56px"><col style="width:330px"><col style="width:60px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th class="c">No</th><th class="c">창고명<br>랙-열-단</th><th class="c">SPEC · 품명<br><span style="font-weight:500;font-size:10.5px;color:#8A94A6;">아래 재고 위치를 눌러 출고 위치 선택</span></th><th class="c">주문<br>수량</th><th class="wk">출고 위치 · 수량</th><th class="wk">입수</th><th class="wk">현장 결과</th><th class="wk">구분</th></tr></thead>${body}</table>`;
   renderChips(); renderGrpChecks();
 }
 function renderGrpChecks(){
@@ -19893,6 +19967,8 @@ function readCfg(){
   job.cfg.mode = $('pk-mode').value;
   job.cfg.boxFirst = $('pk-boxfirst').checked;
 }
+$('pk-unit-btn').addEventListener('click', openUnitModal);
+renderUnitBtn();
 $('pk-reassign').addEventListener('click', ()=>{
   if(!job) return;
   const ed = job.rows.filter(r=>r.edited).length;
@@ -19937,12 +20013,7 @@ $('pk-table-wrap').addEventListener('change', e=>{
     applyField(row, t.value);
     save(); renderTable(); return;
   }
-  if(act==='loc' && l){
-    const [loc,date] = t.value.split('|');
-    const en = row.entries.find(x=>x.loc===loc && x.date===date);
-    l.loc = loc; l.date = date; l.stock = en?en.stock:0; delete l.all;
-    markEdited(row); recalcStatus(row);
-  } else if(act==='loctxt' && l){
+  if(act==='loctxt' && l){
     l.loc = t.value.trim(); l.date=''; l.stock=0; markEdited(row); recalcStatus(row);
   } else if(act==='qty' && l){
     l.qty = Math.max(0, parseInt(t.value,10)||0); delete l.all; markEdited(row); recalcStatus(row);
@@ -19995,8 +20066,26 @@ $('pk-q-apply').addEventListener('click', qApply);
 ['pk-q-no','pk-q-val'].forEach(id=>$(id).addEventListener('focus', e=>e.target.select()));
 $('pk-table-wrap').addEventListener('click', e=>{
   const t = e.target.closest('[data-act]'); if(!t || !job) return;
-  const act = t.dataset.act; if(!['add','del','reset'].includes(act)) return;
+  const act = t.dataset.act; if(!['add','del','reset','unit','pickloc'].includes(act)) return;
   const row = job.rows[+t.dataset.r]; if(!row) return;
+  if(act==='pickloc'){
+    const en = row.entries[+t.dataset.k]; if(!en) return;
+    const idx = row.lines.findIndex(l=>l.loc===en.loc && l.date===en.date);
+    if(idx>=0) row.lines.splice(idx,1);
+    else {
+      row.noShip = false;
+      const left = Math.max(0, row.qty - sumQty(row.lines));
+      row.lines.push({ loc:en.loc, date:en.date, stock:en.stock, qty: Math.min(en.stock>0?en.stock:left, left) });
+    }
+    markEdited(row); recalcStatus(row); save(); renderTable(); return;
+  }
+  if(act==='unit'){
+    const on = !isUnitShip(row.spec);
+    if(row.edited && !confirm(`${row.spec}: 직접 수정한 품목입니다.\n낱개 출고 ${on?'지정':'해제'} 후 자동 지정으로 다시 정할까요?`)){ toggleUnitShip(row.spec); renderUnitBtn(); renderTable(); return; }
+    toggleUnitShip(row.spec); renderUnitBtn();
+    job.rows.forEach(r=>{ if(String(r.spec).trim().toUpperCase()===String(row.spec).trim().toUpperCase() && (r===row || !r.edited)) applyAuto(r); });
+    save(); renderAll(); return;
+  }
   if(act==='add'){
     row.noShip = false;
     const used = new Set(row.lines.map(l=>l.loc+'|'+l.date));
