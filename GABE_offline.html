@@ -9303,7 +9303,8 @@ function _pickLocCacheUpdate(items){
     (items||[]).forEach(it=>{
       const k=String(it.spec||'').trim().toUpperCase();
       if(!k||(!it.otherLoc&&!it.rack)) return;
-      c[k]={otherLoc:it.otherLoc||'',wh:it.warehouseName||'',rack:it.rack||'',col:it.col||'',dan:it.dan||'',at};
+      const prevBc=c[k]&&c[k].bc;
+      c[k]={otherLoc:it.otherLoc||'',wh:it.warehouseName||'',rack:it.rack||'',col:it.col||'',dan:it.dan||'',at,bc:_validBc(it.barcode)||prevBc||''};
     });
     localStorage.setItem(_PICK_LOC_CACHE_KEY, JSON.stringify(c));
   }catch(e){}
@@ -9341,10 +9342,10 @@ function registerFullStockLocFile(){
       if(h<0) throw new Error('헤더(SPEC·창고명·랙·열·단·수량)를 찾지 못했습니다. ERP 전체 재고 위치 엑셀이 맞는지 확인해 주세요.');
       const hdr=aoa[h].map(v=>String(v).trim());
       const C={spec:hdr.indexOf('SPEC'),wh:hdr.indexOf('창고명'),rack:hdr.indexOf('랙'),col:hdr.indexOf('열'),dan:hdr.indexOf('단'),date:hdr.indexOf('유통기한'),qty:hdr.indexOf('수량'),
-               name:hdr.indexOf('품명'),pda:hdr.findIndex(v=>v.includes('PDA'))};
+               name:hdr.indexOf('품명'),pda:hdr.findIndex(v=>v.includes('PDA')),bc:hdr.findIndex(v=>v.includes('바코드'))};
       if(C.pda<0) throw new Error('「PDA 수량」 컬럼을 찾지 못했습니다. 발주리스트 재고 판정에 필요합니다.');
       const g=(r,i)=>i<0?'':String(r[i]==null?'':r[i]).trim().replace(/-/g,'_');
-      const map={}, stock={}, names={};
+      const map={}, stock={}, names={}, bcs={};
       for(let i=h+1;i<aoa.length;i++){
         const r=aoa[i];
         const specRaw=String(r[C.spec]||'').trim();
@@ -9355,6 +9356,7 @@ function registerFullStockLocFile(){
           const nm=String(r[C.name]||'').trim();
           if(nm) names[nm]=(names[nm]||0)+pda;
         }
+        if(specRaw&&C.bc>=0&&!bcs[specRaw.toUpperCase()]){ const b=_validBc(r[C.bc]); if(b) bcs[specRaw.toUpperCase()]=b; }
         const spec=specRaw.toUpperCase();
         const wh=g(r,C.wh), rack=g(r,C.rack);
         const qty=parseInt(String(r[C.qty]||'').replace(/,/g,''),10)||0;
@@ -9369,7 +9371,7 @@ function registerFullStockLocFile(){
       const out={};
       Object.entries(map).forEach(([k,v])=>{ out[k]=v.join(', '); });
       const at=file.lastModified||Date.now(); // ERP에서 내려받은 시각 기준
-      const snap={at,count,stockCount,fileName:file.name,savedAt:new Date().toISOString(),map:out,stock,names};
+      const snap={at,count,stockCount,fileName:file.name,savedAt:new Date().toISOString(),map:out,stock,names,bc:bcs};
       localStorage.setItem(_PICK_LOC_FULL_KEY, JSON.stringify(snap));
       _refreshPickFullLocInfo();
       if(typeof renderBaseDataSummary==='function') renderBaseDataSummary();
@@ -9427,11 +9429,36 @@ function _setCompLocs(compSpec, needQty){
   const order=lds.map((ld,i)=>i).sort((a,b)=>(hl.has(b)?1:0)-(hl.has(a)?1:0));
   return {list:order.slice(0,3).map(i=>({ld:lds[i],hl:hl.has(i)})), more:Math.max(0,lds.length-3), cached:!!e.cached};
 }
-function _setCompLineCount(spec, comps, qty){
-  return (comps||[]).reduce((s,sc)=>{
-    const n=_setCompLocs(sc.spec, (sc.qty||1)*(qty||1)).list.length;
-    return s+Math.max(1,n);
-  },0);
+// ── 세트 구성품 바코드 (PDA 출고 스캔용) ──
+// 출처 우선순위(뒤가 덮어씀): 롯데마트 상품 데이터 < 예전 피킹리스트 기억분 < 기초데이터 전체 재고 파일(바코드 컬럼 있을 때) < 지금 올린 피킹리스트
+function _validBc(v){
+  const t=String(v==null?'':v).trim();
+  return /^[0-9A-Za-z-]{6,}$/.test(t)?t:'';
+}
+let _pickBcIndex={};
+function _buildPickBcIndex(items){
+  const idx={};
+  const put=(spec,bc)=>{ const k=String(spec||'').trim().toUpperCase(), b=_validBc(bc); if(k&&b) idx[k]=b; };
+  try{ if(typeof lotteBaseLoad==='function') Object.entries(lotteBaseLoad()||{}).forEach(([bc,p])=>put(p&&p.spec,bc)); }catch(e){}
+  Object.entries(_pickLocCacheLoad()).forEach(([k,v])=>put(k,v&&v.bc));
+  const f=_pickFullLocLoad(); if(f&&f.bc) Object.entries(f.bc).forEach(([k,b])=>put(k,b));
+  (items||[]).forEach(it=>put(it.spec,it.barcode));
+  return idx;
+}
+function _compBarcode(spec){
+  return _pickBcIndex[String(spec||'').trim().toUpperCase()]||_pickBcIndex[String(normId(spec)||'').toUpperCase()]||'';
+}
+const _COMP_S=30, _COMP_BC_H=46; // 구성품: 줄높이, 라벨 아래 바코드 높이
+// 구성품 1종이 차지하는 높이(px): 왼쪽 = 라벨 + 바코드, 오른쪽 = 위치 줄 수
+function _setCompBlockH(sc, itemQty){
+  const cspec=typeof sc==='object'?sc.spec:sc;
+  const need=(typeof sc==='object'?(sc.qty||1):1)*(itemQty||1);
+  const n=Math.max(1,_setCompLocs(cspec,need).list.length);
+  const left=_compBarcode(cspec)?_COMP_S+_COMP_BC_H:_COMP_S;
+  return Math.max(n*_COMP_S,left);
+}
+function _setCompTotalH(comps, qty){
+  return (comps||[]).reduce((s,sc)=>s+_setCompBlockH(sc,qty),0);
 }
 
 // 동적 행 높이: 상단(SPEC+품명) + 하단(위치 두 열)
@@ -9442,10 +9469,10 @@ function _calcRowH(item){
   const comps=noPos?_getSetComps(item.spec):null;
   const locL=Math.min(locs.length,4);
   const locR=Math.max(0,locs.length-4);
-  const compR=comps?_setCompLineCount(item.spec,comps,item.qty):0;
-  const bottomRows=Math.max(locL,locR,compR);
-  if(!bottomRows) return Math.max(60,TOP+8);
-  return Math.max(60, TOP+bottomRows*S+8);
+  const compH=comps?_setCompTotalH(comps,item.qty):0;
+  const bottomH=Math.max(locL*S,locR*S,compH);
+  if(!bottomH) return Math.max(60,TOP+8);
+  return Math.max(60, TOP+bottomH+8);
 }
 
 async function _renderPickingImages(items, fileName){
@@ -9476,6 +9503,7 @@ async function _renderPickingImages(items, fileName){
   });
 
   _pickLocIndex=_buildPickLocIndex(items);
+  _pickBcIndex=_buildPickBcIndex(items);
 
   // ── 렌더 단위 목록 (동적 행 높이 포함) ──
   const units=[];
@@ -9629,7 +9657,7 @@ async function _renderPickingImages(items, fileName){
             }
           } else if(setComps&&setComps.length){
             // 세트구성품: 왼쪽 = 구성품 SPEC·수량, 오른쪽 = 그 구성품의 창고 위치
-            let line=0;
+            let offY=0;
             for(let li=0;li<setComps.length;li++){
               const sc=setComps[li];
               const slabel=typeof sc==='object'
@@ -9638,10 +9666,27 @@ async function _renderPickingImages(items, fileName){
               const cspec=typeof sc==='object'?sc.spec:sc;
               const need=(typeof sc==='object'?(sc.qty||1):1)*(item.qty||1);
               const cl=_setCompLocs(cspec, need);
-              const ty0=y+TOP+S/2+line*S;
+              const ty0=y+TOP+S/2+offY;
               ctx.font='21px "Malgun Gothic",Arial,sans-serif'; ctx.textAlign='left';
               ctx.fillStyle='#BF360C';
               ctx.fillText(_pickTruncate(ctx,'▷ '+slabel,cSpecMid-cSpec.x-14), cSpec.x+8, ty0);
+              // 구성품 바코드 (PDA 스캔용): 라벨 아래, 막대 폭이 뭉개지지 않게 정수 배율로 그림
+              const cbc=_compBarcode(cspec);
+              if(cbc){
+                try{
+                  const bcv=document.createElement('canvas');
+                  JsBarcode(bcv, cbc, {format:'CODE128', width:1, height:30, displayValue:false, margin:0});
+                  const bx=cSpec.x+28, by=ty0+S/2, maxW=cSpecMid-bx-10;
+                  const k=Math.max(1,Math.min(2,Math.floor(maxW/bcv.width)));
+                  const bw=Math.min(bcv.width*k,maxW);
+                  ctx.imageSmoothingEnabled=false;
+                  ctx.drawImage(bcv, bx, by, bw, 30);
+                  ctx.imageSmoothingEnabled=true;
+                  ctx.font='13px Arial,sans-serif'; ctx.fillStyle='#555';
+                  ctx.fillText(cbc, bx, by+30+8);
+                  ctx.font='21px "Malgun Gothic",Arial,sans-serif';
+                }catch(e){}
+              }
               if(!cl.list.length){
                 ctx.fillStyle='#999';
                 ctx.fillText('위치 정보 없음', cSpecMid+8, ty0);
@@ -9662,7 +9707,7 @@ async function _renderPickingImages(items, fileName){
                   ctx.fillText(text, cSpecMid+8, ty);
                 });
               }
-              line+=Math.max(1,cl.list.length);
+              offY+=_setCompBlockH(sc,item.qty);
             }
           }
         }
@@ -19489,7 +19534,7 @@ function parseWorkbook(buf){
     const spec = g(r,C.spec);
     if(!spec) continue;
     const wh = g(r,C.wh);
-    rawLocs.push({spec, otherLoc:g(r,C.etc), warehouseName:wh, rack:g(r,C.rack), col:g(r,C.row), dan:g(r,C.lv)});
+    rawLocs.push({spec, otherLoc:g(r,C.etc), warehouseName:wh, rack:g(r,C.rack), col:g(r,C.row), dan:g(r,C.lv), barcode:g(r,C.bc)});
     const pickLoc = (wh && g(r,C.rack)) ? [wh,g(r,C.rack),g(r,C.row),g(r,C.lv)].filter(Boolean).join('-') : '';
     rows.push({
       no: rows.length+1, spec, name:g(r,C.name), unit:g(r,C.unit)||'EA',
