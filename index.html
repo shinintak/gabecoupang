@@ -9429,24 +9429,14 @@ function _setCompLocs(compSpec, needQty){
   const order=lds.map((ld,i)=>i).sort((a,b)=>(hl.has(b)?1:0)-(hl.has(a)?1:0));
   return {list:order.slice(0,3).map(i=>({ld:lds[i],hl:hl.has(i)})), more:Math.max(0,lds.length-3), cached:!!e.cached};
 }
-// ── 세트 구성품 바코드 (PDA 출고 스캔용) ──
-// 출처 우선순위(뒤가 덮어씀): 롯데마트 상품 데이터 < 예전 피킹리스트 기억분 < 기초데이터 전체 재고 파일(바코드 컬럼 있을 때) < 지금 올린 피킹리스트
+// ── 세트 구성품 바코드 (PDA 출고 스캔용): 구성품 SPEC 그대로 CODE128로 생성 ──
 function _validBc(v){
   const t=String(v==null?'':v).trim();
   return /^[0-9A-Za-z-]{6,}$/.test(t)?t:'';
 }
-let _pickBcIndex={};
-function _buildPickBcIndex(items){
-  const idx={};
-  const put=(spec,bc)=>{ const k=String(spec||'').trim().toUpperCase(), b=_validBc(bc); if(k&&b) idx[k]=b; };
-  try{ if(typeof lotteBaseLoad==='function') Object.entries(lotteBaseLoad()||{}).forEach(([bc,p])=>put(p&&p.spec,bc)); }catch(e){}
-  Object.entries(_pickLocCacheLoad()).forEach(([k,v])=>put(k,v&&v.bc));
-  const f=_pickFullLocLoad(); if(f&&f.bc) Object.entries(f.bc).forEach(([k,b])=>put(k,b));
-  (items||[]).forEach(it=>put(it.spec,it.barcode));
-  return idx;
-}
 function _compBarcode(spec){
-  return _pickBcIndex[String(spec||'').trim().toUpperCase()]||_pickBcIndex[String(normId(spec)||'').toUpperCase()]||'';
+  const t=String(spec||'').trim();
+  return /^[\x20-\x7E]+$/.test(t)?t:''; // CODE128로 못 만드는 글자(한글 등)가 있으면 생략
 }
 const _COMP_S=30, _COMP_BC_H=46; // 구성품: 줄높이, 라벨 아래 바코드 높이
 // 구성품 1종이 차지하는 높이(px): 왼쪽 = 라벨 + 바코드, 오른쪽 = 위치 줄 수
@@ -9503,7 +9493,6 @@ async function _renderPickingImages(items, fileName){
   });
 
   _pickLocIndex=_buildPickLocIndex(items);
-  _pickBcIndex=_buildPickBcIndex(items);
 
   // ── 렌더 단위 목록 (동적 행 높이 포함) ──
   const units=[];
