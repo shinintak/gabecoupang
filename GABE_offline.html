@@ -1528,6 +1528,9 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <button onclick="closePickingListModal();downloadPickingList()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(erp용)</button>
       <button onclick="closePickingListModal();openPickingCenterModal()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(센터별)</button>
       <button onclick="closePickingListModal();downloadPickingImageFromFile()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(인쇄용)</button>
+      <div style="border-top:1px dashed #E0E5FF;margin:2px 0 0;padding-top:6px;">
+        <div id="pick-full-loc-info" title="기초데이터 업로드 → 3. 전체 재고위치 데이터에서 등록" style="font-size:10.5px;color:#8A94A6;padding:0 4px;"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1851,6 +1854,17 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         </div>
         <input type="file" id="basedata-margin-fi" accept=".xlsx,.xls" style="display:none">
         <div id="basedata-margin-summary" style="font-size:12px;color:#4A5568;margin-top:10px;"></div>
+      </div>
+
+      <div class="card" style="flex:1;min-width:320px;margin-bottom:0;">
+        <p class="sec-label">3</p>
+        <p class="sec-title">전체 재고·위치 데이터</p>
+        <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">ERP 전체 상품 재고·위치 엑셀 — 쿠팡 발주리스트 재고(PDA 수량) 판정 + 피킹리스트(인쇄용) 세트 구성품 위치에 사용. <b style="color:#C53030;">발주 처리하는 날 최신 파일로 갱신</b></p>
+        <div class="drop-zone" onclick="registerFullStockLocFile()">
+          <p>클릭하여 파일 선택</p>
+          <small>.xlsx, .xls — SPEC · 품명 · PDA 수량 · 창고명 · 랙 · 열 · 단 · 유통기한 · 수량 컬럼 자동 인식</small>
+        </div>
+        <div id="basedata-loc-summary" style="font-size:12px;color:#4A5568;margin-top:10px;"></div>
       </div>
     </div>
   </div>
@@ -2196,15 +2210,16 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div id="perm-upload-card" class="card" style="flex:1;min-width:0;margin-bottom:0;">
         <p class="sec-label">파일 등록</p>
         <p class="sec-title">쿠팡발주서 등록</p>
-        <p style="font-size:14px;color:#A0AEC0;margin-bottom:.6rem;">발주서 · ERP 재고 시트 포함된 파일 (마진율·SKU ID는 기초데이터 업로드에서 별도 관리)</p>
+        <p style="font-size:14px;color:#A0AEC0;margin-bottom:.6rem;">쿠팡 발주서 파일만 올리면 됩니다 (재고·위치·마진율·SKU ID는 기초데이터 업로드에서 관리)</p>
         <div id="margin-saved-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:.5rem .75rem;background:#F0FFF4;border-radius:8px;margin-bottom:.6rem;">
           <div><p id="margin-saved-text" style="font-size:13px;font-weight:600;color:#065F46;"></p><small id="margin-saved-meta" style="font-size:11px;color:#065F46;opacity:.8;"></small></div>
           <button onclick="clearAll()" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #aaa;background:#fff;color:#718096;cursor:pointer;">초기화</button>
         </div>
         <div class="drop-zone" id="dz-margin" onclick="document.getElementById('fi-margin').click()">
           <p id="dz-margin-text">클릭하여 파일 선택 — 업로드 즉시 자동 처리됩니다</p>
-          <small>파일 1개로 마진율·재고·발주 데이터 모두 처리</small>
+          <small>재고는 기초데이터 「3. 전체 재고·위치」의 PDA 수량으로 판정</small>
         </div>
+        <div id="stock-basis-note" style="display:none;font-size:12px;font-weight:600;border-radius:8px;padding:5px 10px;margin-bottom:.5rem;"></div>
         <div class="file-ok" id="file-ok" style="display:none">
           <div style="flex:1;"><p id="fn"></p><small id="fmeta"></small></div>
           <button onclick="reloadLastFile()" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #065F46;background:#fff;color:#065F46;cursor:pointer;white-space:nowrap;" title="현재 파일 데이터 새로고침">🔄 새로고침</button>
@@ -2477,6 +2492,7 @@ const _SHARED_KEYS = [
   'gabe_update_log_v1',      // 업데이트 요청: 업데이트 내역
   'gabe_user_profiles_v1',   // 권한관리: 계정별 이름/직책
   'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
+  'gabe_pick_loc_full_v1',   // 기초데이터: 전체 재고위치(세트 구성품 피킹 위치용)
 ];
 let _serverConnected = false;
 
@@ -3520,6 +3536,7 @@ const _DATA_KEYS = [
   'gabe_update_log_v1',      // 업데이트 요청: 업데이트 내역
   'gabe_user_profiles_v1',   // 권한관리: 계정별 이름/직책
   'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
+  'gabe_pick_loc_full_v1',   // 기초데이터: 전체 재고위치(세트 구성품 피킹 위치용)
 ];
 
 function toggleDataMgmtMenu(event){
@@ -4033,7 +4050,10 @@ function parseAllInOne(buf, file){
   // 업로드마다 이 파일의 PDA수량으로 새로 갱신(예전엔 "최초 1회만 채우고 이후 고정"이었는데,
   // 그러면 재업로드해도 옛날 PDA수량이 계속 쓰여서 재고부족 판정이 틀어짐 — 출고리스트 저장 시점에
   // 스냅샷을 따로 고정하므로(saveOutgoingData의 r.pda), 여기서는 항상 최신 파일 기준으로 갱신)
-  {
+  // 2026-12-15: 재고는 기초데이터 「3. 전체 재고·위치」 파일의 PDA 수량을 사용(발주서 파일엔 발주서만).
+  //   기초데이터에 아직 등록 안 된 경우에만 예전처럼 발주 파일의 재고 시트를 읽음
+  const _usedFullStock=_applyFullStockToEpr();
+  if(!_usedFullStock){
     const rn=wb.SheetNames.find(n=>n.includes('ERP 재고')||n.includes('ERP재고')||n.includes('EPR 재고')||n.includes('EPR재고')||n.includes('재고'))||'';
     if(rn){
       eprQtyMap={}; eprSpecSet=new Set(); eprNameMap={};
@@ -4307,6 +4327,7 @@ function parseAllInOne(buf, file){
   document.getElementById('fn').textContent=file.name;
   document.getElementById('fmeta').textContent=
     '발주 '+processed.length.toLocaleString('ko-KR')+'행 · 발주번호 '+poCount+'건 추출 완료';
+  _renderStockBasisNote();
 
   document.getElementById('stats-row').innerHTML=
     '<div class="stat"><p class="sl">발주번호 수</p><p class="sv">'+poCount.toLocaleString('ko-KR')+'건</p></div>'
@@ -4330,6 +4351,22 @@ function parseAllInOne(buf, file){
 }
 
 // 발주리스트 데이터가 있을 때만 "추가 발주서 등록" 박스 노출
+// 발주서 등록 카드: 재고 기준(기초데이터 전체 재고 파일 시점) 안내
+function _renderStockBasisNote(){
+  const el=document.getElementById('stock-basis-note'); if(!el) return;
+  const f=typeof _pickFullLocLoad==='function'?_pickFullLocLoad():null;
+  if(f&&f.stock){
+    const today=_fullStockIsToday();
+    el.style.display='block';
+    el.style.background=today?'#F0FFF4':'#FFF5F5';
+    el.style.color=today?'#065F46':'#C53030';
+    el.textContent='재고 기준: 전체 재고 '+_fmtDT(f.at)+(today?'':' — 오늘 자료가 아닙니다. 기초데이터 업로드 3번에서 갱신 후 🔄 새로고침');
+  } else {
+    el.style.display='block'; el.style.background='#FFF5F5'; el.style.color='#C53030';
+    el.textContent='재고: 기초데이터 「3. 전체 재고·위치」 미등록 — 발주 파일 안의 재고 시트를 사용합니다.';
+  }
+}
+
 function _updateExtraPoVisibility(){
   const el=document.getElementById('extra-po-section');
   if(el) el.style.display=withNo.length?'block':'none';
@@ -9271,10 +9308,107 @@ function _pickLocCacheUpdate(items){
     localStorage.setItem(_PICK_LOC_CACHE_KEY, JSON.stringify(c));
   }catch(e){}
 }
+// ── 전체 재고위치 파일 (ERP 전체 상품 재고·위치 엑셀, 기초데이터 업로드 3번, gabe_kv 키 gabe_pick_loc_full_v1로 전 계정 공유) ──
+// 세트 구성품 위치용. 파일 1줄 = SPEC 1개의 위치 1곳 (창고명·랙·열·단·유통기한·수량 컬럼)
+const _PICK_LOC_FULL_KEY='gabe_pick_loc_full_v1';
+function _pickFullLocLoad(){ try{ return JSON.parse(localStorage.getItem(_PICK_LOC_FULL_KEY)||'null'); }catch(e){ return null; } }
+function _fmtDT(ms){ const d=new Date(ms); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function _pickFullLocInfoText(){
+  const f=_pickFullLocLoad();
+  if(!f||!f.at) return '전체 재고위치: 등록 안 됨 (기초데이터 업로드에서 등록)';
+  const days=Math.floor((Date.now()-f.at)/86400000);
+  return '전체 재고위치: '+_fmtDT(f.at)+' 기준'+(days>=1?' ('+days+'일 전)':'')+' · '+_fmtN(f.count||0)+'개 상품';
+}
+function _refreshPickFullLocInfo(){
+  const el=document.getElementById('pick-full-loc-info'); if(!el) return;
+  const f=_pickFullLocLoad();
+  el.textContent=_pickFullLocInfoText();
+  el.style.color=_fullStockIsToday()?'#8A94A6':'#E53E3E';
+}
+function registerFullStockLocFile(){
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='.xlsx,.xls';
+  inp.onchange=async(e)=>{
+    const file=e.target.files[0]; if(!file) return;
+    try{
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false});
+      let h=-1;
+      for(let i=0;i<Math.min(aoa.length,20);i++){
+        const r=aoa[i].map(v=>String(v).trim());
+        if(r.includes('SPEC')&&r.includes('창고명')&&r.includes('랙')&&r.includes('수량')){ h=i; break; }
+      }
+      if(h<0) throw new Error('헤더(SPEC·창고명·랙·열·단·수량)를 찾지 못했습니다. ERP 전체 재고 위치 엑셀이 맞는지 확인해 주세요.');
+      const hdr=aoa[h].map(v=>String(v).trim());
+      const C={spec:hdr.indexOf('SPEC'),wh:hdr.indexOf('창고명'),rack:hdr.indexOf('랙'),col:hdr.indexOf('열'),dan:hdr.indexOf('단'),date:hdr.indexOf('유통기한'),qty:hdr.indexOf('수량'),
+               name:hdr.indexOf('품명'),pda:hdr.findIndex(v=>v.includes('PDA'))};
+      if(C.pda<0) throw new Error('「PDA 수량」 컬럼을 찾지 못했습니다. 발주리스트 재고 판정에 필요합니다.');
+      const g=(r,i)=>i<0?'':String(r[i]==null?'':r[i]).trim().replace(/-/g,'_');
+      const map={}, stock={}, names={};
+      for(let i=h+1;i<aoa.length;i++){
+        const r=aoa[i];
+        const specRaw=String(r[C.spec]||'').trim();
+        // 재고(PDA 수량): SPEC 단위 값이 위치 줄마다 반복되므로 SPEC당 첫 줄 값만 사용 (합산 X)
+        if(specRaw&&stock[specRaw]===undefined){
+          const pda=parseFloat(String(r[C.pda]||'').replace(/,/g,''))||0;
+          stock[specRaw]=pda;
+          const nm=String(r[C.name]||'').trim();
+          if(nm) names[nm]=(names[nm]||0)+pda;
+        }
+        const spec=specRaw.toUpperCase();
+        const wh=g(r,C.wh), rack=g(r,C.rack);
+        const qty=parseInt(String(r[C.qty]||'').replace(/,/g,''),10)||0;
+        if(!spec||!wh||!rack||qty<=0) continue;
+        let dt=String(r[C.date]||'').trim().replace(/[-/]/g,'.');
+        if(!/^\d{4}\.\d{1,2}\.\d{1,2}$/.test(dt)) dt='';
+        const loc='['+[wh,rack,g(r,C.col),g(r,C.dan)].filter(v=>v).join('-')+']'+dt+'('+qty+')';
+        (map[spec]=map[spec]||[]).push(loc);
+      }
+      const count=Object.keys(map).length, stockCount=Object.keys(stock).length;
+      if(!stockCount) throw new Error('상품 행을 찾지 못했습니다.');
+      const out={};
+      Object.entries(map).forEach(([k,v])=>{ out[k]=v.join(', '); });
+      const at=file.lastModified||Date.now(); // ERP에서 내려받은 시각 기준
+      const snap={at,count,stockCount,fileName:file.name,savedAt:new Date().toISOString(),map:out,stock,names};
+      localStorage.setItem(_PICK_LOC_FULL_KEY, JSON.stringify(snap));
+      _refreshPickFullLocInfo();
+      if(typeof renderBaseDataSummary==='function') renderBaseDataSummary();
+      _renderStockBasisNote();
+      const ok=await _sharedWrite(_PICK_LOC_FULL_KEY, snap); // 전 계정 공유
+      alert('전체 재고·위치 등록 완료 ('+_fmtDT(at)+' 기준)\n\n재고(PDA) 상품 '+_fmtN(stockCount)+'개 · 위치 있는 상품 '+_fmtN(count)+'개\n· 쿠팡 발주리스트 재고 판정에 사용 (이미 올린 발주리스트는 🔄 새로고침하면 반영)\n· 피킹리스트(인쇄용) 세트 구성품 위치에 사용\n'
+        +(ok?'서버에 저장되어 다른 PC·계정에도 자동 반영됩니다.':'⚠ 서버 저장 실패(오프라인/연결 끊김) — 이 PC에만 저장됨. 다시 로그인 후 재등록해 주세요.'));
+    }catch(err){
+      alert('전체 재고위치 등록 실패: '+(err&&err.name==='QuotaExceededError'?'브라우저 저장 공간이 부족합니다.':err.message));
+    }
+  };
+  document.body.appendChild(inp); inp.click(); document.body.removeChild(inp);
+}
+
+// 쿠팡 발주리스트 재고(eprQtyMap/eprSpecSet/eprNameMap)를 전체 재고 파일의 PDA 수량으로 채움. 없으면 false
+function _applyFullStockToEpr(){
+  const f=_pickFullLocLoad();
+  if(!f||!f.stock) return false;
+  eprQtyMap={}; eprSpecSet=new Set(); eprNameMap=Object.assign({},f.names||{});
+  Object.entries(f.stock).forEach(([sp,q])=>{
+    const k=normId(sp); if(!k) return;
+    eprSpecSet.add(k); eprQtyMap[k]=(eprQtyMap[k]||0)+(Number(q)||0);
+  });
+  return true;
+}
+function _fullStockIsToday(){ const f=_pickFullLocLoad(); return !!(f&&f.at&&new Date(f.at).toDateString()===new Date().toDateString()); }
+
 function _buildPickLocIndex(items){
   const idx={};
   const c=_pickLocCacheLoad();
   Object.entries(c).forEach(([k,v])=>{ idx[k]=Object.assign({},v,{cached:true}); });
+  // 전체 재고위치 파일: 예전 피킹리스트에서 기억한 위치보다 최신이면 그것을 사용
+  const f=_pickFullLocLoad();
+  if(f&&f.map){
+    Object.entries(f.map).forEach(([k,loc])=>{
+      if(idx[k]&&(idx[k].at||0)>f.at) return;
+      idx[k]={otherLoc:loc,wh:'',rack:'',col:'',dan:'',at:f.at,cached:false,full:true};
+    });
+  }
   (items||[]).forEach(it=>{
     const k=String(it.spec||'').trim().toUpperCase();
     if(!k||(!it.otherLoc&&!it.rack)) return;
@@ -9385,6 +9519,13 @@ async function _renderPickingImages(items, fileName){
     ctx.font='21px "Malgun Gothic",Arial,sans-serif';
     ctx.textAlign='left'; ctx.textBaseline='middle';
     ctx.fillText('창고선택: 전체',M,M+TITLE_H+INFO_H/2);
+    const _fl=_pickFullLocLoad();
+    ctx.textAlign='center';
+    ctx.fillStyle=_fl?'#555':'#C62828';
+    ctx.font='18px "Malgun Gothic",Arial,sans-serif';
+    ctx.fillText(_fl?'구성품 위치: 전체재고 '+_fmtDT(_fl.at)+' 기준 · *=예전 위치':'구성품 위치: 전체재고 미등록 · *=예전 위치',PW/2,M+TITLE_H+INFO_H/2);
+    ctx.font='21px "Malgun Gothic",Arial,sans-serif';
+    ctx.fillStyle='#111';
     ctx.textAlign='right';
     ctx.fillText('인쇄: '+nowStr,PW-M,M+TITLE_H+INFO_H/2);
 
@@ -9664,10 +9805,11 @@ function openPickingListModal(btn){
     if(left+popW>window.innerWidth-8) left=window.innerWidth-8-popW;
     if(left<8) left=8;
     let top=r.bottom+6;
-    if(top+220>window.innerHeight-8) top=r.top-6-220;
+    if(top+250>window.innerHeight-8) top=r.top-6-250;
     pop.style.left=left+'px';
     pop.style.top=top+'px';
   }
+  _refreshPickFullLocInfo();
 }
 
 function closePickingListModal(){
@@ -10144,6 +10286,15 @@ function renderBaseDataSummary(){
         : '<span style="color:#A0AEC0;">저장된 데이터가 없습니다.</span>';
     })();
   }
+  const locEl=document.getElementById('basedata-loc-summary');
+  if(locEl&&typeof _pickFullLocLoad==='function'){
+    const f=_pickFullLocLoad();
+    if(f&&f.at){
+      const today=_fullStockIsToday();
+      locEl.innerHTML=`재고 ${Number(f.stockCount||0).toLocaleString('ko-KR')}개 · 위치 있는 상품 ${Number(f.count||0).toLocaleString('ko-KR')}개<br>ERP 파일 기준 <b style="color:${today?'#065F46':'#E53E3E'}">${_fmtBaseDataTs(new Date(f.at).toISOString())}${today?' (오늘)':' — 오늘 자료 아님'}</b><br>
+         <span style="color:#A0AEC0;">${f.fileName||''} · ${_fmtBaseDataTs(f.savedAt)} 저장</span>`;
+    } else locEl.innerHTML='<span style="color:#A0AEC0;">저장된 데이터가 없습니다. (발주 파일의 재고 시트 사용 · 세트 구성품 위치는 예전 피킹리스트 기억분만 표시)</span>';
+  }  if(typeof _renderStockBasisNote==='function'&&typeof withNo!=='undefined'&&withNo.length) _renderStockBasisNote();
 }
 
 // 시트에서 특정 키워드를 포함하는 헤더가 있는 행을 찾음 (0-based row index, 못 찾으면 0)
