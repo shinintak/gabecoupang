@@ -9161,11 +9161,11 @@ function _parseLocDetail(s){
 function _fmtN(n){ return Number(n).toLocaleString('ko-KR'); }
 
 // 위치 유형 분류
-// excluded   : 4층-EMT, 4층-IQ (픽킹 제외 구역)
+// excluded   : 4층-EMT, 4층-IQ, 4층-LO (픽킹 제외 구역)
 // coupang_cp : 4층-CP (쿠팡 전용, 4층 색상 사용)
 // coupang_a3 : B동1층-A3 (쿠팡 전용)
 // floor5     : 5층
-// floor4     : 4층(CP·EMT·IQ 제외)
+// floor4     : 4층(CP·EMT·IQ·LO 제외)
 // bdong      : B동(A3 제외)
 // floor3     : 3층
 // floor1     : 1층 / 1층바닥 (동일 구역)
@@ -9173,14 +9173,14 @@ function _locType(ld){
   const wh=String(ld.warehouseName||'');
   const rk=String(ld.rack||'').toUpperCase();
   // 제외 구역
-  if(wh.includes('4층')&&(rk.startsWith('EMT')||rk.startsWith('IQ'))) return 'excluded';
+  if(wh.includes('4층')&&(rk.startsWith('EMT')||rk.startsWith('IQ')||rk.startsWith('LO'))) return 'excluded';
   // 쿠팡 CP (4층 내)
   if(wh.includes('4층')&&rk.startsWith('CP')) return 'coupang_cp';
   // 쿠팡 B동A3
   if(wh.includes('B동1층')&&ld.rack&&String(ld.rack).startsWith('A3')) return 'coupang_a3';
   // 5층
   if(wh.includes('5층')) return 'floor5';
-  // 4층 (CP·EMT·IQ 제외)
+  // 4층 (CP·EMT·IQ·LO 제외)
   if(wh.includes('4층')) return 'floor4';
   // B동 (A3 제외)
   if(wh.includes('B동')) return 'bdong';
