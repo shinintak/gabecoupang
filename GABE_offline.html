@@ -20121,6 +20121,7 @@ tr.e td{border-bottom:1px solid #777;}
 td.no{text-align:center;border-bottom:1px solid #777;}
 td.wh{font-size:10.5px;text-align:center;}
 td.sp{font-size:11.5px;line-height:1.45;}
+.spc{font-size:12.5px;font-weight:900;}
 td.un{text-align:center;}
 td.qt{text-align:center;font-size:15px;}
 td.bc{text-align:center;padding:4px 3px;}
@@ -20161,7 +20162,7 @@ function headerHtml(sub){
     <div class="meta"><span>창고선택:전체 &nbsp;<span style="font-size:10px;color:#555;">${esc(job.fileName)}</span></span><span class="legend">${legend}</span><span>인쇄:${ts}</span></div>`;
 }
 function theadHtml(withBc){
-  return `<colgroup><col style="width:7mm"><col style="width:21mm"><col><col style="width:9mm"><col style="width:11mm"><col style="width:14mm">${withBc?'<col style="width:44mm">':''}<col style="width:16mm"><col style="width:15mm"></colgroup>
+  return `<colgroup><col style="width:7mm"><col style="width:21mm"><col><col style="width:9mm"><col style="width:11mm"><col style="width:14mm">${withBc?'<col style="width:34mm">':''}<col style="width:14mm"><col style="width:15mm"></colgroup>
     <thead><tr><th>No</th><th>창고명<br>랙-열-단</th><th>SPEC<br>품명</th><th>단위</th><th>수량</th><th>박스수</th>${withBc?'<th>바코드</th>':''}<th>출고수량</th><th>실제수량</th></tr></thead>`;
 }
 /* 품목 1건 = 원래 양식처럼 2줄(본문 + 기타위치), 출고위치·실제수량은 2줄 병합 */
@@ -20193,7 +20194,7 @@ function itemHtml(r, lines, withBc, notes){
   }).join('') + lines.filter(l=>!shown.has(l.loc)&&(shown.add(l.loc),true)).map(l=>
     `<span class="hl" style="${hlBg(l.loc)}">${shapeSvg(grpOf(l.loc),11)}[${esc(l.loc)}]${esc(l.date||'')} → <b>${byLoc.get(l.loc)}</b></span>`).join('');
   const whHl = r.pickLoc && byLoc.has(r.pickLoc);
-  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp">${esc(r.spec)}<br>${esc(r.name)}</td><td class="un">${esc(r.unit||'')}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td>${withBc?`<td class="bc">${barcodeSvg(r.barcode||r.spec)}</td>`:''}<td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td></tr>
+  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp"><span class="spc">${esc(r.spec)}</span><br>${esc(r.name)}</td><td class="un">${esc(r.unit||'')}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td>${withBc?`<td class="bc">${barcodeSvg(r.barcode||r.spec)}</td>`:''}<td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td></tr>
     <tr class="e"><td class="ex" colspan="${withBc?6:5}">${ex||'&nbsp;'}</td></tr></tbody>`;
 }
 $('pk-print-all').addEventListener('click', ()=>{
