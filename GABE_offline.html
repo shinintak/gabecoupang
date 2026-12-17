@@ -858,13 +858,12 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div class="pk-row">
         <button class="pk-btn" id="pk-print-all" disabled>🖨️ 전체 출력</button>
         <span style="width:1px;height:28px;background:#E0E5FF;"></span>
-        <div class="pk-field">위치별 출력 (선택한 구분만, 구분마다 새 페이지)<div id="pk-grp-checks" style="display:flex;gap:10px;flex-wrap:wrap;font-weight:700;color:#1B2559;"></div></div>
+        <div id="pk-grp-checks" style="display:grid;grid-auto-flow:row;column-gap:16px;row-gap:6px;align-items:center;padding:8px 14px;border:1px solid #E0E5FF;border-radius:10px;background:#F8F9FF;font-size:13px;font-weight:700;color:#1B2559;"></div>
         <button class="pk-btn" id="pk-print-grp" disabled>🖨️ 위치별 출력</button>
         <label class="pk-field chk"><input type="checkbox" id="pk-barcode" checked>바코드 포함</label>
         <span style="width:1px;height:28px;background:#E0E5FF;"></span>
         <button class="pk-btn grn" id="pk-export" disabled>📥 ERP 입력용 목록 (엑셀)</button>
       </div>
-      <p class="pk-tip">인쇄물은 ERP 피킹리스트(픽킹위치정보) 양식에 <b>출고수량·실제수량</b> 열을 더한 형태이며, 출고할 위치는 위치 목록에서 <b>형광펜처럼 색칠</b>(3층 <span style="color:#1E9E63">●</span> · 4층 <span style="color:#E53E3E">▲</span> · 5층 <span style="color:#E0B000">■</span> · B동 <span style="color:#F08C00">★</span> 색)되고 「→ 수량」이 붙으며, 현장에서 바뀐 수량을 적을 <b>「실제수량」 칸</b>이 있습니다. 「ERP 입력용 목록」은 ERP [PC PDA] 출고처리 화면 표기(3F-A1-35-2, B1F-C6-1-1)로 변환한 위치별 출고 목록입니다.</p>
     </div>
   </div>
 </div>
@@ -19912,12 +19911,25 @@ function renderGrpChecks(){
   const el = $('pk-grp-checks');
   if(!job){ el.innerHTML = '<span style="color:#A0AEC0;font-weight:500;">엑셀 업로드 후 표시</span>'; return; }
   const prev = {};
-  el.querySelectorAll('input').forEach(i=>prev[i.value]=i.checked);
-  el.innerHTML = allGroups().map(g=>{
+  el.querySelectorAll('input[data-g]').forEach(i=>prev[i.value]=i.checked);
+  const lab = 'display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;';
+  /* 2줄 박스: 「전체」 포함 칸 수의 절반(올림)만큼 열을 두어 항상 2줄로 */
+  el.style.gridTemplateColumns = `repeat(${Math.max(1, Math.ceil((allGroups().length+1)/2))}, auto)`;
+  el.innerHTML = `<label style="${lab}color:#4318FF;"><input type="checkbox" id="pk-grp-all">전체</label>`
+    + allGroups().map(g=>{
     const n = job.rows.reduce((s,r)=>s + (r.noShip ? 0 : r.lines.length ? r.lines.filter(l=>grpOf(l.loc)===g).length : (g===MANUAL_GRP?1:0)),0);
     const on = prev[g]===undefined ? true : prev[g];
-    return `<label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" value="${esc(g)}"${on?' checked':''}>${grpLabelHtml(g)} <span style="color:#8A94A6;font-weight:500;">${n}</span></label>`;
+    return `<label style="${lab}"><input type="checkbox" data-g value="${esc(g)}"${on?' checked':''}>${esc(g)} <span style="color:#8A94A6;font-weight:500;">${n}</span></label>`;
   }).join('');
+  syncGrpAll();
+}
+/* 위치별 출력 「전체」 칸: 모두 선택 = 체크, 일부 = 반쯤 체크 */
+function syncGrpAll(){
+  const all = $('pk-grp-all'); if(!all) return;
+  const boxes = [...$('pk-grp-checks').querySelectorAll('input[data-g]')];
+  const on = boxes.filter(i=>i.checked).length;
+  all.checked = boxes.length>0 && on===boxes.length;
+  all.indeterminate = on>0 && on<boxes.length;
 }
 function renderInfo(){
   $('pk-fileinfo').textContent = job ? `${job.fileName} · ${job.rows.length}품목 · 업로드 ${job.loadedAt}` : '';
@@ -19937,6 +19949,13 @@ function normFind(v){ return String(v||'').toLowerCase().replace(/\s+/g,''); }
 function findMsg(txt){ const el = $('pk-search-msg'); if(el) el.textContent = txt; }
 
 /* ---------- 이벤트 ---------- */
+$('pk-grp-checks').addEventListener('change', e=>{
+  if(e.target.id==='pk-grp-all'){
+    const v = e.target.checked;
+    $('pk-grp-checks').querySelectorAll('input[data-g]').forEach(i=>i.checked=v);
+  }
+  syncGrpAll();
+});
 $('pk-file').addEventListener('change', e=>{
   const f = e.target.files[0]; if(!f) return;
   if(job && job.rows.some(r=>r.edited) && !confirm('지금 작업 중인 피킹리스트에 수정한 내용이 있습니다.\n새 파일로 바꾸면 수정 내용이 사라집니다. 계속할까요?')){ e.target.value=''; return; }
@@ -20185,7 +20204,7 @@ $('pk-print-all').addEventListener('click', ()=>{
 });
 $('pk-print-grp').addEventListener('click', ()=>{
   if(!job) return;
-  const sel = [...$('pk-grp-checks').querySelectorAll('input:checked')].map(i=>i.value);
+  const sel = [...$('pk-grp-checks').querySelectorAll('input[data-g]:checked')].map(i=>i.value);
   if(!sel.length){ alert('출력할 위치 구분을 선택해 주세요.'); return; }
   const withBc = $('pk-barcode').checked;
   const secs = allGroups().filter(g=>sel.includes(g)).map(g=>{
