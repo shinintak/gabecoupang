@@ -19824,18 +19824,12 @@ function renderChips(){
   if(!job){ el.innerHTML=''; return; }
   const rows = job.rows;
   const cnt = f => rows.filter(f).length;
-  const chips = [
-    ['all','전체',rows.length],
-    ['pick','피킹층 출고',cnt(r=>r.status==='pick')],
-    ['reserve','4·5층 박스 출고',cnt(r=>r.status==='reserve')],
-    ['bdong','B동 검토',cnt(r=>r.status==='bdong')],
-    ['manual','수기 작성',cnt(r=>r.status==='manual')],
-    ['short','재고 부족',cnt(r=>r.status==='short')],
-    ['nobox','입수 없음',cnt(r=>!r.box && r.entries.length)],
-    ['field','현장 입력',cnt(r=>!!r.fieldInput)],
-    ['edited','수정함',cnt(r=>r.edited)]
-  ];
-  el.innerHTML = chips.map(([k,t,n])=>`<span class="pk-chip${filter===k?' on':''}" data-f="${k}">${t}<span class="n">${n}</span></span>`).join('');
+  /* 층별: 출고 위치(지정된 줄)의 층 기준 — 「위치별 출력」과 같은 구분. 두 층에서 꺼내는 품목은 두 층 모두에 표시 */
+  const groups = allGroups();
+  const chips = [['all','전체',rows.length], ...groups.map(g=>[g, grpLabelHtml(g), cnt(r=>rowGroups(r).includes(g))])];
+  const none = cnt(r=>r.noShip);
+  if(none) chips.push(['none','출고 안 함',none]);
+  el.innerHTML = chips.map(([k,t,n])=>`<span class="pk-chip${filter===k?' on':''}" data-f="${esc(k)}">${t}<span class="n">${n}</span></span>`).join('');
 }
 function entryLabel(e){
   const m = markOf(e.grp);
@@ -19871,16 +19865,15 @@ function entryChipsHtml(r){
 function matchFilter(r){
   switch(filter){
     case 'all': return true;
-    case 'nobox': return !r.box && r.entries.length;
-    case 'edited': return r.edited;
-    case 'field': return !!r.fieldInput;
-    default: return r.status===filter;
+    case 'none': return !!r.noShip;
+    default: return rowGroups(r).includes(filter);   // 층(그룹)별
   }
 }
 function renderTable(){
   const wrap = $('pk-table-wrap');
   ['pk-print-all','pk-print-grp','pk-export'].forEach(id=>$(id).disabled = !job);
   if(!job){ wrap.innerHTML = '<div class="pk-empty">피킹리스트 엑셀을 올리면 여기에 표시됩니다.</div>'; renderChips(); renderGrpChecks(); return; }
+  if(filter!=='all' && filter!=='none' && !allGroups().includes(filter)) filter = 'all';   // 고르던 층의 출고 품목이 없어지면 전체로
   const q = normFind($('pk-search').value);
   job.rows.forEach((r,i)=>r._i=i);
   /* 품목 찾기: SPEC·상품명으로 전체 품목에서 찾음(위 구분 칩과 상관없이) */
@@ -19902,7 +19895,7 @@ function renderTable(){
       <td class="no" rowspan="2">${r.no}</td>
       <td class="wh">${esc(r.pickLoc||'')}</td>
       <td class="sp"><div class="pk-spec">${esc(r.spec)}</div><div class="pk-name">${esc(r.name)}</div></td>
-      <td class="c qt">${r.qty}${r.unit&&String(r.unit).toUpperCase()!=='EA'?`<div style="font-size:10.5px;font-weight:600;color:#8A94A6;">${esc(r.unit)}</div>`:''}</td>
+      <td class="c qt">${r.qty}${r.unit&&String(r.unit).toUpperCase()!=='EA'?`<div style="font-size:10.5px;font-weight:600;color:#8A94A6;">${esc(r.unit)}</div>`:''}${boxInfoHtml(r)}</td>
       <td class="out" rowspan="2">${r.noShip?'<span class="pk-note" style="color:#718096;">현장: 출고 안 함</span>':''}${r.lines.map((l,li)=>lineHtml(r,li,l)).join('')}${!r.lines.length&&!r.noShip&&r.entries.length?'<div class="pk-note" style="color:#A0AEC0;">← 왼쪽 재고 위치를 눌러 선택</div>':''}
         <div class="pk-out-ft">${!r.entries.length?`<button class="pk-mini" data-act="add" data-r="${r._i}">+ 위치 직접 입력</button>`:''}${r.edited?`<button class="pk-mini" data-act="reset" data-r="${r._i}">자동 지정으로 되돌리기</button>`:''}${totHtml}</div>
         ${r.notes.length?`<div class="pk-note">${r.notes.map(esc).join(' · ')}</div>`:''}</td>
@@ -19931,6 +19924,14 @@ function renderInfo(){
   if(job){ $('pk-k').value = job.cfg.k; $('pk-mode').value = job.cfg.mode; $('pk-boxfirst').checked = job.cfg.boxFirst!==false; }
 }
 function renderAll(){ renderInfo(); renderTable(); }
+/* 주문수량 밑 입수량: 「입수 12」 + 주문이 1박스 이상이면 「(2 BOX)」 「(2 BOX+3)」 */
+function boxInfoHtml(r){
+  const b = Number(r.box)||0;
+  if(!b) return `<div style="font-size:10.5px;font-weight:700;color:#DD6B20;margin-top:2px;">입수 ?</div>`;
+  const n = Math.floor(r.qty/b), rest = r.qty % b;
+  return `<div style="font-size:10.5px;font-weight:700;color:#4A5568;margin-top:2px;white-space:nowrap;">입수 ${b}</div>`
+    + (n ? `<div style="font-size:10px;font-weight:600;color:#8A94A6;white-space:nowrap;">(${n} BOX${rest?'+'+rest:''})</div>` : '');
+}
 /* 품목 찾기: 대소문자·띄어쓰기 무시 */
 function normFind(v){ return String(v||'').toLowerCase().replace(/\s+/g,''); }
 function findMsg(txt){ const el = $('pk-search-msg'); if(el) el.textContent = txt; }
