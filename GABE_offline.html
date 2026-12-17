@@ -827,13 +827,15 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           <b>자동 지정 규칙</b><br>
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
           ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(위 체크로 끌 수 있음)<br>
+          ⓪-2 주문수량이 <b>입수의 절반 이상</b>이거나 <b>3층 재고가 10개 미만</b>이면 3층 재고와 상관없이 <b>4·5층 박스 우선</b>(남는 수량은 3층 보충). 4·5층 재고가 1박스 미만이면 3층에서 출고<br>
           ① 3층 재고가 넉넉하면(출고 후 <b>보충 기준 이상</b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
           ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
           ④ 위치 정보가 없으면(세트상품·위치 미지정) <b>수기 작성</b><br>
           · <b>낱개 출고 상품</b>(📦 버튼 또는 각 품목의 「낱개 출고」)은 입수량과 상관없이 <b>주문수량만</b> 출고합니다(박스 보충·박스 우선 안 함).<br>
           · 랙이 <b>CP · LO · IQ</b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
-          · <b>3층</b>은 재고관리용으로 입고일이 모두 올해 마지막 날이라 날짜를 보지 않고, 엑셀의 지정 피킹 위치(창고명-랙-열-단)를 먼저 씁니다. <b>1층 · 1FS · 4층 · 5층 · B동</b>은 입고일 빠른 순입니다.<br>
+          · 같은 층에 입고일이 2개 이상이면 <b>빠른 날짜부터</b> 출고합니다(3층은 날짜가 같으면 엑셀의 지정 피킹 위치 먼저).<br>
+          · 인쇄물의 「→ 수량」은 <b>여러 위치에서 나눠 꺼낼 때만</b> 표시합니다(한 곳이면 「출고수량」 칸과 같아서 생략).<br>
           · 박스 입수량은 <b>쿠팡 기초데이터 「3.바코드 확인」 시트 J열</b>에서만 가져옵니다(롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
         </p>
       </details>
@@ -19607,15 +19609,19 @@ const PK_EXCL_RACKS = ['CP','LO','IQ'];
 /* 1층: 「1층-…」「1F-…」「1FS-…」 등 (B동1층은 아님) */
 function isFirstFloor(loc){ return /^1\s*(층|F)/i.test(floorOf(loc)); }
 function isExclRack(loc){ const seg = String(loc||'').split('-')[1]; return !!seg && PK_EXCL_RACKS.includes(seg.trim().toUpperCase()); }
-/* 3층(피킹층)은 재고관리용으로 입고일이 모두 올해 마지막 날이라 날짜를 보지 않음:
-   엑셀의 지정 피킹 위치(창고명-랙-열-단) → 위치 순. 1층·1FS·4층·5층·B동은 입고일 빠른 순 */
+/* 피킹층(보통 3층): 같은 층에 날짜가 여러 개면 입고일 빠른 날짜부터 →
+   같은 날짜끼리는 엑셀의 지정 피킹 위치(창고명-랙-열-단) → 위치 순 */
 function pickOrder(row, pf){
   return (a,b)=>{
+    const d = (a.date||'9999').localeCompare(b.date||'9999');
+    if(d) return d;
     const pa = a.loc===row.pickLoc ? 0 : 1, pb = b.loc===row.pickLoc ? 0 : 1;
     if(pa!==pb) return pa-pb;
-    return pf==='3층' ? natCmp(a.loc,b.loc) : byDate(a,b);
+    return natCmp(a.loc,b.loc);
   };
 }
+/* 박스 우선: 주문수량이 입수의 50% 이상이거나, 피킹층(3층) 재고가 10개 미만이면 4·5층 박스에서 출고(남는 건 3층 보충) */
+const PK_BOX_HALF = 0.5, PK_PICK_LOW = 10;
 function autoAssign(row, cfg){
   const unitShip = isUnitShip(row.spec);
   const need = row.qty, box = unitShip ? 0 : (Number(row.box)||0), k = Number(cfg.k);
@@ -19657,12 +19663,20 @@ function autoAssign(row, cfg){
     notes.push(`주문 ${need/box}박스 — 4·5층 박스 우선`);
     return { lines, status:'reserve', notes };
   }
-  if(comfortable) return { lines:takeFrom(pick,need), status:'pick', notes };
+  // ⓪-2 박스 우선: 주문이 입수의 50% 이상 / 3층 재고 10개 미만 (낱개 출고 상품은 제외)
+  const halfBox = !!box && need >= box*PK_BOX_HALF;
+  const pickLow = !unitShip && pickStock < PK_PICK_LOW;
+  const boxPrefer = reserve.length>0 && (halfBox || pickLow);
+  if(comfortable && !boxPrefer) return { lines:takeFrom(pick,need), status:'pick', notes };
 
   if(reserve.length){
     if(box && rsvStock < box && pickEnough){
       notes.push(`${pf} 외 재고가 1박스(${box}) 미만 — ${pf}에서 출고`);
       return { lines:takeFrom(pick,need), status:'pick', notes };
+    }
+    if(comfortable){
+      if(halfBox) notes.push('입수 절반 이상 → 박스 출고');
+      else notes.push(`${pf} ${pickStock}개 → 박스 보충`);
     }
     let rsvTarget, fromPick = 0;
     // 피킹 선반(3층)이 없는 품목은 보충할 곳이 없으므로 박스로 올리지 않고 주문수량만
@@ -20184,16 +20198,21 @@ function itemHtml(r, lines, withBc, notes){
     ? `<span class="oqt">${tot}</span>`
     : ((notes||[]).length ? '' : '<span class="note">위치 수기 작성</span>');
   const nt = (notes||[]).length ? `<div class="note">${notes.map(esc).join(' · ')}</div>` : '';
-  const byLoc = new Map(); lines.forEach(l=>byLoc.set(l.loc, (byLoc.get(l.loc)||0)+(l.qty||0)));
+  // 출고 위치는 위치+입고일로 구분 (같은 위치에 날짜가 2개 이상이면 실제로 꺼내는 날짜만 색칠)
+  const key = (loc,date)=>loc+'|'+(date||'');
+  const byKey = new Map(); lines.forEach(l=>{ const k = key(l.loc,l.date); byKey.set(k, (byKey.get(k)||0)+(l.qty||0)); });
+  // 「→ 수량」은 여러 위치에서 나눠 꺼낼 때만 (한 곳이면 「출고수량」 칸과 같아서 생략)
+  const multi = (r.lines||lines).length > 1;
+  const arrow = q => multi ? ` → <b>${q}</b>` : '';
   const shown = new Set();
   const ex = r.entries.map(e=>{
-    const q = byLoc.get(e.loc);
+    const k = key(e.loc,e.date), q = byKey.get(k);
     if(q==null) return `<span>[${esc(e.loc)}]${esc(e.date||'')}(${e.stock})</span>`;
-    shown.add(e.loc);
-    return `<span class="hl" style="${hlBg(e.loc)}">${shapeSvg(grpOf(e.loc),11)}[${esc(e.loc)}]${esc(e.date||'')}(${e.stock}) → <b>${q}</b></span>`;
-  }).join('') + lines.filter(l=>!shown.has(l.loc)&&(shown.add(l.loc),true)).map(l=>
-    `<span class="hl" style="${hlBg(l.loc)}">${shapeSvg(grpOf(l.loc),11)}[${esc(l.loc)}]${esc(l.date||'')} → <b>${byLoc.get(l.loc)}</b></span>`).join('');
-  const whHl = r.pickLoc && byLoc.has(r.pickLoc);
+    shown.add(k);
+    return `<span class="hl" style="${hlBg(e.loc)}">${shapeSvg(grpOf(e.loc),11)}[${esc(e.loc)}]${esc(e.date||'')}(${e.stock})${arrow(q)}</span>`;
+  }).join('') + lines.filter(l=>{ const k = key(l.loc,l.date); return !shown.has(k) && (shown.add(k),true); }).map(l=>
+    `<span class="hl" style="${hlBg(l.loc)}">${shapeSvg(grpOf(l.loc),11)}[${esc(l.loc)}]${esc(l.date||'')}${arrow(byKey.get(key(l.loc,l.date)))}</span>`).join('');
+  const whHl = r.pickLoc && lines.some(l=>l.loc===r.pickLoc);
   return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp"><span class="spc">${esc(r.spec)}</span><br>${esc(r.name)}</td><td class="un">${esc(r.unit||'')}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td>${withBc?`<td class="bc">${barcodeSvg(r.barcode||r.spec)}</td>`:''}<td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td></tr>
     <tr class="e"><td class="ex" colspan="${withBc?6:5}">${ex||'&nbsp;'}</td></tr></tbody>`;
 }
