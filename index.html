@@ -737,11 +737,10 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #picking-page .pk-sum-ok{color:#1E9E63;font-weight:800;}
 #picking-page .pk-sum-ng{color:#E53E3E;font-weight:800;}
 #picking-page .pk-note{font-size:10.5px;color:#DD6B20;margin-top:3px;}
-#picking-page .pk-quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#F5F3FF;border:1.5px solid #C3CBFF;border-radius:10px;padding:8px 12px;margin-bottom:6px;}
-#picking-page .pk-quick-t{font-size:12.5px;font-weight:800;color:#4318FF;}
-#picking-page .pk-q-msg{font-size:12px;font-weight:700;color:#4A5568;}
-#picking-page .pk-q-msg.ok{color:#1E9E63;}
-#picking-page .pk-q-msg.ng{color:#E53E3E;}
+#picking-page .pk-find{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#F5F3FF;border:1.5px solid #C3CBFF;border-radius:10px;padding:8px 12px;margin-bottom:8px;}
+#picking-page .pk-find-t{font-size:12.5px;font-weight:800;color:#4318FF;}
+#picking-page .pk-find input[type=search]{width:340px;max-width:100%;height:34px;font-size:13px;}
+#picking-page .pk-find-msg{font-size:12px;font-weight:700;color:#4A5568;}
 #picking-page .pk-ferr{font-size:10.5px;color:#E53E3E;margin-top:3px;width:110px;white-space:normal;word-break:break-all;}
 #picking-page input.pk-field-in{width:110px;}
 #picking-page input.pk-field-in.has{border-color:#1E9E63;background:#F0FBF5;font-weight:700;}
@@ -790,73 +789,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #picking-page table.pk-erp tbody.ng td.no{background:#FDECEC;color:#E53E3E;}
 #picking-page .pk-tot{font-size:11px;color:#8A94A6;margin-left:auto;padding-left:8px;white-space:nowrap;}
 #picking-page .pk-tot b{font-size:13px;}
-#picking-page .pk-phone{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#F0FBF5;border:1.5px solid #B7E4CB;border-radius:10px;padding:8px 12px;margin-bottom:6px;}
-#picking-page .pk-phone .pk-quick-t{color:#1E7A4D;}
 #picking-page .pk-fby{font-size:10px;color:#1E7A4D;font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#pk-m{max-width:640px;margin:0 auto;padding:10px 10px 40px;}
-#pk-m .pkm-top{position:sticky;top:0;z-index:5;background:#F4F6F9;padding:6px 0 8px;}
-#pk-m .pkm-file{font-size:12.5px;color:#4A5568;margin-bottom:6px;line-height:1.5;}
-#pk-m .pkm-file b{color:#1B2559;}
-#pk-m .pkm-bar{display:flex;gap:6px;}
-#pk-m .pkm-bar input{flex:1;min-width:0;height:40px;font-size:16px;border:1.5px solid #C3CBFF;border-radius:10px;padding:0 12px;}
-#pk-m .pkm-btn{height:40px;padding:0 14px;border-radius:10px;border:1.5px solid #C3CBFF;background:#fff;color:#4318FF;font-weight:800;font-size:14px;}
-#pk-m .pkm-chips{display:flex;gap:6px;margin-top:8px;}
-#pk-m .pkm-chips span{flex:1;text-align:center;font-size:13px;font-weight:800;padding:8px 4px;border-radius:20px;border:1.5px solid #E0E5FF;background:#fff;color:#4A5568;}
-#pk-m .pkm-chips span.on{background:#4318FF;color:#fff;border-color:#4318FF;}
-#pk-m .pkm-card{background:#fff;border:1.5px solid #E2E8F0;border-radius:14px;padding:12px;margin-bottom:10px;}
-#pk-m .pkm-card.done{border-color:#1E9E63;background:#F6FFFA;}
-#pk-m .pkm-hd{display:flex;align-items:baseline;gap:8px;}
-#pk-m .pkm-no{font-size:22px;font-weight:900;color:#4318FF;min-width:34px;}
-#pk-m .pkm-spec{font-size:16px;font-weight:800;color:#1B2559;}
-#pk-m .pkm-qty{margin-left:auto;font-size:13px;color:#4A5568;white-space:nowrap;}
-#pk-m .pkm-qty b{font-size:20px;color:#1B2559;}
-#pk-m .pkm-name{font-size:12.5px;color:#4A5568;margin:2px 0 8px;}
-#pk-m .pkm-lines{font-size:15px;line-height:1.7;background:#F5F3FF;border-radius:10px;padding:6px 10px;}
-#pk-m .pkm-lines .q{font-size:18px;color:#4318FF;}
-#pk-m .pkm-lines .ng{color:#E53E3E;font-weight:800;}
-#pk-m .pkm-ex{font-size:12px;color:#4A5568;margin:6px 0;}
-#pk-m .pkm-ex summary{color:#8A94A6;font-weight:700;}
-#pk-m .pkm-ex span{display:inline-block;margin:3px 10px 0 0;white-space:nowrap;}
-#pk-m .pkm-toks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
-#pk-m .pkm-toks button{height:36px;padding:0 12px;border-radius:18px;border:1.5px solid #C3CBFF;background:#F5F3FF;color:#2D1660;font-weight:800;font-size:14px;}
-#pk-m .pkm-toks button.z{border-color:#F3C4C4;background:#FFF5F5;color:#C53030;}
-#pk-m .pkm-in{display:flex;gap:6px;}
-#pk-m .pkm-in input{flex:1;min-width:0;height:46px;font-size:18px;font-weight:700;border:2px solid #C3CBFF;border-radius:10px;padding:0 12px;}
-#pk-m .pkm-in .sv{height:46px;padding:0 18px;border-radius:10px;border:none;background:#4318FF;color:#fff;font-weight:900;font-size:16px;}
-#pk-m .pkm-in .cl{height:46px;padding:0 12px;border-radius:10px;border:1.5px solid #E2E8F0;background:#fff;color:#718096;font-weight:800;font-size:14px;}
-#pk-m .pkm-msg{font-size:13px;font-weight:700;margin-top:6px;color:#1E7A4D;min-height:4px;}
-#pk-m .pkm-msg.ng{color:#E53E3E;}
-#pk-m .pkm-photo{background:#fff;border:1.5px dashed #9F87F0;border-radius:14px;padding:12px;margin:4px 0 10px;}
-#pk-m .pkm-cam{display:flex;align-items:center;justify-content:center;height:54px;border-radius:12px;background:#4318FF;color:#fff;font-size:17px;font-weight:900;cursor:pointer;}
-#pk-m .pkm-photo-sub{font-size:12.5px;color:#4A5568;margin-top:6px;text-align:center;}
-#pk-m .pkm-photo-msg{font-size:13px;font-weight:700;color:#1E7A4D;margin-top:4px;text-align:center;}
-#pk-m .pkm-photo-msg.ng{color:#E53E3E;}
-#pk-m .pkm-thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
-#pk-m .pkm-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1.5px solid #E0E5FF;}
-#pkm-viewer{position:fixed;inset:0;z-index:1300;background:#111;flex-direction:column;}
-#pkm-viewer .bar{display:flex;justify-content:flex-end;gap:8px;padding:10px;}
-#pkm-viewer .bar button{height:40px;padding:0 16px;border-radius:10px;border:none;font-weight:800;font-size:15px;background:#fff;color:#1B2559;}
-#pkm-viewer .bar #pkm-v-del{background:#E53E3E;color:#fff;}
-#pkm-viewer .body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;}
-#pkm-viewer .body img{width:100%;display:block;}
-#pk-ph{display:none;position:fixed;top:0;right:0;bottom:0;width:46vw;z-index:620;background:#2A2F3A;flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.25);}
-#pk-ph.open{display:flex;}
-#picking-page.ph-open .pk-wrap{margin-right:46vw;}
-#pk-ph .pkph-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#1E2530;color:#fff;font-size:13px;}
-#pk-ph #pkph-idx{font-weight:800;color:#C3CBFF;}
-#pk-ph #pkph-meta{color:#A0AEC0;font-size:12px;}
-#pk-ph .pkph-tools{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
-#pk-ph .pkph-tools button{height:28px;min-width:30px;padding:0 8px;border-radius:6px;border:1px solid #4A5568;background:#2D3748;color:#fff;font-weight:700;font-size:12px;cursor:pointer;}
-#pk-ph .pkph-tools button[data-a="del"]{border-color:#9B2C2C;color:#FEB2B2;}
-#pk-ph .pkph-thumbs{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;background:#232833;}
-#pk-ph .pkph-thumbs:empty{display:none;}
-#pk-ph .pkph-thumbs img{height:46px;border-radius:4px;border:2px solid transparent;cursor:pointer;opacity:.7;}
-#pk-ph .pkph-thumbs img.on{border-color:#9F87F0;opacity:1;}
-#pk-ph .pkph-body{flex:1;overflow:auto;}
-#pk-ph .pkph-body img{display:block;margin:0 auto;cursor:zoom-in;}
-#pk-ph #pkph-empty{color:#A0AEC0;text-align:center;padding:40px;display:none;}
-@media (max-width:760px){ #pk-ph{width:100vw;top:50px;} #picking-page.ph-open .pk-wrap{margin-right:0;} }
-#pk-m .pkm-help{font-size:12.5px;color:#4A5568;line-height:1.7;background:#fff;border-radius:12px;padding:12px;}
 @media (max-width:760px){ #picking-page{left:0;z-index:600;} #picking-page .delivery-header > span:nth-of-type(2){display:none;} }
 #picking-page .pk-empty{padding:30px;text-align:center;color:#A0AEC0;font-size:13px;}
 </style>
@@ -908,32 +841,13 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 
     <!-- 2. 지정 결과 -->
     <div class="pk-card">
-      <div class="pk-card-hd"><span class="pk-card-t">2. 출고 위치 확인 · 수정</span>
-        <input type="text" id="pk-search" placeholder="SPEC·품명·위치 검색" style="width:200px;margin-left:auto;">
+      <div class="pk-card-hd"><span class="pk-card-t">2. 출고 위치 확인 · 수정</span></div>
+      <div class="pk-find">
+        <span class="pk-find-t">🔍 품목 찾기</span>
+        <input type="search" id="pk-search" placeholder="SPEC 또는 상품명 입력 (예: KS4220, 퍼즐)" autocomplete="off">
+        <button class="pk-btn sub" id="pk-search-x" style="height:34px;">지우기</button>
+        <span id="pk-search-msg" class="pk-find-msg"></span>
       </div>
-      <div class="pk-phone">
-        <span class="pk-quick-t">📱 휴대폰 현장 입력</span>
-        <button class="pk-btn sub" id="pk-share">휴대폰으로 보내기</button>
-        <button class="pk-btn sub" id="pk-pull">입력 가져오기</button>
-        <span id="pk-share-msg" class="pk-q-msg"></span>
-        <span style="width:1px;height:24px;background:#B7E4CB;"></span>
-        <button class="pk-btn sub" id="pk-photo-open" disabled>📷 사진 보기 <b id="pk-photo-cnt">0</b></button>
-        <label class="pk-btn sub" id="pk-photo-up" for="pk-photo-file" style="display:inline-flex;align-items:center;cursor:pointer;">사진 올리기</label>
-        <input type="file" id="pk-photo-file" accept="image/*" multiple style="display:none;">
-        <span id="pk-photo-msg" class="pk-q-msg"></span>
-        <button class="pk-mini" id="pk-mview" style="margin-left:auto;">휴대폰 화면 미리보기</button>
-      </div>
-      <details class="pk-help"><summary>ⓘ 휴대폰 현장 입력 사용법</summary><p class="pk-tip" style="margin:4px 0 8px;">「휴대폰으로 보내기」를 누르면 팀원 휴대폰에서 <b>gabecoupang.pages.dev/#field</b> 로 접속(로그인)해 품목별 현장 결과를 입력할 수 있습니다. 입력한 내용은 이 화면에 <b>자동으로(20초마다)</b> 반영되고, 「현장 결과」 칸에 📱 표시가 붙습니다.
-        휴대폰에서 <b>수기로 적은 피킹리스트 사진</b>을 올리면 「📷 사진 보기」로 이 화면 오른쪽에 띄워 표와 나란히 보면서 바뀐 칸만 입력할 수 있습니다(스캔 파일은 「사진 올리기」).</p></details>
-      <div class="pk-quick">
-        <span class="pk-quick-t">✍️ 현장 결과 입력</span>
-        <label class="pk-field" style="flex-direction:row;align-items:center;gap:5px;">No<input type="number" id="pk-q-no" min="1" style="width:70px;"></label>
-        <input type="text" id="pk-q-val" placeholder="예: 5F 40 · 4F-IQ 12 · 24 · 5F 12, 3F 4 · 0" style="width:300px;">
-        <button class="pk-btn" id="pk-q-apply" style="height:30px;">적용</button>
-        <span id="pk-q-msg" class="pk-q-msg"></span>
-      </div>
-      <details class="pk-help"><summary>ⓘ 현장 결과 입력 방법 (5F 40 · 4F-IQ 12 · 24 · 0 …)</summary><p class="pk-tip" style="margin:4px 0 8px;">인쇄물에 <b>실제수량을 적은 줄만</b> 입력하세요(동그라미·표시 없음 = 그대로). No 입력 → Enter → 결과 입력 → Enter 순서로 계속 입력됩니다.
-        <b>5F 40</b> = 5층(입고일 빠른 위치)에서 40개 · <b>4F-IQ 12</b> = 4층 IQ 랙에서 12개 · <b>24</b> = 위치는 그대로, 수량만 24 · <b>5F 12, 3F 4</b> = 두 위치 · <b>0</b> = 출고 안 함 · B동은 <b>B1F</b>, <b>B2F</b>처럼 입력. 표의 「현장 결과」 칸에 직접 써도 되고, 칸을 비우면 자동 지정으로 돌아갑니다.</p></details>
       <div class="pk-chips" id="pk-chips"></div>
       <div id="pk-table-wrap"><div class="pk-empty">피킹리스트 엑셀을 올리면 여기에 표시됩니다.</div></div>
     </div>
@@ -952,40 +866,6 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       </div>
       <p class="pk-tip">인쇄물은 ERP 피킹리스트(픽킹위치정보) 양식에 <b>출고수량·실제수량</b> 열을 더한 형태이며, 출고할 위치는 위치 목록에서 <b>형광펜처럼 색칠</b>(3층 <span style="color:#1E9E63">●</span> · 4층 <span style="color:#E53E3E">▲</span> · 5층 <span style="color:#E0B000">■</span> · B동 <span style="color:#F08C00">★</span> 색)되고 「→ 수량」이 붙으며, 현장에서 바뀐 수량을 적을 <b>「실제수량」 칸</b>이 있습니다. 「ERP 입력용 목록」은 ERP [PC PDA] 출고처리 화면 표기(3F-A1-35-2, B1F-C6-1-1)로 변환한 위치별 출고 목록입니다.</p>
     </div>
-  </div>
-  <!-- 휴대폰 현장 입력 화면 -->
-  <div id="pk-m" style="display:none;">
-    <div class="pkm-photo">
-      <label class="pkm-cam" for="pkm-photo-file">📷 피킹리스트 사진 올리기</label>
-      <input type="file" id="pkm-photo-file" accept="image/*" multiple style="display:none;">
-      <div class="pkm-photo-sub"><span id="pkm-photo-cnt"></span></div>
-      <div id="pkm-photo-msg" class="pkm-photo-msg"></div>
-      <div id="pkm-thumbs" class="pkm-thumbs"></div>
-    </div>
-    <div class="pkm-top">
-      <div class="pkm-file" id="pkm-file">불러오는 중…</div>
-      <div class="pkm-bar">
-        <input type="search" id="pkm-search" placeholder="No 또는 SPEC 검색" inputmode="search">
-        <button id="pkm-reload" class="pkm-btn">새로고침</button>
-      </div>
-      <div class="pkm-chips" id="pkm-chips"></div>
-    </div>
-    <div id="pkm-list"></div>
-    <div class="pkm-help">입력 예: <b>5F 40</b>(5층에서 40개) · <b>4F-KS 12</b> · <b>24</b>(위치 그대로 수량만) · <b>5F 12, 3F 4</b>(두 위치) · <b>0</b>(출고 안 함). 위치 버튼을 누르면 위치가 먼저 들어갑니다. 바뀐 것만 입력하세요.
-      <br><button class="pkm-btn" id="pkm-desk" style="margin-top:8px;">PC 화면으로</button></div>
-    <div id="pkm-viewer" style="display:none;">
-      <div class="bar"><button type="button" id="pkm-v-del">삭제</button><button type="button" id="pkm-v-close">닫기</button></div>
-      <div class="body"><img id="pkm-v-img" alt=""></div>
-    </div>
-  </div>
-  <!-- PC: 현장 사진 창 -->
-  <div id="pk-ph">
-    <div class="pkph-hd">
-      <b>📷 현장 사진</b><span id="pkph-idx"></span><span id="pkph-meta"></span>
-      <span class="pkph-tools"><button data-a="prev" title="이전(←)">◀</button><button data-a="next" title="다음(→)">▶</button><button data-a="out" title="축소">－</button><button data-a="in" title="확대">＋</button><button data-a="fit">맞춤</button><button data-a="rot">⟳ 회전</button><button data-a="del">삭제</button><button data-a="close" title="닫기(Esc)">✕</button></span>
-    </div>
-    <div class="pkph-thumbs" id="pkph-thumbs"></div>
-    <div class="pkph-body"><div id="pkph-empty">사진이 없습니다.</div><img id="pkph-img" alt=""></div>
   </div>
 </div>
 
@@ -3032,7 +2912,7 @@ function _sharedRefreshAll() {
   if (typeof _settlementPageDirty !== 'undefined') _settlementPageDirty = false;
 }
 
-let _sharedSyncIntervalId = null, _sharedSyncDeferred = false, _sharedLastSyncAt = 0, _sharedSyncing = false;
+let _sharedSyncIntervalId = null, _sharedLastSyncAt = 0, _sharedSyncing = false;
 async function _sharedPeriodicSync() {
   if (!_serverConnected || _sharedSyncing) return;
   _sharedSyncing = true;
@@ -3052,13 +2932,6 @@ function _startSharedSyncInterval() {
     if (!document.hidden && _sharedSyncIntervalId && Date.now() - _sharedLastSyncAt > 3 * 60 * 1000) _sharedPeriodicSync();
   });
 }
-// 휴대폰 현장 입력으로 로그인해 미뤄둔 전체 동기화 — 다른 메뉴로 이동할 때 1회 실행
-async function _sharedRunDeferredSync() {
-  if (!_sharedSyncDeferred || !_serverConnected) return;
-  _sharedSyncDeferred = false;
-  try { await _sharedSyncAll(); _sharedRefreshAll(); _sharedShowSyncTime(); _supaUsageFlush(); } catch(e) { console.warn('[동기화 실패]', e.message); }
-  _startSharedSyncInterval();
-}
 async function _initSharedFolder() {
   // 로그인 후 호출됨 — Supabase 연결 확인 및 데이터 동기화
   const sb = _getSupabase();
@@ -3067,15 +2940,6 @@ async function _initSharedFolder() {
     _serverConnected = true;
     _sharedSetUI(true);
     _renderSupaUsage();
-    // 휴대폰 현장 입력(#field)은 피킹 목록 1개만 필요 → 판매·정산·납품세션 등 전체 동기화(수십 MB)를 건너뜀.
-    // (Egress 절약: 휴대폰은 캐시가 자주 비워져 로그인할 때마다 전체를 처음부터 다시 받고 있었음)
-    // 현장 입력 화면을 벗어나 다른 메뉴로 가면 그때 1회 전체 동기화(_sharedRunDeferredSync)
-    if (/^#field/i.test(location.hash)) {
-      _sharedSyncDeferred = true;
-      const st = document.getElementById('shared-status');
-      if (st) st.textContent = '☁️ 클라우드 연결됨 — 현장 입력 모드(전체 동기화 생략)';
-      return;
-    }
     if (typeof _ogPendingCount === 'function' && _ogPendingCount()) await _outgoingFlush();
     await _sharedSyncAll();
     _sharedRefreshAll();
@@ -10282,11 +10146,6 @@ function closeSessionModal(){
 }
 // ── 사이드바 활성 상태 관리 ──
 function setSidebarActive(pageKey){
-  // 휴대폰 현장 입력으로 로그인해 전체 동기화를 미뤄둔 경우: 피킹 화면이 아닌 다른 메뉴로 가면 그때 1회 동기화
-  if(typeof _sharedSyncDeferred!=='undefined' && _sharedSyncDeferred) setTimeout(()=>{
-    const pk=document.getElementById('picking-page');
-    if(_sharedSyncDeferred && (!pk || pk.style.display!=='block')) _sharedRunDeferredSync();
-  },0);
   document.querySelectorAll('.sidebar .sb-item').forEach(el=>el.classList.remove('active'));
   const target=document.querySelector('.sidebar .sb-item[data-page="'+pageKey+'"]');
   if(target) target.classList.add('active');
@@ -20022,14 +19881,12 @@ function renderTable(){
   const wrap = $('pk-table-wrap');
   ['pk-print-all','pk-print-grp','pk-export'].forEach(id=>$(id).disabled = !job);
   if(!job){ wrap.innerHTML = '<div class="pk-empty">피킹리스트 엑셀을 올리면 여기에 표시됩니다.</div>'; renderChips(); renderGrpChecks(); return; }
-  const q = $('pk-search').value.trim().toLowerCase();
+  const q = normFind($('pk-search').value);
   job.rows.forEach((r,i)=>r._i=i);
-  const rows = job.rows.filter(r=>{
-    if(!matchFilter(r)) return false;
-    if(!q) return true;
-    return (r.spec+' '+r.name+' '+r.entries.map(e=>e.loc).join(' ')).toLowerCase().includes(q);
-  });
-  if(!rows.length){ wrap.innerHTML = '<div class="pk-empty">조건에 맞는 품목이 없습니다.</div>'; renderChips(); renderGrpChecks(); return; }
+  /* 품목 찾기: SPEC·상품명으로 전체 품목에서 찾음(위 구분 칩과 상관없이) */
+  const rows = job.rows.filter(r=> q ? normFind((r.spec||'')+' '+(r.name||'')).includes(q) : matchFilter(r));
+  findMsg(q && rows.length ? `${rows.length}개 품목 — 아래 표에서 바로 수정하세요 (Enter: 첫 품목 「현장 결과」 칸으로 이동)` : '');
+  if(!rows.length){ wrap.innerHTML = `<div class="pk-empty">${q?'검색한 SPEC·상품명의 품목이 없습니다.':'조건에 맞는 품목이 없습니다.'}</div>`; renderChips(); renderGrpChecks(); return; }
   /* 실제 ERP 「픽킹위치정보(판매출고)」 종이와 같은 순서: No · 창고명/랙-열-단 · SPEC/품명 · 단위 · 수량 · 바코드
      + 아랫줄에 [위치]입고일(재고) — 그 오른쪽에 출고 지정(수정 가능) 열 */
   const body = rows.map(r=>{
@@ -20073,7 +19930,10 @@ function renderInfo(){
   $('pk-fileinfo').textContent = job ? `${job.fileName} · ${job.rows.length}품목 · 업로드 ${job.loadedAt}` : '';
   if(job){ $('pk-k').value = job.cfg.k; $('pk-mode').value = job.cfg.mode; $('pk-boxfirst').checked = job.cfg.boxFirst!==false; }
 }
-function renderAll(){ renderInfo(); renderTable(); renderShare(); }
+function renderAll(){ renderInfo(); renderTable(); }
+/* 품목 찾기: 대소문자·띄어쓰기 무시 */
+function normFind(v){ return String(v||'').toLowerCase().replace(/\s+/g,''); }
+function findMsg(txt){ const el = $('pk-search-msg'); if(el) el.textContent = txt; }
 
 /* ---------- 이벤트 ---------- */
 $('pk-file').addEventListener('change', e=>{
@@ -20121,6 +19981,11 @@ $('pk-clear').addEventListener('click', ()=>{
   job = null; save(); renderAll();
 });
 $('pk-search').addEventListener('input', renderTable);
+$('pk-search').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); const f = $('pk-table-wrap').querySelector('input[data-act="field"]'); if(f){ f.focus(); f.select(); } }
+  else if(e.key==='Escape'){ e.target.value=''; renderTable(); }
+});
+$('pk-search-x').addEventListener('click', ()=>{ $('pk-search').value=''; renderTable(); $('pk-search').focus(); });
 $('pk-chips').addEventListener('click', e=>{
   const c = e.target.closest('.pk-chip'); if(!c) return;
   filter = c.dataset.f; renderTable();
@@ -20173,31 +20038,6 @@ $('pk-table-wrap').addEventListener('keydown', e=>{
   const next = res.ok ? now[idx+1] : now[idx];
   if(next){ next.focus(); next.select(); }
 });
-function qMsg(txt, cls){ const el = $('pk-q-msg'); el.textContent = txt; el.className = 'pk-q-msg' + (cls?' '+cls:''); }
-function qRow(){ const n = parseInt($('pk-q-no').value,10); return job ? job.rows.find(r=>r.no===n) : null; }
-function qPreview(){
-  const r = qRow();
-  if(!job){ qMsg('먼저 피킹리스트 엑셀을 올려 주세요.','ng'); return null; }
-  if(!r){ qMsg($('pk-q-no').value ? `No ${$('pk-q-no').value} 품목이 없습니다.` : '', 'ng'); return null; }
-  qMsg(`No ${r.no} ${r.spec} · 주문 ${r.qty} · 현재: ${r.noShip?'출고 안 함':(r.lines.map(l=>`${l.loc} → ${l.qty}`).join(', ')||'위치 없음')}`);
-  return r;
-}
-function qApply(){
-  const r = qPreview(); if(!r) return;
-  const v = $('pk-q-val').value.trim();
-  if(!v){ qMsg('결과를 입력하세요. (예: 5F 40 · 자동 지정으로 되돌리려면 표의 「현장 결과」 칸을 비우세요)','ng'); $('pk-q-val').focus(); return; }
-  const res = applyField(r, v);
-  save(); renderTable();
-  if(res.ok){
-    qMsg(`✔ No ${r.no} ${r.spec} → ${res.msg}`, 'ok');
-    $('pk-q-val').value = ''; $('pk-q-no').value = ''; $('pk-q-no').focus();
-  } else { qMsg(`✖ No ${r.no}: ${res.msg}`, 'ng'); $('pk-q-val').focus(); $('pk-q-val').select(); }
-}
-$('pk-q-no').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); if(qPreview()){ $('pk-q-val').focus(); $('pk-q-val').select(); } } });
-$('pk-q-no').addEventListener('input', qPreview);
-$('pk-q-val').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); qApply(); } });
-$('pk-q-apply').addEventListener('click', qApply);
-['pk-q-no','pk-q-val'].forEach(id=>$(id).addEventListener('focus', e=>e.target.select()));
 $('pk-table-wrap').addEventListener('click', e=>{
   const t = e.target.closest('[data-act]'); if(!t || !job) return;
   const act = t.dataset.act; if(!['add','del','reset','unit','pickloc'].includes(act)) return;
@@ -20385,443 +20225,13 @@ $('pk-export').addEventListener('click', ()=>{
 });
 
 /* ---------- 페이지 열기/닫기 ---------- */
-/* ══════════ 📱 휴대폰 현장 입력 (무료: 기존 Supabase gabe_kv 사용) ══════════
-   PC: 「휴대폰으로 보내기」 → gabe_pk_share_v1 에 목록 스냅샷 저장(한 번에 1개 목록)
-   휴대폰: #field 로 접속 → 품목별 결과 입력 → gabe_pkf_{공유ID}_{No} 키에 품목마다 따로 저장(여러 명이 동시에 입력해도 서로 덮어쓰지 않음)
-   PC: 20초마다 새 입력만 가져와 「현장 결과」로 반영(PC에서 그 뒤에 직접 고친 품목은 PC 값 유지) */
-const PK_SHARE_KEY = 'gabe_pk_share_v1', PK_FIELD_PREFIX = 'gabe_pkf_';
-let fieldMode = false, _pullTimer = null, _pulling = false;
-function cloudOk(){ try{ return !!(_serverConnected && _getSupabase()); }catch(e){ return false; } }
-function myName(){ try{ return userDisplayName(_currentUser.id, _currentUser.email) || ''; }catch(e){ return ''; } }
-function hm(iso){ const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
-function fieldKeyPrefix(id){ return PK_FIELD_PREFIX + id + '_'; }
-function renderShare(newCnt){
-  const el = $('pk-share-msg'); if(!el) return;
-  if(!job || phListId!==job.shareId){ phList = []; phListId = job ? (job.shareId||'') : ''; phIdx = 0; closePh(); }
-  renderPhotoBtn();
-  ['pk-share','pk-pull'].forEach(id=>$(id).disabled = !job);
-  $('pk-pull').disabled = !job || !job.shareId;
-  if(!job){ el.textContent=''; return; }
-  if(!job.sharedAt){ el.className='pk-q-msg'; el.textContent='아직 휴대폰으로 보내지 않았습니다.'; return; }
-  const n = job.rows.filter(r=>r.fieldPhone).length;
-  el.className = 'pk-q-msg ok';
-  el.textContent = `보냄 ${hm(job.sharedAt)} · 휴대폰 입력 ${n}건 반영` + (newCnt ? ` (방금 ${newCnt}건 새로 들어옴)` : '');
-}
-async function shareJob(){
-  if(!job) return;
-  if(!cloudOk()){ alert('서버에 연결되어 있지 않아(로컬 모드) 휴대폰으로 보낼 수 없습니다. 로그인 상태를 확인해 주세요.'); return; }
-  const el = $('pk-share-msg'); el.className='pk-q-msg'; el.textContent='보내는 중…';
-  const prev = await _sharedRead(PK_SHARE_KEY);
-  if(prev && prev.id && prev.id!==job.shareId && !confirm(`휴대폰에 다른 피킹리스트(${prev.fileName||''}, ${hm(prev.sharedAt)})가 올라가 있습니다.\n이 목록으로 바꿀까요? (이전 목록의 휴대폰 입력·사진은 지워집니다)`)){ renderShare(); return; }
-  if(!job.shareId) job.shareId = Date.now().toString(36);
-  const snap = { id:job.shareId, fileName:job.fileName, sharedAt:new Date().toISOString(), by:myName(),
-    rows: job.rows.map(r=>({ no:r.no, spec:r.spec, name:r.name, unit:r.unit, qty:r.qty, box:r.box||0, pickLoc:r.pickLoc||'', pickFloor:r.pickFloor||'',
-      entries:r.entries.map(e=>({loc:e.loc, date:e.date, stock:e.stock})),
-      lines:r.lines.map(l=>({loc:l.loc, date:l.date||'', stock:l.stock||0, qty:l.qty})), noShip:!!r.noShip })) };
-  if(!await _sharedWrite(PK_SHARE_KEY, snap)){ el.className='pk-q-msg ng'; el.textContent='보내기 실패 — 잠시 후 다시 시도하세요.'; return; }
-  if(prev && prev.id && prev.id!==job.shareId){ try{ await _getSupabase().from('gabe_kv').delete().like('key', fieldKeyPrefix(prev.id)+'%'); await _getSupabase().from('gabe_kv').delete().like('key', photoPrefix(prev.id)+'%'); }catch(e){} }
-  job.sharedAt = snap.sharedAt; save(); renderShare(); startPull();
-}
-async function pullField(manual){
-  if(!job || !job.shareId || _pulling) return;
-  if(!cloudOk()){ if(manual) alert('서버에 연결되어 있지 않습니다.'); return; }
-  _pulling = true;
-  try{
-    let q = _getSupabase().from('gabe_kv').select('key,data,updated_at').like('key', fieldKeyPrefix(job.shareId)+'%');
-    if(!manual && job.pullAt) q = q.gt('updated_at', job.pullAt);
-    const { data, error } = await q;
-    if(error) throw error;
-    let n = 0, maxAt = job.pullAt || '';
-    const pre = fieldKeyPrefix(job.shareId);
-    for(const it of (data||[])){
-      if(it.updated_at > maxAt) maxAt = it.updated_at;
-      const no = parseInt(it.key.slice(pre.length),10);
-      const row = job.rows.find(r=>r.no===no); if(!row) continue;
-      const at = Date.parse(it.updated_at)||0, d = it.data||{};
-      if(row.fieldAt && row.fieldAt >= at) continue;          // PC에서 그 뒤에 직접 고친 품목
-      const r = applyField(row, d.text||'');
-      row.fieldAt = at; row.fieldPhone = !!String(d.text||'').trim(); row.fieldBy = d.by||'';
-      if(!r.ok) row.fieldPhone = true;
-      n++;
-    }
-    job.pullAt = maxAt; save();
-    if(n) renderTable();
-    renderShare(n);
-  }catch(e){ if(manual) alert('휴대폰 입력을 가져오지 못했습니다.\n'+(e.message||e)); }
-  finally{ _pulling = false; }
-  syncPhotos(manual);
-}
-function startPull(){
-  if(_pullTimer) return;
-  _pullTimer = setInterval(()=>{ if(pullActive()) pullField(false); }, 20000);
-}
-// 화면을 보고 있을 때만 자동 확인(다른 탭·창 최소화 중에는 멈춤), 돌아오면 바로 한 번 가져오기
-function pullActive(){ return !document.hidden && !fieldMode && $('picking-page').style.display==='block' && !!job && !!job.shareId; }
-document.addEventListener('visibilitychange', ()=>{ if(pullActive()) pullField(false); });
-
-/* ── 휴대폰 화면 ── */
-let mShare = null, mInputs = {}, mFilter = 'all';
-function mRowObj(r){
-  return { ...JSON.parse(JSON.stringify(r)), entries:r.entries.map(e=>({...e, grp:grpOf(e.loc)})), notes:[], status:'', edited:false, fieldInput:'', fieldErr:'' };
-}
-function locTokens(r){
-  const out = [];
-  r.entries.forEach(e=>{
-    const p = toErpLoc(e.loc).split('-');
-    const t = p.length>1 ? p[0]+'-'+p[1] : p[0];
-    if(t && !out.includes(t)) out.push(t);
-  });
-  return out;
-}
-function mCard(r){
-  const inp = mInputs[r.no], val = (inp && inp.text) || '';
-  const lines = r.noShip ? '<span class="ng">출고 안 함</span>'
-    : (r.lines.map(l=>`${shapeSvg(grpOf(l.loc),14)}<b>${esc(toErpLoc(l.loc))}</b> → <b class="q">${l.qty}</b>`).join('<br>') || '<span class="ng">위치 수기 작성</span>');
-  const ex = r.entries.map(e=>`<span>${shapeSvg(grpOf(e.loc),11)}${esc(toErpLoc(e.loc))} ${esc(e.date||'')}(${e.stock})</span>`).join('');
-  return `<div class="pkm-card${val?' done':''}" data-no="${r.no}">
-    <div class="pkm-hd"><span class="pkm-no">${r.no}</span><span class="pkm-spec">${esc(r.spec)}</span><span class="pkm-qty">주문 <b>${r.qty}</b></span></div>
-    <div class="pkm-name">${esc(r.name)}</div>
-    <div class="pkm-lines">${lines}</div>
-    <details class="pkm-ex"><summary>전체 재고 위치 ${r.entries.length}곳</summary>${ex||'-'}</details>
-    <div class="pkm-toks">${locTokens(r).map(t=>`<button type="button" data-tok="${esc(t)}">${esc(t)}</button>`).join('')}<button type="button" class="z" data-tok="0">0 출고안함</button></div>
-    <div class="pkm-in"><input type="text" value="${esc(val)}" placeholder="바뀐 것만: 예) 5F 40" autocapitalize="characters" autocomplete="off"><button type="button" class="sv">저장</button>${val?'<button type="button" class="cl">지우기</button>':''}</div>
-    <div class="pkm-msg">${val?`✓ 저장됨: ${esc(val)}${inp.by?' · '+esc(inp.by):''}`:''}</div>
-  </div>`;
-}
-function mRender(){
-  const list = $('pkm-list');
-  if(!mShare){ return; }
-  const q = $('pkm-search').value.trim().toLowerCase();
-  const done = mShare.rows.filter(r=>mInputs[r.no] && mInputs[r.no].text).length;
-  $('pkm-file').innerHTML = `<b>${esc(mShare.fileName||'')}</b> · ${mShare.rows.length}품목<br>PC에서 보낸 시각 ${esc(hm(mShare.sharedAt))}${mShare.by?' ('+esc(mShare.by)+')':''}`;
-  const chips = [['all','전체',mShare.rows.length],['todo','미입력',mShare.rows.length-done],['done','입력함',done]];
-  $('pkm-chips').innerHTML = chips.map(([k,t,n])=>`<span data-f="${k}" class="${mFilter===k?'on':''}">${t} ${n}</span>`).join('');
-  const rows = mShare.rows.filter(r=>{
-    const has = !!(mInputs[r.no] && mInputs[r.no].text);
-    if(mFilter==='todo' && has) return false;
-    if(mFilter==='done' && !has) return false;
-    if(!q) return true;
-    if(/^\d+$/.test(q)) return String(r.no)===q || r.spec.toLowerCase().includes(q);
-    return (r.spec+' '+r.name).toLowerCase().includes(q);
-  });
-  list.innerHTML = rows.length ? rows.map(mCard).join('') : '<div class="pk-empty">해당하는 품목이 없습니다.</div>';
-}
-async function mLoad(){
-  const list = $('pkm-list');
-  list.innerHTML = '<div class="pk-empty">불러오는 중…</div>';
-  if(!cloudOk()){ $('pkm-file').textContent=''; list.innerHTML = '<div class="pk-empty">서버에 연결되어 있지 않습니다. 로그인 후 다시 열어 주세요.</div>'; return; }
-  mShare = await _sharedRead(PK_SHARE_KEY);
-  if(!mShare || !mShare.rows){ mShare=null; $('pkm-file').textContent=''; $('pkm-chips').innerHTML=''; list.innerHTML = '<div class="pk-empty">공유된 피킹리스트가 없습니다.<br>PC의 피킹리스트 출고 화면에서 「휴대폰으로 보내기」를 눌러 주세요.</div>'; mRenderPhotos(); return; }
-  if(mPhotos.length && mPhotos[0].key.indexOf(photoPrefix(mShare.id))!==0) mPhotos = [];
-  mInputs = {};
-  try{
-    const { data } = await _getSupabase().from('gabe_kv').select('key,data').like('key', fieldKeyPrefix(mShare.id)+'%');
-    const pre = fieldKeyPrefix(mShare.id);
-    (data||[]).forEach(it=>{ mInputs[parseInt(it.key.slice(pre.length),10)] = it.data||{}; });
-  }catch(e){}
-  mRender();
-  mPhotoCount();
-}
-async function mSave(card, text){
-  const no = parseInt(card.dataset.no,10);
-  const r = mShare.rows.find(x=>x.no===no); if(!r) return;
-  const msg = card.querySelector('.pkm-msg');
-  text = String(text||'').trim();
-  let preview = '';
-  if(text){
-    const res = applyField(mRowObj(r), text);
-    if(!res.ok){ msg.className='pkm-msg ng'; msg.textContent = '✗ '+res.msg; return; }
-    if(/목록에 없음/.test(res.msg) && !confirm('재고 위치 목록에 없는 위치입니다.\n'+res.msg+'\n\n그래도 저장할까요?')){ msg.className='pkm-msg ng'; msg.textContent='저장 안 함 — 위치를 다시 확인해 주세요.'; return; }
-    preview = res.msg;
-  }
-  msg.className='pkm-msg'; msg.textContent='저장 중…';
-  const d = { text, by:myName(), at:new Date().toISOString() };
-  if(!await _sharedWrite(fieldKeyPrefix(mShare.id)+no, d)){ msg.className='pkm-msg ng'; msg.textContent='✗ 저장 실패 — 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
-  mInputs[no] = d;
-  const tmp = document.createElement('div'); tmp.innerHTML = mCard(r);
-  const nc = tmp.firstElementChild; card.replaceWith(nc);
-  nc.querySelector('.pkm-msg').textContent = text ? `✓ 저장됨: ${preview}` : '지움 — PC 자동 지정대로 출고';
-  // 상단 개수만 갱신
-  const done = mShare.rows.filter(x=>mInputs[x.no] && mInputs[x.no].text).length;
-  $('pkm-chips').querySelectorAll('span').forEach(sp=>{ const k=sp.dataset.f; sp.textContent = k==='all'?`전체 ${mShare.rows.length}`:k==='todo'?`미입력 ${mShare.rows.length-done}`:`입력함 ${done}`; });
-}
-$('pkm-list').addEventListener('click', e=>{
-  const card = e.target.closest('.pkm-card'); if(!card) return;
-  const inp = card.querySelector('.pkm-in input');
-  const tok = e.target.closest('button[data-tok]');
-  if(tok){
-    const t = tok.dataset.tok;
-    if(t==='0'){ inp.value = '0'; }
-    else{ const cur = inp.value.trim(); inp.value = (cur && !/,\s*$/.test(cur) ? cur+', ' : cur) + t + ' '; }
-    inp.focus(); return;
-  }
-  if(e.target.closest('.sv')){ mSave(card, inp.value); return; }
-  if(e.target.closest('.cl')){ mSave(card, ''); return; }
-});
-$('pkm-list').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches('.pkm-in input')){ e.preventDefault(); mSave(e.target.closest('.pkm-card'), e.target.value); } });
-$('pkm-chips').addEventListener('click', e=>{ const sp = e.target.closest('span[data-f]'); if(!sp) return; mFilter = sp.dataset.f; mRender(); });
-$('pkm-search').addEventListener('input', mRender);
-$('pkm-reload').addEventListener('click', mLoad);
-$('pkm-desk').addEventListener('click', ()=>{ fieldMode = false; applyMode(); });
-$('pk-mview').addEventListener('click', ()=>{ fieldMode = true; applyMode(); });
-$('pk-share').addEventListener('click', shareJob);
-$('pk-pull').addEventListener('click', ()=>pullField(true));
-
-/* ══════════ 📷 현장 사진 (무료: gabe_kv 에 압축 JPEG 저장) ══════════
-   휴대폰/PC에서 수기 피킹리스트 사진을 올리면 gabe_pkph_{공유ID}_{시각} 키에 1장씩 저장.
-   PC 피킹 화면 오른쪽 사진 창에서 표와 나란히 보며 「현장 결과」를 입력한다. */
-const PK_PHOTO_PREFIX = 'gabe_pkph_';
-function photoPrefix(id){ return PK_PHOTO_PREFIX + id + '_'; }
-function compressImage(file, maxSide, q){
-  // Egress·DB 용량 절약: 2000px/0.72 → 1600px/0.65 (한 장 약 40% 작아짐, 손글씨 피킹리스트는 충분히 읽힘)
-  maxSide = maxSide || 1600; q = q || 0.65;
-  return new Promise((res, rej)=>{
-    const url = URL.createObjectURL(file), im = new Image();
-    im.onload = ()=>{
-      let w = im.naturalWidth, h = im.naturalHeight;
-      const s = Math.min(1, maxSide / Math.max(w, h)); w = Math.round(w*s); h = Math.round(h*s);
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,w,h); g.drawImage(im, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      res({ img:c.toDataURL('image/jpeg', q), w, h });
-    };
-    im.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('사진 파일을 읽을 수 없습니다.')); };
-    im.src = url;
-  });
-}
-async function uploadPhotos(files, shareId, onMsg){
-  const list = [...(files||[])].filter(f=>/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
-  if(!list.length){ onMsg && onMsg('사진 파일이 아닙니다.', true); return []; }
-  const done = [];
-  for(let i=0;i<list.length;i++){
-    onMsg && onMsg(`사진 올리는 중… (${i+1}/${list.length})`);
-    try{
-      const c = await compressImage(list[i]);
-      const key = photoPrefix(shareId) + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
-      const d = { img:c.img, w:c.w, h:c.h, by:myName(), at:new Date().toISOString() };
-      if(!await _sharedWrite(key, d)) throw new Error('서버 저장 실패 — 인터넷 연결을 확인해 주세요.');
-      done.push({ key, ...d });
-      phCachePut([{ key, data:d }], photoPrefix(shareId));
-    }catch(e){ onMsg && onMsg(`✗ ${i+1}번째 사진: ${e.message||e}`, true); return done; }
-  }
-  onMsg && onMsg(`✓ 사진 ${done.length}장 올림`);
-  return done;
-}
-async function deletePhoto(key){
-  try{ const { error } = await _getSupabase().from('gabe_kv').delete().eq('key', key); if(error) throw error; phCacheDel(key); return true; }
-  catch(e){ alert('사진을 지우지 못했습니다.\n'+(e.message||e)); return false; }
-}
-function rotateUrl(src, deg){
-  return new Promise(res=>{
-    const im = new Image();
-    im.onload = ()=>{
-      const r = ((deg%360)+360)%360, sw = (r===90||r===270);
-      const c = document.createElement('canvas'); c.width = sw?im.height:im.width; c.height = sw?im.width:im.height;
-      const g = c.getContext('2d'); g.translate(c.width/2, c.height/2); g.rotate(r*Math.PI/180); g.drawImage(im, -im.width/2, -im.height/2);
-      res(c.toDataURL('image/jpeg', 0.85));
-    };
-    im.src = src;
-  });
-}
-
-/* ── PC: 받은 사진 캐시(IndexedDB) ──
-   새로고침·재접속 때마다 같은 사진(장당 수백 KB)을 서버에서 다시 받지 않도록 이 PC에 보관.
-   다른 공유 목록의 사진은 사진 동기화 시 정리. */
-const PH_IDB = 'gabe_pkph_cache_v1';
-function phIdb(){
-  return new Promise(res=>{
-    try{
-      const r = indexedDB.open(PH_IDB, 1);
-      r.onupgradeneeded = e=>{ e.target.result.createObjectStore('ph'); };
-      r.onsuccess = e=>res(e.target.result);
-      r.onerror = ()=>res(null);
-    }catch(e){ res(null); }
-  });
-}
-async function phCacheGet(keys){
-  const db = await phIdb(); if(!db || !keys.length) return {};
-  return new Promise(res=>{
-    const out = {}; let left = keys.length;
-    try{
-      const st = db.transaction('ph','readonly').objectStore('ph');
-      keys.forEach(k=>{ const q = st.get(k); q.onsuccess = ()=>{ if(q.result) out[k] = q.result; if(--left===0) res(out); }; q.onerror = ()=>{ if(--left===0) res(out); }; });
-    }catch(e){ res(out); }
-  });
-}
-async function phCachePut(items, keepPre){
-  const db = await phIdb(); if(!db) return;
-  try{
-    const st = db.transaction('ph','readwrite').objectStore('ph');
-    items.forEach(it=>st.put(it.data, it.key));
-    // 지금 목록(keepPre)이 아닌 옛 사진은 지움
-    const q = st.getAllKeys();
-    q.onsuccess = ()=>{ (q.result||[]).forEach(k=>{ if(keepPre && String(k).indexOf(keepPre)!==0) st.delete(k); }); };
-  }catch(e){}
-}
-async function phCacheDel(key){
-  const db = await phIdb(); if(!db) return;
-  try{ db.transaction('ph','readwrite').objectStore('ph').delete(key); }catch(e){}
-}
-
-/* ── PC: 사진 창 ── */
-let phList = [], phListId = '', phIdx = 0, phZoom = 1, _phSyncing = false;
-function renderPhotoBtn(newCnt){
-  const n = phList.length;
-  $('pk-photo-cnt').textContent = n;
-  $('pk-photo-open').disabled = !n;
-  $('pk-photo-up').classList.toggle('dis', !job);
-  const m = $('pk-photo-msg');
-  if(newCnt){ m.className='pk-q-msg ok'; m.textContent = `새 사진 ${newCnt}장`; }
-}
-async function syncPhotos(manual){
-  if(!job || !job.shareId || !cloudOk() || _phSyncing) return;
-  if(phListId !== job.shareId){ phList = []; phListId = job.shareId; phIdx = 0; }
-  _phSyncing = true;
-  try{
-    const pre = photoPrefix(job.shareId), sb = _getSupabase();
-    const { data, error } = await sb.from('gabe_kv').select('key,updated_at').like('key', pre+'%');
-    if(error) throw error;
-    const keys = (data||[]).map(x=>x.key).filter(k=>k.startsWith(pre)).sort();
-    const cur = phList[phIdx] && phList[phIdx].key;
-    phList = phList.filter(p=>keys.includes(p.key));
-    const need = keys.filter(k=>!phList.some(p=>p.key===k));
-    if(need.length){
-      // 이 PC에 이미 받아둔 사진은 캐시에서, 처음 보는 사진만 서버에서 받음
-      const cached = await phCacheGet(need);
-      const fetchKeys = need.filter(k=>!cached[k]);
-      Object.entries(cached).forEach(([k,d])=>{ if(d && d.img) phList.push({ key:k, ...d }); });
-      const got = [];
-      if(fetchKeys.length){
-        const r = await sb.from('gabe_kv').select('key,data').in('key', fetchKeys);
-        (r.data||[]).forEach(it=>{ if(it.data && it.data.img){ phList.push({ key:it.key, ...it.data }); got.push({ key:it.key, data:it.data }); } });
-      }
-      phCachePut(got, pre);
-      phList.sort((a,b)=>a.key<b.key?-1:1);
-    }
-    const ni = phList.findIndex(p=>p.key===cur); phIdx = ni>=0 ? ni : Math.min(phIdx, Math.max(0, phList.length-1));
-    renderPhotoBtn(need.length);
-    if(need.length && !$('pk-ph').classList.contains('open') && !manual) {} // 알림만
-    if($('pk-ph').classList.contains('open')) renderPh();
-  }catch(e){ if(manual) alert('사진을 가져오지 못했습니다.\n'+(e.message||e)); }
-  finally{ _phSyncing = false; }
-}
-async function renderPh(){
-  const p = phList[phIdx];
-  $('pkph-idx').textContent = phList.length ? `${phIdx+1} / ${phList.length}` : '';
-  $('pkph-meta').textContent = p ? `${p.by||''} ${hm(p.at)}` : '';
-  $('pkph-thumbs').innerHTML = phList.map((x,i)=>`<img src="${x.img}" data-i="${i}" class="${i===phIdx?'on':''}" alt="">`).join('');
-  const img = $('pkph-img');
-  if(!p){ img.removeAttribute('src'); $('pkph-empty').style.display='block'; return; }
-  $('pkph-empty').style.display='none';
-  const deg = p.deg||0;
-  img.src = deg ? (p.rot && p.rot[deg]) || p.img : p.img;
-  if(deg && !(p.rot && p.rot[deg])){ p.rot = p.rot||{}; p.rot[deg] = await rotateUrl(p.img, deg); if(phList[phIdx]===p) img.src = p.rot[deg]; }
-  img.style.width = (phZoom*100)+'%';
-}
-function openPh(){
-  if(!phList.length) return;
-  $('pk-ph').classList.add('open'); $('picking-page').classList.add('ph-open');
-  renderPh();
-}
-function closePh(){ $('pk-ph').classList.remove('open'); $('picking-page').classList.remove('ph-open'); }
-async function phAction(a){
-  const p = phList[phIdx];
-  if(a==='close') return closePh();
-  if(a==='prev' && phIdx>0){ phIdx--; phZoom=1; }
-  else if(a==='next' && phIdx<phList.length-1){ phIdx++; phZoom=1; }
-  else if(a==='in') phZoom = Math.min(4, +(phZoom+0.5).toFixed(1));
-  else if(a==='out') phZoom = Math.max(0.5, +(phZoom-0.5).toFixed(1));
-  else if(a==='fit') phZoom = 1;
-  else if(a==='rot' && p) p.deg = ((p.deg||0)+90)%360;
-  else if(a==='del' && p){
-    if(!confirm('이 사진을 지울까요? (휴대폰·다른 PC에서도 지워집니다)')) return;
-    if(!await deletePhoto(p.key)) return;
-    phList.splice(phIdx,1); phIdx = Math.max(0, Math.min(phIdx, phList.length-1)); $('pk-photo-msg').textContent='';
-    renderPhotoBtn(); if(!phList.length) return closePh();
-  }
-  renderPh();
-}
-$('pk-ph').addEventListener('click', e=>{
-  const b = e.target.closest('button[data-a]'); if(b){ phAction(b.dataset.a); return; }
-  const t = e.target.closest('#pkph-thumbs img'); if(t){ phIdx = +t.dataset.i; phZoom = 1; renderPh(); }
-});
-$('pkph-img').addEventListener('dblclick', ()=>{ phZoom = phZoom===1 ? 2 : 1; renderPh(); });
-$('pk-photo-open').addEventListener('click', ()=>{ $('pk-ph').classList.contains('open') ? closePh() : openPh(); });
-$('pk-photo-file').addEventListener('change', async e=>{
-  const files = e.target.files; if(!files || !files.length) return;
-  const m = $('pk-photo-msg');
-  if(!job){ alert('먼저 피킹리스트 엑셀을 올려 주세요.'); e.target.value=''; return; }
-  if(!cloudOk()){ alert('서버에 연결되어 있지 않아 사진을 올릴 수 없습니다.'); e.target.value=''; return; }
-  if(!job.shareId){ job.shareId = Date.now().toString(36); save(); }
-  const up = await uploadPhotos(files, job.shareId, (t,ng)=>{ m.className='pk-q-msg'+(ng?' ng':''); m.textContent=t; });
-  e.target.value = '';
-  if(up.length){ phListId = job.shareId; up.forEach(p=>{ if(!phList.some(x=>x.key===p.key)) phList.push(p); }); phList.sort((a,b)=>a.key<b.key?-1:1); phIdx = phList.findIndex(x=>x.key===up[0].key); renderPhotoBtn(); openPh(); }
-});
-document.addEventListener('keydown', e=>{
-  if(!$('pk-ph').classList.contains('open') || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
-  if(e.key==='ArrowLeft') phAction('prev'); else if(e.key==='ArrowRight') phAction('next'); else if(e.key==='Escape') closePh();
-});
-
-/* ── 휴대폰: 사진 올리기 ── */
-let mPhotos = [], mPhotoTotal = 0, mViewIdx = -1;
-async function mPhotoCount(){
-  if(!mShare || !cloudOk()) return;
-  try{
-    const { data } = await _getSupabase().from('gabe_kv').select('key').like('key', photoPrefix(mShare.id)+'%');
-    mPhotoTotal = (data||[]).length; mRenderPhotos();
-  }catch(e){}
-}
-function mRenderPhotos(){
-  $('pkm-photo-cnt').textContent = mShare ? `이 목록에 올라간 사진 ${mPhotoTotal}장` : '';
-  $('pkm-thumbs').innerHTML = mPhotos.map((p,i)=>`<img src="${p.img}" data-i="${i}" alt="">`).join('');
-}
-$('pkm-photo-file').addEventListener('change', async e=>{
-  const files = e.target.files; if(!files || !files.length) return;
-  const m = $('pkm-photo-msg');
-  const say = (t,ng)=>{ m.className='pkm-photo-msg'+(ng?' ng':''); m.textContent=t; };
-  if(!mShare){ say('PC에서 먼저 「휴대폰으로 보내기」를 눌러야 사진을 올릴 수 있습니다.', true); e.target.value=''; return; }
-  if(!cloudOk()){ say('서버에 연결되어 있지 않습니다. 로그인 상태를 확인해 주세요.', true); e.target.value=''; return; }
-  const up = await uploadPhotos(files, mShare.id, say);
-  e.target.value = '';
-  if(up.length){ mPhotos.push(...up); mPhotoTotal += up.length; mRenderPhotos(); say(`✓ 사진 ${up.length}장 올림 — PC 피킹 화면 「사진 보기」에서 확인할 수 있습니다.`); }
-});
-$('pkm-thumbs').addEventListener('click', e=>{
-  const t = e.target.closest('img[data-i]'); if(!t) return;
-  mViewIdx = +t.dataset.i; $('pkm-v-img').src = mPhotos[mViewIdx].img; $('pkm-viewer').style.display='flex';
-});
-$('pkm-v-close').addEventListener('click', ()=>{ $('pkm-viewer').style.display='none'; });
-$('pkm-v-del').addEventListener('click', async ()=>{
-  const p = mPhotos[mViewIdx]; if(!p || !confirm('이 사진을 지울까요?')) return;
-  if(!await deletePhoto(p.key)) return;
-  mPhotos.splice(mViewIdx,1); mPhotoTotal = Math.max(0, mPhotoTotal-1); mRenderPhotos();
-  $('pkm-viewer').style.display='none'; $('pkm-photo-msg').textContent='사진 1장 지움';
-});
-
-function applyMode(){
-  document.querySelector('#picking-page .pk-wrap').style.display = fieldMode ? 'none' : '';
-  $('pk-m').style.display = fieldMode ? 'block' : 'none';
-  $('picking-page').scrollTop = 0;
-  if(fieldMode) mLoad();
-  else { renderAll(); renderShare(); if(job && job.shareId){ pullField(false); startPull(); } }
-}
 window.openPickingPage = function(){
   closeAllSubPages();
   $('picking-page').style.display = 'block';
   setSidebarActive('picking');
-  if(window.matchMedia && window.matchMedia('(max-width:760px)').matches) fieldMode = true;
-  applyMode();
+  $('picking-page').scrollTop = 0;
+  renderAll();
 };
-// 휴대폰: gabecoupang.pages.dev/#field 로 접속하면 로그인 후 바로 현장 입력 화면
-if(/^#field/i.test(location.hash)){
-  fieldMode = true;
-  let tries = 0;
-  const t = setInterval(()=>{
-    tries++;
-    let ready = false;
-    try{ ready = !!(_currentUser && $('login-screen').style.display==='none' && (_serverConnected || tries>40)); }catch(e){}
-    if(ready){ clearInterval(t); openPickingPage(); }
-  }, 500);
-}
 window.closePickingPage = function(){
   $('picking-page').style.display = 'none';
   const stack = document.getElementById('sb-menu-stack');
