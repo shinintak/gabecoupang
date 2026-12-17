@@ -811,7 +811,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div class="pk-card-hd"><span class="pk-card-t">1. 피킹리스트 엑셀 업로드</span><span id="pk-fileinfo" style="font-size:11.5px;color:#8A94A6;"></span></div>
       <div class="pk-row" style="align-items:center;margin-bottom:0;">
         <input type="file" id="pk-file" accept=".xlsx,.xls">
-        <span class="pk-slot" id="pk-slot" title="피킹 시간대별 박스 우선 기준 — 오전: 3층 15개 미만·입수 40% 이상 / 1시·3시: 3층 10개 미만·입수 50% 이상"><button data-slot="am">오전</button><button data-slot="p1">1시</button><button data-slot="p3">3시</button></span>
+        <span class="pk-slot" id="pk-slot" title="피킹 시간대별 기준 — 오전: 3층 15개 미만·입수 40% 이상이면 박스 / 1시: 3층 10개 미만·입수 50% 이상이면 박스 / 3시: 3층 재고 위주(모자랄 때만 4·5층)"><button data-slot="am">오전</button><button data-slot="p1">1시</button><button data-slot="p3">3시</button></span>
         <button class="pk-btn sub" id="pk-reassign">규칙대로 다시 지정</button>
         <button class="pk-btn sub" id="pk-unit-btn" title="입수량(박스)과 상관없이 주문수량만 출고할 상품 목록 (전 계정 공유)">📦 낱개 출고 상품</button>
         <button class="pk-btn sub" id="pk-clear" style="color:#E53E3E;border-color:#F3C4C4;">작업 초기화</button>
@@ -833,7 +833,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
           ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(위 체크로 끌 수 있음)<br>
           ⓪-2 주문수량이 <b>입수의 일정 비율 이상</b>이거나 <b>3층 재고가 일정 개수 미만</b>이면 3층 재고와 상관없이 <b>4·5층 박스 우선</b>(남는 수량은 3층 보충). 4·5층 재고가 1박스 미만이면 3층에서 출고<br>
-          &nbsp;&nbsp;&nbsp;기준은 파일 선택 옆 시간대 버튼으로 고릅니다 — <b>오전</b>: 입수 40% 이상 · 3층 15개 미만 / <b>1시 · 3시</b>: 입수 50% 이상 · 3층 10개 미만<br>
+          &nbsp;&nbsp;&nbsp;기준은 파일 선택 옆 시간대 버튼으로 고릅니다 — <b>오전</b>: 입수 40% 이상 · 3층 15개 미만 / <b>1시</b>: 입수 50% 이상 · 3층 10개 미만 / <b>3시</b>: 박스 우선 없이 <b>3층 재고 위주</b>(3층에 주문수량만큼 있으면 3층, 모자랄 때만 4·5층)<br>
           ① 3층 재고가 넉넉하면(출고 후 <b>보충 기준 이상</b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
           ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
@@ -19628,10 +19628,11 @@ function pickOrder(row, pf){
 }
 /* 박스 우선: 주문수량이 입수의 일정 비율 이상이거나, 피킹층(3층) 재고가 일정 개수 미만이면 4·5층 박스에서 출고(남는 건 3층 보충)
    피킹리스트 시간대별 기준 — 오전은 박스 위주로 가져와 작업 시간을 줄이므로 기준을 넓게 */
+/* 3시는 거의 낱개 주문이라 3층 위주: 박스 우선(비율·10개 미만) 없이, 3층 재고가 주문수량 이상이면 3층에서 출고 */
 const PK_SLOTS = {
   am: { label:'오전', half:0.4, low:15 },
   p1: { label:'1시',  half:0.5, low:10 },
-  p3: { label:'3시',  half:0.5, low:10 }
+  p3: { label:'3시',  half:0,   low:0, pickFirst:true }
 };
 /* 시간대 기본값: 지금 시각 기준 (12시 전 오전 · 14시 전 1시 · 그 뒤 3시) */
 function defaultSlot(){ const h = new Date().getHours(); return h<12 ? 'am' : h<14 ? 'p1' : 'p3'; }
@@ -19656,7 +19657,7 @@ function autoAssign(row, cfg){
   const pickEnough = pickStock >= need;
   // 넉넉함: 출고 후 남는 피킹층 재고가 보충 기준(N박스) 이상이거나, 이번 주문수량 이상 남으면(한 번 더 받을 수 있으면) 보충 안 함
   //  (예: 주문 1 · 3층 11 · 입수 20 → 10개 남아 1박스 미만이지만 주문 1개는 충분 → 3층 출고)
-  const comfortable = pickEnough && (!box || (pickStock - need) >= box*k || (pickStock - need) >= need);
+  let comfortable = pickEnough && (!box || (pickStock - need) >= box*k || (pickStock - need) >= need);
 
   if(need<=0) return { lines:[], status:'pick', notes:['주문수량 0'] };
   // 1층(1F · 1FS 등, 같은 1층의 다른 구역)에 재고가 있으면 1층을 먼저 출고 — 입고일 빠른 순
@@ -19679,7 +19680,8 @@ function autoAssign(row, cfg){
   }
   // ⓪-2 박스 우선: 주문이 입수의 일정 비율 이상 / 3층 재고 일정 개수 미만 — 시간대별 기준 (낱개 출고 상품은 제외)
   const rule = slotRule(cfg);
-  const halfBox = !!box && need >= box*rule.half;
+  if(rule.pickFirst && pickEnough && !comfortable) comfortable = true;   // 3시: 3층에 있으면 3층
+  const halfBox = !!box && rule.half>0 && need >= box*rule.half;
   const pickLow = !unitShip && pickStock < rule.low;
   const boxPrefer = reserve.length>0 && (halfBox || pickLow);
   if(comfortable && !boxPrefer) return { lines:takeFrom(pick,need), status:'pick', notes };
