@@ -699,6 +699,10 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #picking-page input[type=file]::file-selector-button{height:30px;padding:0 12px;margin-right:8px;border-radius:8px;border:1px solid #C3CBFF;background:#F5F3FF;color:#4318FF;font-weight:700;font-size:11.5px;cursor:pointer;}
 #picking-page .pk-btn{height:32px;padding:0 16px;font-size:12px;font-weight:700;border-radius:8px;border:none;background:#4318FF;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit;}
 #picking-page .pk-btn.sub{background:#fff;color:#4318FF;border:1.5px solid #C3CBFF;}
+#picking-page .pk-slot{display:inline-flex;border:1.5px solid #C3CBFF;border-radius:8px;overflow:hidden;}
+#picking-page .pk-slot button{height:29px;padding:0 14px;font-size:12px;font-weight:700;border:none;background:#fff;color:#4318FF;cursor:pointer;font-family:inherit;}
+#picking-page .pk-slot button+button{border-left:1.5px solid #C3CBFF;}
+#picking-page .pk-slot button.on{background:#4318FF;color:#fff;}
 #picking-page .pk-btn.grn{background:#1E9E63;}
 #picking-page .pk-btn:disabled{opacity:.45;cursor:not-allowed;}
 #picking-page .pk-tip{font-size:11.5px;color:#8A94A6;line-height:1.65;margin:6px 0 0;}
@@ -807,6 +811,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div class="pk-card-hd"><span class="pk-card-t">1. 피킹리스트 엑셀 업로드</span><span id="pk-fileinfo" style="font-size:11.5px;color:#8A94A6;"></span></div>
       <div class="pk-row" style="align-items:center;margin-bottom:0;">
         <input type="file" id="pk-file" accept=".xlsx,.xls">
+        <span class="pk-slot" id="pk-slot" title="피킹 시간대별 박스 우선 기준 — 오전: 3층 15개 미만·입수 40% 이상 / 1시·3시: 3층 10개 미만·입수 50% 이상"><button data-slot="am">오전</button><button data-slot="p1">1시</button><button data-slot="p3">3시</button></span>
         <button class="pk-btn sub" id="pk-reassign">규칙대로 다시 지정</button>
         <button class="pk-btn sub" id="pk-unit-btn" title="입수량(박스)과 상관없이 주문수량만 출고할 상품 목록 (전 계정 공유)">📦 낱개 출고 상품</button>
         <button class="pk-btn sub" id="pk-clear" style="color:#E53E3E;border-color:#F3C4C4;">작업 초기화</button>
@@ -827,7 +832,8 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           <b>자동 지정 규칙</b><br>
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
           ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(위 체크로 끌 수 있음)<br>
-          ⓪-2 주문수량이 <b>입수의 절반 이상</b>이거나 <b>3층 재고가 10개 미만</b>이면 3층 재고와 상관없이 <b>4·5층 박스 우선</b>(남는 수량은 3층 보충). 4·5층 재고가 1박스 미만이면 3층에서 출고<br>
+          ⓪-2 주문수량이 <b>입수의 일정 비율 이상</b>이거나 <b>3층 재고가 일정 개수 미만</b>이면 3층 재고와 상관없이 <b>4·5층 박스 우선</b>(남는 수량은 3층 보충). 4·5층 재고가 1박스 미만이면 3층에서 출고<br>
+          &nbsp;&nbsp;&nbsp;기준은 파일 선택 옆 시간대 버튼으로 고릅니다 — <b>오전</b>: 입수 40% 이상 · 3층 15개 미만 / <b>1시 · 3시</b>: 입수 50% 이상 · 3층 10개 미만<br>
           ① 3층 재고가 넉넉하면(출고 후 <b>보충 기준 이상</b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
           ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
@@ -19620,8 +19626,16 @@ function pickOrder(row, pf){
     return natCmp(a.loc,b.loc);
   };
 }
-/* 박스 우선: 주문수량이 입수의 50% 이상이거나, 피킹층(3층) 재고가 10개 미만이면 4·5층 박스에서 출고(남는 건 3층 보충) */
-const PK_BOX_HALF = 0.5, PK_PICK_LOW = 10;
+/* 박스 우선: 주문수량이 입수의 일정 비율 이상이거나, 피킹층(3층) 재고가 일정 개수 미만이면 4·5층 박스에서 출고(남는 건 3층 보충)
+   피킹리스트 시간대별 기준 — 오전은 박스 위주로 가져와 작업 시간을 줄이므로 기준을 넓게 */
+const PK_SLOTS = {
+  am: { label:'오전', half:0.4, low:15 },
+  p1: { label:'1시',  half:0.5, low:10 },
+  p3: { label:'3시',  half:0.5, low:10 }
+};
+/* 시간대 기본값: 지금 시각 기준 (12시 전 오전 · 14시 전 1시 · 그 뒤 3시) */
+function defaultSlot(){ const h = new Date().getHours(); return h<12 ? 'am' : h<14 ? 'p1' : 'p3'; }
+function slotRule(cfg){ return PK_SLOTS[cfg && cfg.slot] || PK_SLOTS.p1; }
 function autoAssign(row, cfg){
   const unitShip = isUnitShip(row.spec);
   const need = row.qty, box = unitShip ? 0 : (Number(row.box)||0), k = Number(cfg.k);
@@ -19663,9 +19677,10 @@ function autoAssign(row, cfg){
     notes.push(`주문 ${need/box}박스 — 4·5층 박스 우선`);
     return { lines, status:'reserve', notes };
   }
-  // ⓪-2 박스 우선: 주문이 입수의 50% 이상 / 3층 재고 10개 미만 (낱개 출고 상품은 제외)
-  const halfBox = !!box && need >= box*PK_BOX_HALF;
-  const pickLow = !unitShip && pickStock < PK_PICK_LOW;
+  // ⓪-2 박스 우선: 주문이 입수의 일정 비율 이상 / 3층 재고 일정 개수 미만 — 시간대별 기준 (낱개 출고 상품은 제외)
+  const rule = slotRule(cfg);
+  const halfBox = !!box && need >= box*rule.half;
+  const pickLow = !unitShip && pickStock < rule.low;
   const boxPrefer = reserve.length>0 && (halfBox || pickLow);
   if(comfortable && !boxPrefer) return { lines:takeFrom(pick,need), status:'pick', notes };
 
@@ -19675,7 +19690,7 @@ function autoAssign(row, cfg){
       return { lines:takeFrom(pick,need), status:'pick', notes };
     }
     if(comfortable){
-      if(halfBox) notes.push('입수 절반 이상 → 박스 출고');
+      if(halfBox) notes.push(`입수 ${Math.round(rule.half*100)}% 이상 → 박스 출고`);
       else notes.push(`${pf} ${pickStock}개 → 박스 보충`);
     }
     let rsvTarget, fromPick = 0;
@@ -19945,8 +19960,16 @@ function syncGrpAll(){
   all.checked = boxes.length>0 && on===boxes.length;
   all.indeterminate = on>0 && on<boxes.length;
 }
+/* 피킹 시간대: 작업 중인 피킹리스트가 있으면 그 설정, 없으면 다음 업로드에 쓸 선택값 */
+let pkSlot = defaultSlot();
+function curSlot(){ return job ? (PK_SLOTS[job.cfg.slot] ? job.cfg.slot : 'p1') : pkSlot; }
+function renderSlot(){
+  const s = curSlot();
+  $('pk-slot').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.slot===s));
+}
 function renderInfo(){
-  $('pk-fileinfo').textContent = job ? `${job.fileName} · ${job.rows.length}품목 · 업로드 ${job.loadedAt}` : '';
+  renderSlot();
+  $('pk-fileinfo').textContent = job ? `${job.fileName} · ${PK_SLOTS[curSlot()].label} 기준 · ${job.rows.length}품목 · 업로드 ${job.loadedAt}` : '';
   if(job){ $('pk-k').value = job.cfg.k; $('pk-mode').value = job.cfg.mode; $('pk-boxfirst').checked = job.cfg.boxFirst!==false; }
 }
 function renderAll(){ renderInfo(); renderTable(); }
@@ -19979,7 +20002,7 @@ $('pk-file').addEventListener('change', e=>{
       _lotteSpecPack = null;
       const rows = parseWorkbook(new Uint8Array(ev.target.result));
       if(!rows.length) throw new Error('품목 행이 없습니다.');
-      const cfg = { k: parseFloat($('pk-k').value)||0, mode: $('pk-mode').value, boxFirst: $('pk-boxfirst').checked };
+      const cfg = { k: parseFloat($('pk-k').value)||0, mode: $('pk-mode').value, boxFirst: $('pk-boxfirst').checked, slot: curSlot() };
       job = { fileName:f.name, loadedAt:new Date().toLocaleString('ko-KR'), cfg, rows };
       rows.forEach(applyAuto);
       filter = 'all';
@@ -20005,6 +20028,18 @@ $('pk-reassign').addEventListener('click', ()=>{
   readCfg();
   job.rows.forEach(r=>{ if(!r.boxManual) r.box = lookupBox(r.spec); if(!(keep && r.edited)) applyAuto(r); });
   save(); renderAll();
+});
+/* 시간대 버튼: 고르면 바로 그 기준으로 다시 지정 (직접 수정한 품목은 그대로) */
+$('pk-slot').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-slot]'); if(!b) return;
+  const s = b.dataset.slot;
+  pkSlot = s;
+  if(job && job.cfg.slot!==s){
+    job.cfg.slot = s;
+    readCfg();
+    job.rows.forEach(r=>{ if(!r.edited) applyAuto(r); });
+    save(); renderAll();
+  } else renderSlot();
 });
 $('pk-k').addEventListener('change', ()=>{ readCfg(); save(); });
 $('pk-mode').addEventListener('change', ()=>{ readCfg(); save(); });
@@ -20173,7 +20208,7 @@ function headerHtml(sub){
   const ts = `${now.getFullYear()}.${p2(now.getMonth()+1)}.${p2(now.getDate())} ${ap} ${h12}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
   const legend = ['3층','4층','5층','B동'].map(g=>`<span>${shapeSvg(g,12)}${g}</span>`).join('');
   return `<div class="ttl">픽킹위치정보(판매출고)${sub?` <small>— ${sub}</small>`:''}</div>
-    <div class="meta"><span>창고선택:전체 &nbsp;<span style="font-size:10px;color:#555;">${esc(job.fileName)}</span></span><span class="legend">${legend}</span><span>인쇄:${ts}</span></div>`;
+    <div class="meta"><span>창고선택:전체 &nbsp;<b>[${PK_SLOTS[curSlot()].label}]</b> &nbsp;<span style="font-size:10px;color:#555;">${esc(job.fileName)}</span></span><span class="legend">${legend}</span><span>인쇄:${ts}</span></div>`;
 }
 function theadHtml(withBc){
   return `<colgroup><col style="width:7mm"><col style="width:21mm"><col><col style="width:9mm"><col style="width:11mm"><col style="width:14mm">${withBc?'<col style="width:34mm">':''}<col style="width:14mm"><col style="width:15mm"></colgroup>
