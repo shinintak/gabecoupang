@@ -1752,10 +1752,10 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div class="card" style="flex:1;min-width:320px;margin-bottom:0;">
         <p class="sec-label">2</p>
         <p class="sec-title">마진율 데이터</p>
-        <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">SKU ID별 마진율(발주상태 포함) 시트가 담긴 파일</p>
+        <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">SKU ID별 마진율(가베상태 포함) 시트가 담긴 파일</p>
         <div class="drop-zone" id="basedata-margin-dz" onclick="document.getElementById('basedata-margin-fi').click()">
           <p id="basedata-margin-dz-text">클릭하여 파일 선택</p>
-          <small>.xlsx, .xls — SKU ID · 발주상태(I열, 정상 외 회색) · 마진율 컬럼 자동 인식</small>
+          <small>.xlsx, .xls — SKU ID · 가베상태(단종·단종완료만 단종 처리) · 마진율 컬럼 자동 인식</small>
         </div>
         <input type="file" id="basedata-margin-fi" accept=".xlsx,.xls" style="display:none">
         <div id="basedata-margin-summary" style="font-size:12px;color:#4A5568;margin-top:10px;"></div>
@@ -2147,7 +2147,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div id="perm-extract-card" class="card" style="flex:0 0 auto;min-width:0;margin-bottom:0;">
         <p class="sec-label">추출</p>
         <p class="sec-title">파일 추출</p>
-        <p style="font-size:14px;color:#A0AEC0;margin-bottom:.75rem;">정상 출고 가능 항목만 추출 · 재고부족·마진율미달·단종·확인필요 제외</p>
+        <p style="font-size:14px;color:#A0AEC0;margin-bottom:.75rem;">정상 출고 가능 항목만 추출 · 재고부족·마진율미달·단종·확인필요·상품등록확인 제외</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
           <button class="run-btn" onclick="openPickingListModal(this)">피킹리스트</button>
           <button class="run-btn" onclick="downloadOrderSheet()">발주서</button>
@@ -2226,8 +2226,9 @@ const REASON_COLORS={
   '발주취소':   {bg:'#555555',fg:'#fff'},
   '출력상품':   {bg:'#0097A7',fg:'#fff'},
   '확인필요':   {bg:'#059669',fg:'#fff'},
+  '상품등록확인':{bg:'#7C3AED',fg:'#fff'}, // 마진율 파일에 없는 상품
 };
-const MANUAL_REASONS=['재고부족','마진율 미달','마케팅재고','단종','불량미납','발주취소'];
+const MANUAL_REASONS=['재고부족','마진율 미달','마케팅재고','단종','불량미납','발주취소','상품등록확인'];
 const LS_KEY         = 'coupang_unified_v1';
 const OUTGOING_LS_KEY = 'gabe_outgoing_v1';
 let outgoingSelMonth = '';
@@ -3607,7 +3608,7 @@ let eprQtyMap={};    // SPEC(문자열) → PDA수량 합산 (EPR 재고)
 let eprNameMap={};   // 품명(B열) → PDA수량 (한글명 세트구성 폴백용)
 let eprSpecSet=new Set(); // EPR에 등록된 SPEC 집합
 let discontinuedSet=new Set(); // 단종 SKU ID 집합
-let discontinuedStatusMap={}; // SKU ID → 발주상태 텍스트(단종·불가·일시중단·품절중 등), 마진율 칸 표기용
+let discontinuedStatusMap={}; // SKU ID → 가베상태 텍스트(단종·단종완료), 마진율 칸 표기용
 function discLabel(id,map){ return ((map||discontinuedStatusMap)[id])||'단종'; }
 let skuTotalQtyMap={}; // SKU ID → 전체 발주수량 합산
 let printSkuSet=new Set(); // 출력상품 SKU ID 집합
@@ -3657,11 +3658,22 @@ function basedataRefLoad(){ try{ return JSON.parse(localStorage.getItem(BASEDATA
 
 // 기초데이터 마진율(최신 업로드 파일 값) — 발주파일 마진율 시트·세션 저장값보다 우선 적용
 let _bdMarginMap={};
-function basedataMarginSave(fileName, mMap, discList, discStatus){
+let _bdDiscApplied=new Set(); // 기초데이터에서 반영한 단종 SKU — 새 기초데이터가 오면 빠진 SKU의 단종을 해제하기 위해 기억
+// 마진율 파일에는 있지만 마진율이 없는(빈칸·오류값) SKU — 파일에 아예 없는 상품과 구분용. null = 목록이 저장되기 전 기초데이터
+let _bdNoMarginSet=null;
+let _bdMarginApplied=new Set(); // 기초데이터에서 marginMap에 반영한 SKU (새 파일에서 빠진 SKU의 옛 마진율 제거용)
+// 마진율 파일에 없는 상품 → 미출고사유 「상품등록확인」
+function _isUnregistered(skuId){
+  if(!_bdNoMarginSet) return false;
+  const id=normId(skuId);
+  return !discontinuedSet.has(id)&&!_bdNoMarginSet.has(id)&&getMarginPct(id)===null;
+}
+function basedataMarginSave(fileName, mMap, discList, discStatus, noMarginList){
   const snapshot={
     marginMap:Object.assign({},mMap||marginMap),
     discontinuedList:discList?[...discList]:[...discontinuedSet],
     discontinuedStatus:Object.assign({},discStatus||discontinuedStatusMap),
+    noMarginList:noMarginList?[...noMarginList]:undefined,
     fileName, savedAt:new Date().toISOString()
   };
   try{ localStorage.setItem(BASEDATA_MARGIN_KEY,JSON.stringify(snapshot)); }catch(e){ alert('저장 용량이 초과되었습니다.'); }
@@ -3685,9 +3697,15 @@ function applyBaseDataToMaps(){
   }
   const mg=basedataMarginLoad();
   _bdMarginMap=(mg&&mg.marginMap)||{};
+  _bdNoMarginSet=mg&&Array.isArray(mg.noMarginList)?new Set(mg.noMarginList):null;
   if(mg){
+    _bdMarginApplied.forEach(id=>{ if(_bdMarginMap[id]===undefined) delete marginMap[id]; });
     Object.assign(marginMap, mg.marginMap||{});
-    (mg.discontinuedList||[]).forEach(id=>discontinuedSet.add(id));
+    _bdMarginApplied=new Set(Object.keys(_bdMarginMap));
+    const discNow=new Set(mg.discontinuedList||[]);
+    _bdDiscApplied.forEach(id=>{ if(!discNow.has(id)){ discontinuedSet.delete(id); delete discontinuedStatusMap[id]; } }); // 이전 기초데이터에만 있던 단종은 해제
+    discNow.forEach(id=>discontinuedSet.add(id));
+    _bdDiscApplied=discNow;
     Object.assign(discontinuedStatusMap, mg.discontinuedStatus||{});
   }
 }
@@ -3904,7 +3922,7 @@ function parseAllInOne(buf, file){
   // ── 1. 마진율 시트: A=SKU ID, B=마진율 ──
   // 시트가 이번 파일에 없으면 기존 marginMap을 유지(초기화 안 함)
   // — 마진율은 "기초데이터 업로드"에서 별도로 저장해둔 값을 계속 쓸 수 있도록
-  // 단종(회색) 여부는 기초데이터 마진율 파일의 발주상태(I열)로만 판단 — 여기서는 discontinuedSet을 건드리지 않음
+  // 단종(회색) 여부는 기초데이터 마진율 파일의 가베상태(단종·단종완료)로만 판단 — 여기서는 discontinuedSet을 건드리지 않음
   const mn=wb.SheetNames.find(n=>n.includes('마진율'))||'';
   if(mn){
     marginMap={};
@@ -4763,15 +4781,15 @@ function saveCurrentSession(){
   // 발주금액·최종금액·미출고사유별 금액 + 발주량/납품량 계산
   const saveTAmt=withNo.reduce((s,r)=>s+(parseFloat(String(r[10]||'').replace(/,/g,''))||0),0);
   let saveTOut=0, saveOrdQty=0, saveOutQty=0;
-  const saveCats={재고부족:0,'마진율 미달':0,마케팅재고:0,단종:0,불량미납:0,발주취소:0,확인필요:0};
-  const saveCatQtys={재고부족:0,'마진율 미달':0,마케팅재고:0,단종:0,불량미납:0,발주취소:0,확인필요:0};
+  const saveCats={재고부족:0,'마진율 미달':0,마케팅재고:0,단종:0,불량미납:0,발주취소:0,확인필요:0,상품등록확인:0};
+  const saveCatQtys={재고부족:0,'마진율 미달':0,마케팅재고:0,단종:0,불량미납:0,발주취소:0,확인필요:0,상품등록확인:0};
   // 각 행의 최종 사유를 스냅샷으로 캡처 (발주리스트 현재 화면 기준)
   const rowReasonSnapshot={};
   withNo.forEach((r,i)=>{
     const sid=normId(r[3]),pct=getMarginPct(sid);
     const isGr=discontinuedSet.has(sid),isOr=_isMarginLow(pct);
     const st=getStockStatus(sid);
-    const sysR=isGr?'단종':isOr?'마진율 미달':printSkuSet.has(sid)?'':st==='short'?'재고부족':st==='check'?'확인필요':'';
+    const sysR=isGr?'단종':_isUnregistered(sid)?'상품등록확인':isOr?'마진율 미달':printSkuSet.has(sid)?'':st==='short'?'재고부족':st==='check'?'확인필요':'';
     const rsn=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysR;
     rowReasonSnapshot[i]=rsn;
     const amt=parseFloat(String(r[10]||'').replace(/,/g,''))||0;
@@ -4897,7 +4915,7 @@ function loadSession(dateKey){
   outAmtOverrides  = rec.outAmtOverrides||{};
   extraPoRowKeys   = new Set();
   marginMap        = rec.marginMap||{};
-  discontinuedSet  = new Set(rec.discontinuedSet||[]);
+  discontinuedSet  = new Set(rec.discontinuedSet||[]); _bdDiscApplied=new Set(); _bdMarginApplied=new Set(); // 저장 당시 단종·마진율 유지
   discontinuedStatusMap = rec.discontinuedStatusMap||{};
   skuErpMap        = rec.skuErpMap||{};
   eprQtyMap        = rec.eprQtyMap||{};
@@ -4940,7 +4958,7 @@ function loadSession(dateKey){
     const sid=normId(r[3]),pct=getMarginPct(sid);
     const isOr=_isMarginLow(pct),isGr=discontinuedSet.has(sid);
     const st=getStockStatus(sid);
-    const sysR=isGr?'단종':isOr?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
+    const sysR=isGr?'단종':_isUnregistered(sid)?'상품등록확인':isOr?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
     const rsn=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysR;
     return rsn?s:s+(parseFloat(String(r[10]||'').replace(/,/g,''))||0);
   },0);
@@ -5028,8 +5046,8 @@ function renderSessionList(){
   // ── 날짜 목록 ──
   if(ssSelYear && ssSelMonth && byYear[ssSelYear]?.[ssSelMonth]){
     const entries=byYear[ssSelYear][ssSelMonth].sort((a,b)=>a.localeCompare(b));
-    const CAT_LABELS=['재고부족','마진율 미달','마케팅재고','단종','불량미납','발주취소','확인필요'];
-    const CAT_COLORS={재고부족:'#c0392b','마진율 미달':'#e67e22',마케팅재고:'#059669',단종:'#888',불량미납:'#8e44ad',발주취소:'#555',확인필요:'#065F46'};
+    const CAT_LABELS=['재고부족','마진율 미달','마케팅재고','단종','불량미납','발주취소','상품등록확인','확인필요'];
+    const CAT_COLORS={재고부족:'#c0392b','마진율 미달':'#e67e22',마케팅재고:'#059669',단종:'#888',불량미납:'#8e44ad',발주취소:'#555',상품등록확인:'#7C3AED',확인필요:'#065F46'};
 
     // 세션 레코드에서 ordQty / outQty / catQtys 계산 (구버전 세션 호환)
     function getSessionQtys(r){
@@ -5044,7 +5062,7 @@ function renderSessionList(){
       const totalQM=r.skuTotalQtyMap||{};
       const setComps=r.skuIdSetComponents||{};
       let ordQty=0,outQty=0;
-      const catQtys={재고부족:0,'마진율 미달':0,마케팅재고:0,단종:0,불량미납:0,발주취소:0,확인필요:0};
+      const catQtys={재고부족:0,'마진율 미달':0,마케팅재고:0,단종:0,불량미납:0,발주취소:0,확인필요:0,상품등록확인:0};
       r.withNo.forEach((row,i)=>{
         const id=normId(row[3]);
         const qty=parseFloat(String(row[8]||'').replace(/,/g,''))||0;
@@ -6909,7 +6927,7 @@ function renderTable(){
     const isGray=discontinuedSet.has(skuId);
     const stock=getStockStatus(skuId);
     const isRed=stock==='short', isGreen=stock==='check';
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysReason;
     const base=reason?0:(parseFloat(String(r[10]||'').replace(/,/g,''))||0);
     return s+(outAmtOverrides[i]!==undefined?outAmtOverrides[i]:base);
@@ -6946,7 +6964,7 @@ function renderTable(){
     const isRed    =stock==='short';
     const isGreen  =stock==='check';
 
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const isManual =manualReasonMap[globalIdx]!==undefined;
     const reason   =isManual?manualReasonMap[globalIdx]:sysReason;
     const isManualNormal=isManual&&manualReasonMap[globalIdx]===''; // 재고사용가능으로 수동 지정
@@ -6967,6 +6985,8 @@ function renderTable(){
 
     const mgCell=isGray
       ?'<td style="color:#bbb;font-size:11px;">'+discLabel(skuId)+'</td>'
+      :pct===null&&_isUnregistered(skuId)
+        ?'<td style="background:#7C3AED;color:#fff;font-weight:600;font-size:11px;" title="마진율 파일에 없는 상품 → 상품등록확인">미등록</td>'
       :pct===null
         ?(isOrange?'<td style="background:#FFB300;font-weight:600;font-size:11px;" title="마진율 미표기 → 마진율 미달">미표기</td>':'<td style="color:#bbb;font-size:11px;">-</td>')
         :'<td style="'+(isOrange?'background:#FFB300;font-weight:600;':'color:#4A5568;')+'">'+pct+'%</td>';
@@ -7105,7 +7125,7 @@ function editOutAmt(event, globalIdx){
   const skuId=normId(row[3]);
   const pct=getMarginPct(skuId);
   const isGray=discontinuedSet.has(skuId);
-  const sysR=isGray?'단종':(_isMarginLow(pct))?'마진율 미달':printSkuSet.has(skuId)?'':(getStockStatus(skuId)==='short'?'재고부족':getStockStatus(skuId)==='check'?'확인필요':'');
+  const sysR=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':(_isMarginLow(pct))?'마진율 미달':printSkuSet.has(skuId)?'':(getStockStatus(skuId)==='short'?'재고부족':getStockStatus(skuId)==='check'?'확인필요':'');
   const reason=manualReasonMap[globalIdx]!==undefined?manualReasonMap[globalIdx]:sysR;
   const base=reason?0:(parseFloat(String(row[10]||'').replace(/,/g,''))||0);
   const cur=outAmtOverrides[globalIdx]!==undefined?outAmtOverrides[globalIdx]:base;
@@ -7476,7 +7496,7 @@ function getColValue(row, globalIdx, colIdx){
     const isO=_isMarginLow(pct);
     const isG=discontinuedSet.has(sid);
     const st=getStockStatus(sid);
-    const sys=isG?'단종':isO?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
+    const sys=isG?'단종':_isUnregistered(sid)?'상품등록확인':isO?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
     const m=manualReasonMap[globalIdx];
     return m!==undefined?(m===''?'재고사용가능':m):(sys||'(정상)');
   }
@@ -7657,7 +7677,7 @@ function computeMilkRunCenters(){
 function calcSummary(){
   // 요약 합계
   const cats={발주금액:{amt:0,qty:0},재고부족:{amt:0,qty:0},'마진율 미달':{amt:0,qty:0},
-    마케팅재고:{amt:0,qty:0},단종:{amt:0,qty:0},불량미납:{amt:0,qty:0},발주취소:{amt:0,qty:0},확인필요:{amt:0,qty:0},최종금액:{amt:0,qty:0}};
+    마케팅재고:{amt:0,qty:0},단종:{amt:0,qty:0},불량미납:{amt:0,qty:0},발주취소:{amt:0,qty:0},확인필요:{amt:0,qty:0},상품등록확인:{amt:0,qty:0},최종금액:{amt:0,qty:0}};
 
   // 발주번호별 집계
   const poMap={};
@@ -7670,7 +7690,7 @@ function calcSummary(){
     const isRed=stock==='short', isGreen=stock==='check';
     const ponum=String(row[1]||''),center=String(row[6]||'');
     const amt=parseFloat(String(row[10]||'').replace(/,/g,''))||0;
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysReason;
     const out=reason?0:amt;
 
@@ -7679,6 +7699,7 @@ function calcSummary(){
     if(reason==='마진율 미달'){cats['마진율 미달'].amt+=amt;cats['마진율 미달'].qty+=orderQty;}
     if(reason==='마케팅재고'){cats.마케팅재고.amt+=amt;cats.마케팅재고.qty+=orderQty;}
     if(reason==='확인필요'){cats.확인필요.amt+=amt;cats.확인필요.qty+=orderQty;}
+    if(reason==='상품등록확인'){cats.상품등록확인.amt+=amt;cats.상품등록확인.qty+=orderQty;}
     if(reason==='단종'){cats.단종.amt+=amt;cats.단종.qty+=orderQty;}
     if(reason==='불량미납'){cats.불량미납.amt+=amt;cats.불량미납.qty+=orderQty;}
     if(reason==='발주취소'){cats.발주취소.amt+=amt;cats.발주취소.qty+=orderQty;}
@@ -7734,7 +7755,8 @@ function renderSummaryTable(){
     ['단종',       cats.단종.amt,           cats.단종.qty,           '#eeeeee'],
     ['불량미납',   cats.불량미납.amt,       cats.불량미납.qty,       '#ffe4e8'],
     ['발주취소',   cats.발주취소.amt,       cats.발주취소.qty,       '#efefef'],
-    ...(cats.확인필요.qty>0?[['확인필요', cats.확인필요.amt, cats.확인필요.qty, '#e8f4ff']]:[]),
+    ...(cats.상품등록확인.qty>0?[['상품등록확인', cats.상품등록확인.amt, cats.상품등록확인.qty, '#ede4ff']]:[]),
+      ...(cats.확인필요.qty>0?[['확인필요', cats.확인필요.amt, cats.확인필요.qty, '#e8f4ff']]:[]),
     ['합계',       cats.최종금액.amt,       cats.최종금액.qty,       '#f0f4ff'],
   ];
 
@@ -7751,14 +7773,14 @@ function renderSummaryTable(){
   const delPoSet=new Set(Object.entries(poOutSum).filter(([,v])=>v===0).map(([k])=>k));
   if(delPoSet.size>0){
     let dQty=0,dAmt=0;
-    const dC={재고부족:{amt:0,qty:0},'마진율 미달':{amt:0,qty:0},마케팅재고:{amt:0,qty:0},단종:{amt:0,qty:0},불량미납:{amt:0,qty:0},발주취소:{amt:0,qty:0},확인필요:{amt:0,qty:0}};
+    const dC={재고부족:{amt:0,qty:0},'마진율 미달':{amt:0,qty:0},마케팅재고:{amt:0,qty:0},단종:{amt:0,qty:0},불량미납:{amt:0,qty:0},발주취소:{amt:0,qty:0},확인필요:{amt:0,qty:0},상품등록확인:{amt:0,qty:0}};
     withNo.forEach((row,i)=>{
       if(!delPoSet.has(String(row[1]||'').trim())) return;
       const sid=normId(row[3]),pct=getMarginPct(sid);
       const isOr=_isMarginLow(pct),isGr=discontinuedSet.has(sid);
       const qty=parseFloat(String(row[8]||'').replace(/,/g,''))||0;
       const st=getStockStatus(sid);
-      const sysR=isGr?'단종':isOr?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
+      const sysR=isGr?'단종':_isUnregistered(sid)?'상품등록확인':isOr?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
       const rsn=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysR;
       const amt=parseFloat(String(row[10]||'').replace(/,/g,''))||0;
       dQty+=qty; dAmt+=amt;
@@ -7772,6 +7794,7 @@ function renderSummaryTable(){
       ['단종',       dC.단종.amt,           dC.단종.qty,           '#eeeeee'],
       ['불량미납',   dC.불량미납.amt,       dC.불량미납.qty,       '#ffe4e8'],
       ['발주취소',   dC.발주취소.amt,       dC.발주취소.qty,       '#efefef'],
+      ...(dC.상품등록확인.qty>0?[['상품등록확인', dC.상품등록확인.amt, dC.상품등록확인.qty, '#ede4ff']]:[]),
       ...(dC.확인필요.qty>0?[['확인필요', dC.확인필요.amt, dC.확인필요.qty, '#e8f4ff']]:[]),
       ['합계',       0,                     0,                     '#f0f4ff'],
     ];
@@ -7864,7 +7887,7 @@ function downloadXLSX(){
     const qty=parseFloat(String(row[8]||'').replace(/,/g,''))||0;
     const stock=getStockStatus(skuId);
     const isRed=stock==='short', isGreen=stock==='check';
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[idx]!==undefined?manualReasonMap[idx]:sysReason;
     const price=parseFloat(String(row[9]||'').replace(/,/g,''))||0;
     const amt=parseFloat(String(row[10]||'').replace(/,/g,''))||0;
@@ -7891,7 +7914,7 @@ function downloadXLSX(){
       [price,   null, false, false, true,  false],             // K: 매입가
       [amt,     null, false, false, true,  false],             // L: 총발주매입금
       [out,     null, false, false, true,  false],             // M: 출고매입가
-      [isGray?discLabel(skuId):pct!==null?pct+'%':'', isOrange?'FFB300':null, isOrange, false, false, false], // N: 마진율
+      [isGray?discLabel(skuId):pct!==null?pct+'%':_isUnregistered(skuId)?'미등록':'', _isUnregistered(skuId)?'C4B5FD':isOrange?'FFB300':null, isOrange, false, false, false], // N: 마진율
     ];
     defs.forEach(([v,fill,bold,white,isNum,ctr],c)=>{
       const sty=mkS(fill,bold,white,isNum,isFirst,isLast,c,ctr);
@@ -7922,7 +7945,7 @@ function downloadXLSX(){
   poRows.forEach(r=>{ if(!poOutSum[r.ponum]) poOutSum[r.ponum]=0; poOutSum[r.ponum]+=r.out; });
   const deletedPoSet=new Set(Object.entries(poOutSum).filter(([,v])=>v===0).map(([k])=>k));
   let delHeaderRow=-1, delTQty=0, delTAmt=0;
-  const delCats={재고부족:{amt:0,qty:0},'마진율 미달':{amt:0,qty:0},마케팅재고:{amt:0,qty:0},단종:{amt:0,qty:0},불량미납:{amt:0,qty:0},발주취소:{amt:0,qty:0}};
+  const delCats={재고부족:{amt:0,qty:0},'마진율 미달':{amt:0,qty:0},마케팅재고:{amt:0,qty:0},단종:{amt:0,qty:0},불량미납:{amt:0,qty:0},발주취소:{amt:0,qty:0},상품등록확인:{amt:0,qty:0},확인필요:{amt:0,qty:0}};
 
   if(deletedPoSet.size>0){
     R++; // 빈 행 구분
@@ -7950,7 +7973,7 @@ function downloadXLSX(){
       const isOr=_isMarginLow(pct),isGr=discontinuedSet.has(sid);
       const qty=parseFloat(String(row[8]||'').replace(/,/g,''))||0;
       const st=getStockStatus(sid);
-      const sysR=isGr?'단종':isOr?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
+      const sysR=isGr?'단종':_isUnregistered(sid)?'상품등록확인':isOr?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
       const rsn=manualReasonMap[idx]!==undefined?manualReasonMap[idx]:sysR;
       const price=parseFloat(String(row[9]||'').replace(/,/g,''))||0;
       const amt=parseFloat(String(row[10]||'').replace(/,/g,''))||0;
@@ -7973,7 +7996,7 @@ function downloadXLSX(){
         [price, null,                              false, false,            true,  false],
         [amt,   null,                              false, false,            true,  false],
         [0,     null,                              false, false,            true,  false],
-        [isGr?discLabel(sid):pct!==null?pct+'%':'',isOr?'FFB300':null,isOr,false,false,false],
+        [isGr?discLabel(sid):pct!==null?pct+'%':_isUnregistered(sid)?'미등록':'',_isUnregistered(sid)?'C4B5FD':isOr?'FFB300':null,isOr,false,false,false],
       ];
       defs.forEach(([v,fill,bold,white,isNum,ctr],c)=>{
         const sty=mkS(fill,bold,white,isNum,isFirst,isLast,c,ctr);
@@ -8008,20 +8031,22 @@ function downloadXLSX(){
     ['단종',       cats.단종.amt,           cats.단종.qty],
     ['불량미납',   cats.불량미납.amt,       cats.불량미납.qty],
     ['발주취소',   cats.발주취소.amt,       cats.발주취소.qty],
+    ['상품등록확인', cats.상품등록확인.amt, cats.상품등록확인.qty],
+    ['확인필요',   cats.확인필요.amt,       cats.확인필요.qty],
     ['최종금액',   cats.최종금액.amt,       cats.최종금액.qty],
   ];
   sumItems.forEach(([label,amt,qty],i)=>{
     const row=2+i;
     const isFinal=label==='최종금액';
-    const useFormula=i>=1&&i<=6; // rows 3~8: 재고부족~발주취소
+    const useFormula=i>=1&&!isFinal; // rows 3~10: 재고부족~확인필요
     const sty=isFinal?{...S_SUM}:{...S_SUB};
     ws[cl(15)+row]=mc(label,{...S_SUB_LBL,font:{name:'맑은 고딕',sz:11,bold:isFinal}});
     if(useFormula){
       ws[cl(16)+row]=mf(`SUMIF(A$2:A$${dataLastR},P${row},L$2:L$${dataLastR})`,sty);
       ws[cl(17)+row]=mf(`SUMIF(A$2:A$${dataLastR},P${row},J$2:J$${dataLastR})`,sty);
     } else if(isFinal){
-      ws[cl(16)+row]=mf(`Q2-SUM(Q3:Q8)`,sty);
-      ws[cl(17)+row]=mf(`R2-SUM(R3:R8)`,sty);
+      ws[cl(16)+row]=mf(`Q2-SUM(Q3:Q${row-1})`,sty);
+      ws[cl(17)+row]=mf(`R2-SUM(R3:R${row-1})`,sty);
     } else {
       ws[cl(16)+row]=mc(amt,sty);
       ws[cl(17)+row]=mc(qty,sty);
@@ -8034,7 +8059,7 @@ function downloadXLSX(){
 
   // ── 발주취소 발주서 통계표 (P열, 요약표 Row10~ 아래, 내용/금액/수량 형식) ──
   if(deletedPoSet.size>0){
-    let SDR=11; // P-R 요약: 헤더(1)+항목(2~9)=9행, blank(10) 후 11행부터
+    let SDR=sumItems.length+3; // P-R 요약: 헤더(1)+항목, 빈 행 1줄 다음부터
     // 섹션 타이틀 (P~R 병합)
     ws[cl(15)+SDR]=mc('발주취소 발주서',{...S_SUB_HDR,alignment:{horizontal:'center'}});
     [16,17].forEach(c=>{ ws[cl(c)+SDR]=mc('',{...S_SUB_HDR}); });
@@ -8052,6 +8077,8 @@ function downloadXLSX(){
       ['단종',        delCats.단종.amt,                  delCats.단종.qty],
       ['불량미납',    delCats.불량미납.amt,              delCats.불량미납.qty],
       ['발주취소',    delCats.발주취소.amt,              delCats.발주취소.qty],
+      ['상품등록확인', delCats.상품등록확인.amt, delCats.상품등록확인.qty],
+      ['확인필요',    delCats.확인필요.amt,              delCats.확인필요.qty],
       ['최종금액',    0,                                 0],
     ];
     delSumItems.forEach(([label,amt,qty])=>{
@@ -8164,7 +8191,7 @@ function getMilkRunSKUs(center){
     const isOrange=_isMarginLow(pct);
     const stock=getStockStatus(skuId);
     const isRed=stock==='short',isGreen=stock==='check';
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysReason;
     if(reason) return;
     const qty=parseFloat(String(row[8]||'').replace(/,/g,''))||0;
@@ -9678,7 +9705,7 @@ function buildPickingRows(){
     const isGray=discontinuedSet.has(skuId);
     const stock=getStockStatus(skuId);
     const isRed=stock==='short', isGreen=stock==='check';
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysReason;
     if(reason) return; // 미출고 제외
 
@@ -9880,7 +9907,7 @@ function downloadCSV(){
     const oQty=parseFloat(String(row[8]||'').replace(/,/g,''))||0;
     const stock=getStockStatus(skuId);
     const isRed=stock==='short', isGreen=stock==='check';
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysReason;
     const amt=parseFloat(String(row[10]||'').replace(/,/g,''))||0;
     const out=reason?0:amt;
@@ -10034,7 +10061,7 @@ function downloadBarcodeXLSX(){
     const pct=getMarginPct(skuId);
     const isGr=discontinuedSet.has(skuId);
     const st=getStockStatus(skuId);
-    const sysR=isGr?'단종':(_isMarginLow(pct))?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
+    const sysR=isGr?'단종':_isUnregistered(skuId)?'상품등록확인':(_isMarginLow(pct))?'마진율 미달':st==='short'?'재고부족':st==='check'?'확인필요':'';
     const rsn=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysR;
     if(rsn) return;
     const isException=EXCEPTION.has(center);
@@ -10111,7 +10138,7 @@ function downloadOrderSheet(){
     const isGray=discontinuedSet.has(skuId);
     const stock=getStockStatus(skuId);
     const isRed=stock==='short', isGreen=stock==='check';
-    const sysReason=isGray?'단종':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
+    const sysReason=isGray?'단종':_isUnregistered(skuId)?'상품등록확인':isOrange?'마진율 미달':printSkuSet.has(skuId)?'':isRed?'재고부족':isGreen?'확인필요':'';
     const reason=manualReasonMap[i]!==undefined?manualReasonMap[i]:sysReason;
     return !reason;
   });
@@ -10381,39 +10408,41 @@ document.getElementById('basedata-margin-fi').addEventListener('change',function
         const hn=h.replace(/\s/g,'').toUpperCase();
         if(hn==='SKUID') idCol=c;                              // "SKU ID" 정확히 일치하는 열 최우선
         else if(idCol<0&&hn.includes('SKUID')) idCol=c;
-        if(statusCol<0&&hn==='발주상태') statusCol=c;
+        if(statusCol<0&&hn==='가베상태') statusCol=c;
         if(!marginHdrIsRate&&h.includes('마진율')){ marginCol=c; marginHdrIsRate=true; } // "마진율" 헤더 최우선
         else if(marginCol<0&&h.includes('마진')) marginCol=c;  // "마진율" 헤더가 없을 때만 "마진" 포함 열 사용
       }
       if(idCol<0){ for(let c=0;c<=rng.e.c;c++){ const cell=ws[XLSX.utils.encode_cell({r:hr,c})]; if(cell&&String(cell.v||'').includes('SKU')){ idCol=c; break; } } }
       if(idCol<0) idCol=0;
-      if(statusCol<0&&rng.e.c>=8) statusCol=8; // "발주상태" 헤더가 없으면 I열 사용
+      if(statusCol<0){ alert('「가베상태」 컬럼을 찾지 못했습니다. 단종 판단에 필요하므로 저장하지 않았습니다. 파일 헤더를 확인해 주세요.'); e.target.value=''; return; }
       if(marginCol<0){ alert('마진율 컬럼("마진"이 포함된 헤더)을 찾지 못했습니다.'); return; }
       // 이번 파일 값만으로 새로 구성 — 예전 업로드/발주파일에서 남은 옛 마진율이 섞여 저장되지 않도록
-      // 발주상태가 "정상"이 아닌 값(단종·불가·일시중단·품절중 등)은 회색(단종) 처리, 상태 텍스트는 마진율 칸에 표기
+      // 가베상태가 "단종"·"단종완료"인 상품만 회색(단종) 처리, 상태 텍스트는 마진율 칸에 표기 (발주상태 열은 사용하지 않음)
       const newMargin={}, newDisc=new Set(), newDiscStatus={}, fileIds=new Set();
       for(let R=hr+1;R<=rng.e.r;R++){
         const cId=ws[XLSX.utils.encode_cell({r:R,c:idCol})];
         if(!cId) continue;
         const id=normId(cId.v); if(!id) continue;
         fileIds.add(id);
-        const status=statusCol>=0?String((ws[XLSX.utils.encode_cell({r:R,c:statusCol})]||{}).v||'').trim():'';
-        if(status&&status!=='정상'){ newDisc.add(id); newDiscStatus[id]=status; delete newMargin[id]; continue; }
+        const status=String((ws[XLSX.utils.encode_cell({r:R,c:statusCol})]||{}).v||'').replace(/\s/g,'');
+        if(status==='단종'||status==='단종완료'){ newDisc.add(id); newDiscStatus[id]=status; delete newMargin[id]; continue; }
         const cM=ws[XLSX.utils.encode_cell({r:R,c:marginCol})];
         if(cM && cM.t!=='e' && cM.v!==''){
           const val=_normMargin(cM.v);
           if(!isNaN(val)) newMargin[id]=val;
         }
       }
-      Object.keys(newMargin).forEach(id=>{ marginMap[id]=newMargin[id]; });
-      fileIds.forEach(id=>{ if(!newDisc.has(id)){ discontinuedSet.delete(id); delete discontinuedStatusMap[id]; } }); // 이번 파일에서 "정상"이면 회색 해제
-      newDisc.forEach(id=>discontinuedSet.add(id));
-      Object.assign(discontinuedStatusMap,newDiscStatus);
+      const noMargin=new Set([...fileIds].filter(id=>!newDisc.has(id)&&newMargin[id]===undefined));
+      marginMap=Object.assign({},newMargin); _bdMarginApplied=new Set(Object.keys(newMargin)); _bdNoMarginSet=noMargin;
+      // 단종 목록은 이번 파일 기준으로 전부 교체
+      discontinuedSet=new Set(newDisc);
+      discontinuedStatusMap=Object.assign({},newDiscStatus);
+      _bdDiscApplied=new Set(newDisc);
       _bdMarginMap=newMargin;
       const cnt=Object.keys(newMargin).length, dcnt=newDisc.size;
-      basedataMarginSave(file.name, newMargin, newDisc, newDiscStatus);
+      basedataMarginSave(file.name, newMargin, newDisc, newDiscStatus, noMargin);
       renderBaseDataSummary();
-      alert('✅ 마진율 데이터 저장 완료\n마진율 '+cnt+'개 · 발주불가(정상 외) '+dcnt+'개');
+      alert('✅ 마진율 데이터 저장 완료\n마진율 '+cnt+'개 · 단종 '+dcnt+'개 (가베상태 단종·단종완료)');
     }catch(err){ alert('파일 처리 중 오류: '+err.message); }
     e.target.value='';
   };
@@ -14926,8 +14955,8 @@ function _renderMonthPopupContent(year, monthLabel){
   });
   window._cancelNameSkuMap=nameSkuMap;
 
-  const CAT_KEYS=['재고부족','마진율 미달','마케팅재고','단종','발주취소','불량미납'];
-  const CAT_LABELS=['재고부족','마진율미달','마케팅재고','단종','발주취소','불량으로 미납처리'];
+  const CAT_KEYS=['재고부족','마진율 미달','마케팅재고','단종','발주취소','불량미납','상품등록확인'];
+  const CAT_LABELS=['재고부족','마진율미달','마케팅재고','단종','발주취소','불량으로 미납처리','상품등록확인'];
 
   const fmt=(v,type)=>{
     if(!v && v!==0) return '-';
@@ -15155,7 +15184,7 @@ function _renderMonthPopupContent(year, monthLabel){
   </div>`;
 
   // ── 발주취소 현황 표 (미납사유별) ──
-  const CAT_COLS=['재고부족','마진율미달','마케팅재고','단종','발주취소','불량으로미납처리'];
+  const CAT_COLS=['재고부족','마진율미달','마케팅재고','단종','발주취소','불량으로미납처리','상품등록확인'];
   // dk -> {pos_count, cats:{reason->amt}, detail:{reason->[{name,qty,amt}]}}
   const cancelDayMap={};
   if(typeof _CANCEL_DATA_2026!=='undefined'){
@@ -15185,7 +15214,7 @@ function _renderMonthPopupContent(year, monthLabel){
 
   // ── 세션 데이터에서 발주취소 현황 빌드 ──
   const REASON_NORM={'마진율 미달':'마진율미달','불량미납':'불량으로미납처리'};
-  const CANCEL_SET=new Set(['재고부족','마진율미달','마케팅재고','단종','발주취소','불량으로미납처리','마진율 미달','불량미납']);
+  const CANCEL_SET=new Set(['재고부족','마진율미달','마케팅재고','단종','발주취소','불량으로미납처리','마진율 미달','불량미납','상품등록확인']);
   sessions.forEach(([dk,r])=>{
     if(!r.withNo||!r.withNo.length) return;
     const day=parseInt(dk.split('-')[2]);
