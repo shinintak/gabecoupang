@@ -1431,7 +1431,8 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
     <div style="padding:8px;display:flex;flex-direction:column;gap:6px;">
       <button onclick="closePickingListModal();downloadPickingList()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(erp용)</button>
       <button onclick="closePickingListModal();openPickingCenterModal()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(센터별)</button>
-      <button onclick="closePickingListModal();downloadPickingImageFromFile()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(인쇄용)</button>
+      <button onclick="closePickingListModal();downloadPickingImageDirect()" title="ERP 파일 없이 발주리스트 + 기초데이터 전체 재고·위치로 바로 만듭니다" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #4318FF;background:#F4F0FF;color:#4318FF;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(인쇄용 바로 만들기)</button>
+      <button onclick="closePickingListModal();downloadPickingImageFromFile()" title="ERP에서 받은 피킹 엑셀을 올려서 만듭니다" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(인쇄용 · ERP 파일)</button>
       <div style="border-top:1px dashed #E0E5FF;margin:2px 0 0;padding-top:6px;">
         <div id="pick-full-loc-info" title="기초데이터 업로드 → 3. 전체 재고위치 데이터에서 등록" style="font-size:10.5px;color:#8A94A6;padding:0 4px;"></div>
       </div>
@@ -9058,6 +9059,60 @@ function downloadPickingImageFromFile(){
   document.body.appendChild(inp); inp.click(); document.body.removeChild(inp);
 }
 
+// ── 인쇄용 바로 만들기: ERP 피킹 엑셀 없이 발주리스트 + 기초데이터 「전체 재고·위치」로 같은 목록을 만듦 ──
+// SPEC → ERP 품명 (전체 재고 파일의 품명 속 SPEC으로 찾고, 애매하면 PDA 수량까지 같은 것만 인정. 못 찾으면 '')
+function _erpNameFinder(f){
+  const names=f.names||{}, stock={}, tok={};
+  Object.entries(f.stock||{}).forEach(([k,v])=>{ stock[k.trim().toUpperCase()]=Number(v)||0; });
+  Object.keys(names).forEach(n=>{
+    new Set(n.toUpperCase().match(/[A-Z0-9][A-Z0-9\-]*/g)||[]).forEach(t=>{ (Object.prototype.hasOwnProperty.call(tok,t)?tok[t]:(tok[t]=[])).push(n); });
+  });
+  return spec=>{
+    const c=tok[spec]||[];
+    if(c.length===1) return c[0];
+    const same=c.filter(n=>Number(names[n])===stock[spec]);
+    return same.length===1?same[0]:'';
+  };
+}
+function _buildDirectPickingItems(rows, f){
+  const nameOf=_erpNameFinder(f), bySpec=new Map();
+  rows.forEach(r=>{
+    const spec=String(r.spec||'').trim();
+    const key=spec?spec.toUpperCase():'SKU§'+r.skuId;
+    if(!bySpec.has(key)) bySpec.set(key,{key,spec,r,qty:0});
+    bySpec.get(key).qty+=r.qty;
+  });
+  const items=[...bySpec.values()].map(o=>{
+    // 위치 표시 순서 = 입고일 빠른 순 (ERP 피킹 엑셀과 같음)
+    const lds=o.spec?_parseLocations((f.map||{})[o.key]).map(_parseLocDetail):[];
+    const locs=lds.map((ld,i)=>({ld,i})).sort((a,b)=>a.ld.date.localeCompare(b.ld.date)||a.i-b.i).map(x=>x.ld);
+    // 피킹 위치(인쇄 순서용): 1층 → 3층, 둘 다 없으면 빈칸(맨 앞에 인쇄)
+    const at=re=>locs.filter(ld=>re.test(ld.warehouseName)).sort((a,b)=>_pickLocCmp(a,b))[0];
+    const p=at(/^1\s*(층|F)/i)||at(/^3\s*(층|F)/i)||{};
+    return {
+      warehouse:p.warehouseName||'', warehouseName:p.warehouseName||'', rack:p.rack||'', col:p.col||'', dan:p.dan||'',
+      spec:o.spec||('SPEC 없음 · SKU '+o.r.skuId), name:(o.spec&&nameOf(o.key))||o.r.skuName, unit:'EA', qty:o.qty,
+      lastDate:'', lastQty:0, barcode:o.spec, otherLoc:locs.map(ld=>ld.full).join(', '),
+    };
+  });
+  return items.sort((a,b)=>_pickLocCmp(a,b)||(a.spec<b.spec?-1:a.spec>b.spec?1:0));
+}
+function _pickLocCmp(a,b){
+  const s=(x,y)=>x<y?-1:x>y?1:0;
+  return s(a.warehouseName,b.warehouseName)||s(a.rack,b.rack)||((parseInt(a.col)||0)-(parseInt(b.col)||0))||((parseInt(a.dan)||0)-(parseInt(b.dan)||0));
+}
+async function downloadPickingImageDirect(){
+  if(!canEdit('main_extract')){ alert('파일 추출 권한이 없습니다.'); return; }
+  if(!withNo.length){ alert('먼저 파일을 업로드해주세요.'); return; }
+  const f=_pickFullLocLoad();
+  if(!f||!f.stock||!f.map){ alert('전체 재고·위치 데이터가 없습니다.\n기초데이터 업로드 → 「3. 전체 재고·위치」에 ERP 전체 재고 엑셀을 먼저 등록해 주세요.'); return; }
+  const rows=buildPickingRows();
+  if(!rows.length){ alert('출고 가능한 항목이 없습니다.'); return; }
+  if(!_fullStockIsToday()&&!confirm('⚠ 전체 재고·위치가 오늘 파일이 아닙니다. ('+_fmtDT(f.at)+' 기준)\n\n그 뒤에 바뀐 위치와 수량은 피킹리스트에 반영되지 않습니다.\n그래도 이 데이터로 만들까요?')) return;
+  try{ await _renderPickingImages(_buildDirectPickingItems(rows,f), '', {direct:true}); }
+  catch(err){ alert('피킹리스트 생성 오류: '+err.message); }
+}
+
 function _pickFormatDate(v){
   if(v===undefined||v===null||v==='') return '';
   const n=parseFloat(v);
@@ -9434,7 +9489,8 @@ function _calcRowH(item){
   return Math.max(60, TOP+bottomH+8);
 }
 
-async function _renderPickingImages(items, fileName){
+async function _renderPickingImages(items, fileName, opts){
+  const direct=!!(opts&&opts.direct); // 인쇄용 바로 만들기(전체 재고·위치 기준)
   // ── 레이아웃 상수 (A4 세로 150dpi: 1240×1754) ──
   const PW=1240, PH=1754, M=28;
   const TITLE_H=50, INFO_H=36, TH_H=44, GRP_H=26, LOC_LINE_H=15;
@@ -9507,9 +9563,9 @@ async function _renderPickingImages(items, fileName){
     ctx.fillText('창고선택: 전체',M,M+TITLE_H+INFO_H/2);
     const _fl=_pickFullLocLoad();
     ctx.textAlign='center';
-    ctx.fillStyle=_fl?'#555':'#C62828';
-    ctx.font='18px "Malgun Gothic",Arial,sans-serif';
-    ctx.fillText(_fl?'구성품 위치: 전체재고 '+_fmtDT(_fl.at)+' 기준 · *=예전 위치':'구성품 위치: 전체재고 미등록 · *=예전 위치',PW/2,M+TITLE_H+INFO_H/2);
+    ctx.fillStyle=_fl&&(!direct||_fullStockIsToday())?'#555':'#C62828';
+    ctx.font=(direct?'bold ':'')+'18px "Malgun Gothic",Arial,sans-serif';
+    ctx.fillText(direct&&_fl?'위치·재고: 전체재고 '+_fmtDT(_fl.at)+' 기준'+(_fullStockIsToday()?'':' (오늘 파일 아님)'):_fl?'구성품 위치: 전체재고 '+_fmtDT(_fl.at)+' 기준 · *=예전 위치':'구성품 위치: 전체재고 미등록 · *=예전 위치',PW/2,M+TITLE_H+INFO_H/2);
     ctx.font='21px "Malgun Gothic",Arial,sans-serif';
     ctx.fillStyle='#111';
     ctx.textAlign='right';
@@ -9734,7 +9790,7 @@ async function _renderPickingImages(items, fileName){
   // PDF 저장 — 파일명은 생성일이 아닌 납품일 기준
   const _dkImg=getSessionDateKey();
   const ds=_dkImg?_dkImg.replace(/-/g,''):(()=>{const _n=new Date();return _n.getFullYear()+String(_n.getMonth()+1).padStart(2,'0')+String(_n.getDate()).padStart(2,'0');})();
-  pdf.save('픽킹위치정보_'+ds+'.pdf');
+  pdf.save('픽킹위치정보_'+ds+(direct?'_바로':'')+'.pdf');
   alert(totalPg+'페이지 PDF 다운로드 완료');
 }
 
@@ -9759,7 +9815,7 @@ function buildPickingRows(){
     const spec=skuErpMap[skuId]||'';
     const delivery=formatDateSimple(poDeliveryMap[ponum]||'');
     const ponumN=parseFloat(ponum);
-    rows.push({ponum,ponumN,center,qty,price,spec,delivery});
+    rows.push({ponum,ponumN,center,qty,price,spec,delivery,skuId,skuName:String(row[4]||'').trim()});
   });
   return rows;
 }
@@ -9812,7 +9868,7 @@ function openPickingListModal(btn){
     if(left+popW>window.innerWidth-8) left=window.innerWidth-8-popW;
     if(left<8) left=8;
     let top=r.bottom+6;
-    if(top+250>window.innerHeight-8) top=r.top-6-250;
+    if(top+294>window.innerHeight-8) top=r.top-6-294;
     pop.style.left=left+'px';
     pop.style.top=top+'px';
   }
