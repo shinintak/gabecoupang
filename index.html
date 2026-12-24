@@ -6638,7 +6638,10 @@ function deleteUpdateLog(id){
 
 function reloadLastFile(){
   if(!lastFileBuf||!lastFileObj){ alert('로드된 파일이 없습니다.'); return; }
+  const keep=_shipCapture(); // 지정해 둔 출고수량은 새로고침 후에도 유지
   parseAllInOne(lastFileBuf, lastFileObj);
+  const n=_shipRestore(keep);
+  if(n) showUndoToast('지정한 출고수량 '+n+'건을 유지했습니다');
 }
 
 function clearAll(){
@@ -6713,6 +6716,21 @@ function getEprQty(specStr){
   return null;
 }
 
+// 재고 0이어도 세트 재고부족 제외 대상 구성품 판별
+// KS0005(캔디통/캔디동), 108301(쌓기나무 미니북)
+const isExempt=c=>
+  c==='KS0005'||extractSetCode(c)==='KS0005'||
+  c.includes('캔디통')||c.includes('캔디동')||
+  c==='108301'||c.includes('쌓기나무 미니북')||
+  c==='108306'|| // 3L 캔디통/쌓기나무캔디통
+  c==='116905'|| // 패턴블록 미니북
+  c==='116066'|| // 레인보우 물통 눈금 스티커 (KS5808 세트)
+  c==='KS3220-1'||extractSetCode(c)==='KS3220-1'|| // 시계워크지1 (LER3222 세트)
+  c==='KS3220-2'||extractSetCode(c)==='KS3220-2'|| // 시계워크지2 (LER3222 세트)
+  c==='108305'||c.includes('종이케이스')||c.includes('소마케이스')||c.includes('쌓기케이스')|| // 종이케이스/소마케이스/쌓기케이스
+  c==='108365'|| // 1.5L 캔디통/쌓기나무캔디통
+  c==='108369'||c.includes('플라스틱케이스'); // 500g플라스틱케이스 (KS7115A 세트)
+
 // 재고 상태 판단:
 //   'short'  → 세트구성품 재고 부족, 또는 EPR 직접재고 부족
 //   'check'  → EPR 미등록이고 세트구성도 없음
@@ -6786,20 +6804,6 @@ function getStockStatus(skuId){
     }
   }
   if(components&&components.length>0){
-    // 재고 0이어도 세트 재고부족 제외 대상 구성품 판별
-    // KS0005(캔디통/캔디동), 108301(쌓기나무 미니북)
-    const isExempt=c=>
-      c==='KS0005'||extractSetCode(c)==='KS0005'||
-      c.includes('캔디통')||c.includes('캔디동')||
-      c==='108301'||c.includes('쌓기나무 미니북')||
-      c==='108306'|| // 3L 캔디통/쌓기나무캔디통
-      c==='116905'|| // 패턴블록 미니북
-      c==='116066'|| // 레인보우 물통 눈금 스티커 (KS5808 세트)
-      c==='KS3220-1'||extractSetCode(c)==='KS3220-1'|| // 시계워크지1 (LER3222 세트)
-      c==='KS3220-2'||extractSetCode(c)==='KS3220-2'|| // 시계워크지2 (LER3222 세트)
-      c==='108305'||c.includes('종이케이스')||c.includes('소마케이스')||c.includes('쌓기케이스')|| // 종이케이스/소마케이스/쌓기케이스
-      c==='108365'|| // 1.5L 캔디통/쌓기나무캔디통
-      c==='108369'||c.includes('플라스틱케이스'); // 500g플라스틱케이스 (KS7115A 세트)
     // 면제 구성품 포함 세트 → EPR 미등록 구성품도 OK 처리
     const hasExempt=components.some(isExempt);
     // 구성품별 세트 1개당 필요수량(세트구성 시트 수량열) — 없으면 1개
@@ -6965,6 +6969,7 @@ function renderTable(){
     +'<td></td>'                                              // 13: 마진율
     +'</tr>';
 
+  const shipSplit=_shipSplitMap(); // 출고/미출고로 나뉜 상품 (발주번호+SKU+센터)
   const filtIdxs=getFilteredRows();
   const pageStart=page*PAGE_SIZE;
   const pageSlice=filtIdxs.slice(pageStart,(page+1)*PAGE_SIZE);
@@ -7050,6 +7055,12 @@ function renderTable(){
           const n=parseFloat(String(v).replace(/,/g,''));
           const d=isNaN(n)?v:n.toLocaleString('ko-KR');
           const qtyClass=i===7?' col-qty':'';
+          if(i===7&&_shipKey(row)){
+            const sp=shipSplit.get(_shipKey(row));
+            const tag=sp?'<span style="display:inline-block;margin-right:5px;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:700;white-space:nowrap;'+(reason?'background:#FEE2E2;color:#B91C1C;">미출고':'background:#D1FAE5;color:#065F46;">출고')+'</span>':'';
+            const of=sp?'<span style="font-size:10.5px;color:#A0AEC0;"> /'+sp.order.toLocaleString('ko-KR')+'</span>':'';
+            return '<td class="col-qty" style="'+iStyle+'cursor:pointer;white-space:nowrap;" title="'+(sp?'발주 '+sp.order.toLocaleString('ko-KR')+'개 중 '+(reason?'미출고 ':'출고 ')+d+'개 — ':'')+'클릭하여 출고수량 지정" onclick="openShipQtyPop(event,'+globalIdx+')">'+tag+d+of+'</td>';
+          }
           return '<td class="'+qtyClass.trim()+'" style="'+iStyle+'cursor:pointer;" title="클릭하여 수정" onclick="editNumCell(event,'+globalIdx+','+i+')">'+d+'</td>';
         }
         if(isInserted) return '<td style="'+iStyle+'cursor:pointer;" title="클릭하여 직접 입력" onclick="editTextCell(event,'+globalIdx+','+(i+1)+')">'+v+'</td>';
@@ -7082,6 +7093,223 @@ function renderTable(){
     const outStatEl=document.getElementById('stat-out-amt');
     if(outStatEl) outStatEl.textContent=totalOut.toLocaleString('ko-KR')+'원';
   }
+}
+
+// ── 출고수량 지정 (일부 출고) ──
+// 같은 발주번호+SKU+센터를 출고 행(사유 '')과 미출고 행(사유 있음) 2줄로 나눠 보관한다.
+// 행 단위로 사유·수량을 읽는 피킹리스트·적재리스트·바코드·발주서·엑셀·합계·저장(납품데이터)은 그대로 반영됨
+function _shipNum(v){ return parseFloat(String(v===undefined||v===null?'':v).replace(/,/g,''))||0; }
+function _shipKey(r){
+  const po=String(r[1]||'').trim(), sku=normId(r[3]);
+  return po&&sku?po+'_'+sku+'_'+String(r[6]||'').trim():'';
+}
+function _shipSysReason(r){
+  const id=normId(r[3]);
+  if(discontinuedSet.has(id)) return '단종';
+  if(_isUnregistered(id)) return '상품등록확인';
+  if(_isMarginLow(getMarginPct(id))) return '마진율 미달';
+  if(printSkuSet.has(id)) return '';
+  const st=getStockStatus(id);
+  return st==='short'?'재고부족':st==='check'?'확인필요':'';
+}
+function _shipReason(i){ return manualReasonMap[i]!==undefined?manualReasonMap[i]:_shipSysReason(withNo[i]); }
+// 2줄 이상으로 나뉜 상품만: key → {order}
+function _shipSplitMap(){
+  const m=new Map();
+  withNo.forEach(r=>{ const k=_shipKey(r); if(!k) return; const g=m.get(k); if(g){ g.n++; g.order+=_shipNum(r[8]); } else m.set(k,{n:1,order:_shipNum(r[8])}); });
+  m.forEach((g,k)=>{ if(g.n<2) m.delete(k); });
+  return m;
+}
+function _shipGroup(idx){
+  const key=_shipKey(withNo[idx]);
+  const idxs=[];
+  if(key) withNo.forEach((r,i)=>{ if(_shipKey(r)===key) idxs.push(i); }); else idxs.push(idx);
+  const g={key,idxs,order:0,ship:0,miss:0,amt:0,reason:''};
+  idxs.forEach(i=>{
+    const q=_shipNum(withNo[i][8]), rs=_shipReason(i);
+    g.order+=q; g.amt+=_shipNum(withNo[i][10]);
+    if(rs){ g.miss+=q; if(!g.reason) g.reason=rs; } else g.ship+=q;
+  });
+  const orig=idxs.find(i=>!withNo[i]._inserted); // 손으로 삽입한 행보다 원래 발주 행을 기준으로
+  g.base=orig===undefined?idxs[0]:orig;
+  return g;
+}
+function _shipRecalcSkuTotals(){
+  skuTotalQtyMap={};
+  withNo.forEach(r=>{ const id=normId(r[3]); skuTotalQtyMap[id]=(skuTotalQtyMap[id]||0)+_shipNum(r[8]); });
+}
+// 재고로 출고할 수 있는 최대 수량 (세트는 구성품 기준, 모르면 null)
+function _shipStock(skuId){
+  const id=normId(skuId), spec=skuErpMap[id]||'';
+  let unreg=false;
+  const byComps=list=>{
+    let mn=null; unreg=false;
+    const hasExempt=list.some(c=>isExempt(c.spec));
+    list.forEach(c=>{
+      if(isExempt(c.spec)) return;
+      let q=getEprQty(c.spec);
+      if(q===null){ if(hasExempt) return; unreg=true; q=0; } // 재고 파일에 없는 구성품 → 재고부족 판정(getStockStatus)과 동일하게 0
+      const n=Math.max(0,Math.floor(q/(c.per>0?c.per:1)));
+      if(mn===null||n<mn) mn=n;
+    });
+    return mn;
+  };
+  const mk=COMPONENT_QTY_MULTIPLIER[spec]?spec:extractSetCode(spec);
+  if(COMPONENT_QTY_MULTIPLIER[mk]) return {qty:byComps(COMPONENT_QTY_MULTIPLIER[mk]),set:true,unreg};
+  const direct=spec?getEprQty(EPR_SPEC_ALIAS[spec]||spec):null;
+  const comps=SKIP_SET_MATCH_SKUS.has(id)?null:skuIdSetComponents[id];
+  if(comps&&comps.length){
+    const ql=_getSetComps(spec)||_getSetComps(id)||[];
+    const n=byComps(comps.map(c=>{ const e=ql.find(x=>x.spec===c); return {spec:c,per:e&&e.qty>0?e.qty:1}; }));
+    if((EPR_FIRST_SKUS.has(id)||EPR_FIRST_SPECS.has(spec)||EPR_SPEC_ALIAS[spec])&&direct!==null&&direct>=(n||0)) return {qty:Math.max(0,direct),set:false};
+    return {qty:n,set:true,unreg};
+  }
+  return {qty:direct===null?null:Math.max(0,direct),set:false};
+}
+// 실제 행 나누기/합치기 (화면 갱신 없음). 바뀐 것이 없으면 false
+function _shipApplyCore(idx, order, ship, reason, beforeChange){
+  const g=_shipGroup(idx), miss=order-ship;
+  if(order===g.order&&ship===g.ship&&g.idxs.length===((g.ship>0&&g.miss>0)?2:1)&&(miss<=0||reason===g.reason)) return false;
+  if(beforeChange) beforeChange();
+  const base=withNo[g.base], baseP=processed[g.base]||base.slice(1), price=_shipNum(base[9]);
+  const total=order===g.order?g.amt:order*price; // 발주수량이 그대로면 원래 발주금액 합계를 유지
+  const parts=[];
+  if(ship>0) parts.push({qty:ship,reason:''});
+  if(miss>0) parts.push({qty:miss,reason});
+  if(!parts.length) parts.push({qty:0,reason:g.reason});
+  const split=parts.length===2;
+  parts.forEach((p,i)=>{ p.amt=!split?total:i===0?Math.round(ship*price):total-Math.round(ship*price); });
+  const wasSingle=g.idxs.length===1, oldManual=manualReasonMap[g.base];
+  const inGrp=new Set(g.idxs), nw=[], np=[], map={}; let at=-1;
+  withNo.forEach((r,i)=>{
+    if(i===g.base){
+      at=nw.length;
+      parts.forEach(p=>{
+        const w=base.slice(), q=baseP.slice();
+        w[8]=q[7]=String(p.qty); w[10]=q[9]=String(p.amt);
+        nw.push(w); np.push(q);
+      });
+    } else if(!inGrp.has(i)){ map[i]=nw.length; nw.push(r); np.push(processed[i]||r.slice(1)); }
+  });
+  const remap=o=>{ const out={}; Object.entries(o).forEach(([k,v])=>{ const n=map[k]; if(n!==undefined) out[n]=v; }); return out; };
+  withNo=nw; processed=np;
+  manualReasonMap=remap(manualReasonMap); outAmtOverrides=remap(outAmtOverrides);
+  _shipRecalcSkuTotals();
+  if(split) parts.forEach((p,i)=>{ manualReasonMap[at+i]=p.reason; });
+  else if(wasSingle&&oldManual!==undefined&&oldManual===parts[0].reason) manualReasonMap[at]=oldManual;
+  else if(_shipSysReason(withNo[at])!==parts[0].reason) manualReasonMap[at]=parts[0].reason; // 자동 판정과 다를 때만 수동 지정으로 남김
+  return true;
+}
+function _shipRefresh(){
+  computeMilkRunCenters();
+  renderTable();
+  renderSummaryTable();
+}
+// 🔄 새로고침(같은 파일 다시 읽기) 때 지정해 둔 출고수량 유지
+function _shipCapture(){
+  const out=[];
+  _shipSplitMap().forEach((v,k)=>{
+    const g=_shipGroup(withNo.findIndex(r=>_shipKey(r)===k));
+    if(g.ship>0&&g.miss>0) out.push({key:k,ship:g.ship,reason:g.reason});
+  });
+  return out;
+}
+function _shipRestore(list){
+  let n=0;
+  list.forEach(s=>{
+    const i=withNo.findIndex(r=>_shipKey(r)===s.key); if(i<0) return;
+    const g=_shipGroup(i);
+    if(g.idxs.length===1&&s.ship<g.order&&_shipApplyCore(i,g.order,s.ship,s.reason)) n++;
+  });
+  if(n) _shipRefresh();
+  return n;
+}
+let _shipPop=null; // {idx, stock, others}
+function closeShipQtyPop(){
+  const p=document.getElementById('_ship_pop_'); if(p) p.remove();
+  document.removeEventListener('mousedown',_shipOutside);
+  _shipPop=null;
+}
+function _shipOutside(e){ const p=document.getElementById('_ship_pop_'); if(p&&!p.contains(e.target)) closeShipQtyPop(); }
+function openShipQtyPop(event, idx){
+  if(undoInProgress) return;
+  event.stopPropagation();
+  if(!canEdit('main_upload')){ alert('발주리스트 수정 권한이 없습니다.'); return; }
+  closeShipQtyPop();
+  const row=withNo[idx], g=_shipGroup(idx), id=normId(row[3]);
+  const st=_shipStock(id), inGrp=new Set(g.idxs);
+  let others=0; // 같은 상품의 다른 발주 중 출고 예정 수량
+  withNo.forEach((r,i)=>{ if(!inGrp.has(i)&&normId(r[3])===id&&!_shipReason(i)) others+=_shipNum(r[8]); });
+  const f=n=>n.toLocaleString('ko-KR');
+  const can=st.qty===null?null:Math.max(0,st.qty-others);
+  _shipPop={idx,order:g.order,can,touched:g.miss>0};
+  const sys=_shipSysReason(row), cur=g.reason||sys||'재고부족';
+  const opts=MANUAL_REASONS.includes(cur)?MANUAL_REASONS:[cur,...MANUAL_REASONS];
+  const inp='width:92px;height:32px;padding:0 8px;font-size:14px;font-weight:700;text-align:right;border:1.5px solid #C9D2F5;border-radius:7px;outline:none;font-family:inherit;box-sizing:border-box;';
+  const line='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;';
+  const lab='font-size:12.5px;font-weight:700;color:#1B2559;';
+  const btn='height:30px;padding:0 11px;font-size:12px;font-weight:700;border-radius:7px;cursor:pointer;';
+  const p=document.createElement('div');
+  p.id='_ship_pop_';
+  p.style.cssText='position:fixed;z-index:9999;width:300px;background:#fff;border:1px solid #E0E5FF;border-radius:12px;box-shadow:0 10px 32px rgba(27,37,89,.22);padding:14px 16px;white-space:normal;text-align:left;';
+  p.innerHTML=
+    '<div style="font-size:13.5px;font-weight:800;color:#1B2559;margin-bottom:2px;">출고수량 지정</div>'
+   +'<div style="font-size:11.5px;color:#718096;line-height:1.4;margin-bottom:10px;">'+_lotteEsc(String(row[4]||''))+'<br>발주번호 '+_lotteEsc(String(row[1]||''))+' · '+_lotteEsc(String(row[6]||''))+'</div>'
+   +'<div style="background:#F4F7FE;border-radius:7px;padding:6px 9px;font-size:11.5px;color:#4A5568;margin-bottom:10px;">'
+     +(st.qty===null?'재고 정보가 없습니다.':'재고 <b>'+f(st.qty)+(st.set?'세트</b> (구성품 기준'+(st.unreg?', 재고 미등록 구성품 있음':'')+')':'개</b>')+(others?' · 다른 발주 출고 예정 '+f(others)+'개':''))+'</div>'
+   +'<div style="'+line+'"><span style="'+lab+'">발주수량</span><input id="_ship_order_" type="number" min="0" step="1" value="'+g.order+'" style="'+inp+'"></div>'
+   +'<div style="'+line+'"><span style="'+lab+'color:#065F46;">출고수량</span><input id="_ship_ship_" type="number" min="0" step="1" value="'+g.ship+'" style="'+inp+'border-color:#34D399;"></div>'
+   +'<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:10px;">'
+     +(can===null?'':'<button type="button" onclick="_shipSet(\'stock\')" style="'+btn+'height:26px;border:1px solid #C9D2F5;background:#fff;color:#4318FF;">재고만큼</button>')
+     +'<button type="button" onclick="_shipSet(\'all\')" style="'+btn+'height:26px;border:1px solid #C9D2F5;background:#fff;color:#4318FF;">전량 출고</button>'
+     +'<button type="button" onclick="_shipSet(\'none\')" style="'+btn+'height:26px;border:1px solid #C9D2F5;background:#fff;color:#4318FF;">전량 미출고</button></div>'
+   +'<div style="'+line+'"><span style="'+lab+'color:#B91C1C;">미출고수량</span><b id="_ship_miss_" style="font-size:14px;color:#B91C1C;padding-right:9px;"></b></div>'
+   +'<div id="_ship_reason_row_" style="'+line+'"><span style="'+lab+'">미출고사유</span><select id="_ship_reason_" style="height:32px;width:140px;font-size:12.5px;border:1.5px solid #C9D2F5;border-radius:7px;font-family:inherit;">'
+     +opts.map(r=>'<option'+(r===cur?' selected':'')+'>'+r+'</option>').join('')+'</select></div>'
+   +'<div id="_ship_msg_" style="font-size:11.5px;color:#B91C1C;min-height:16px;margin-bottom:6px;">'+'</div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" onclick="closeShipQtyPop()" style="'+btn+'border:1px solid #E0E5FF;background:#fff;color:#718096;">취소</button>'
+   +'<button type="button" id="_ship_ok_" onclick="applyShipQty()" style="'+btn+'border:none;background:#4318FF;color:#fff;">적용</button></div>';
+  document.body.appendChild(p);
+  const rc=event.currentTarget.getBoundingClientRect(), h=p.offsetHeight;
+  p.style.left=Math.max(6,Math.min(rc.right-300,window.innerWidth-308))+'px';
+  p.style.top=(rc.bottom+4+h>window.innerHeight?Math.max(6,Math.min(rc.top-h-4,window.innerHeight-h-6)):rc.bottom+4)+'px';
+  const s=document.getElementById('_ship_ship_'), o=document.getElementById('_ship_order_');
+  s.oninput=()=>{ _shipPop.touched=true; _shipCalc(); };
+  o.oninput=()=>{ if(!_shipPop.touched) s.value=o.value; _shipCalc(); }; // 전량 출고 상태면 발주수량을 따라감
+  p.onkeydown=e=>{
+    if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closeShipQtyPop(); }
+    else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){ e.preventDefault(); applyShipQty(); }
+  };
+  _shipCalc();
+  s.focus(); s.select();
+  setTimeout(()=>document.addEventListener('mousedown',_shipOutside),0);
+}
+function _shipSet(kind){
+  if(!_shipPop) return;
+  const o=_shipNum(document.getElementById('_ship_order_').value);
+  document.getElementById('_ship_ship_').value=kind==='all'?o:kind==='none'?0:Math.min(o,_shipPop.can||0);
+  _shipPop.touched=kind!=='all';
+  _shipCalc();
+}
+function _shipCalc(){
+  const ov=document.getElementById('_ship_order_').value, sv=document.getElementById('_ship_ship_').value;
+  const o=Number(ov), s=Number(sv);
+  const err=ov===''||sv===''?'수량을 입력하세요.':!Number.isInteger(o)||!Number.isInteger(s)||o<0||s<0?'0 이상의 정수로 입력하세요.':s>o?'출고수량이 발주수량보다 많습니다.':'';
+  const miss=err?0:o-s, can=_shipPop.can;
+  document.getElementById('_ship_miss_').textContent=err?'-':miss.toLocaleString('ko-KR');
+  document.getElementById('_ship_reason_row_').style.visibility=miss>0?'visible':'hidden';
+  const m=document.getElementById('_ship_msg_');
+  m.style.color=err?'#B91C1C':'#B45309';
+  m.textContent=err||(can!==null&&s>can?'출고 가능한 재고('+can.toLocaleString('ko-KR')+')보다 많습니다. 그대로 적용할 수는 있습니다.':'');
+  const b=document.getElementById('_ship_ok_'); b.disabled=!!err; b.style.opacity=err?'.45':'1';
+  return err?null:{order:o,ship:s,reason:document.getElementById('_ship_reason_').value};
+}
+function applyShipQty(){
+  if(!_shipPop) return;
+  const v=_shipCalc(); if(!v) return;
+  const idx=_shipPop.idx;
+  closeShipQtyPop();
+  if(_shipApplyCore(idx,v.order,v.ship,v.reason,pushUndo)) _shipRefresh();
 }
 
 // ── 숫자 셀 직접 편집 (발주수량·매입가·총발주매입금) ──
@@ -7128,7 +7356,7 @@ function saveNumCell(globalIdx, sliceIdx, newVal){
   computeMilkRunCenters();
   renderTable();
   renderSummaryTable();
-  if(document.getElementById('delivery-page').style.display!=='none') openDeliveryPage();
+  if(document.getElementById('delivery-page').style.display==='block') openDeliveryPage();
 }
 
 // ── 출고매입가 직접 편집 ──
@@ -14508,7 +14736,7 @@ function pushUndo(){
     outAmtOverrides: Object.assign({}, outAmtOverrides),
     sortStack: sortStack.map(s=>Object.assign({},s)),
     colFilters: Object.assign({}, colFilters),
-    withNoLen: withNo.length
+    rowRefs: withNo.slice(), procRefs: processed.slice() // 행 나누기·삽입·삭제 복원용
   });
   if(undoStack.length>UNDO_LIMIT) undoStack.shift();
   updateUndoBtn();
@@ -14534,11 +14762,8 @@ function doUndo(){
   if(!withNo.length){ showUndoToast('데이터를 먼저 불러오세요',true); return; }
   if(!undoStack.length){ showUndoToast('더 이상 되돌릴 작업이 없습니다',true); return; }
   const snap=undoStack.pop();
-  // 행 수 변경(삽입/삭제) 복원: withNo/processed 재구성
-  if(snap.withNoLen!==undefined&&snap.numEdits&&snap.withNoLen!==withNo.length){
-    // 행 수가 달라진 경우 — 현재 withNo를 스냅샷 크기로 맞춤 (삭제 복원)
-    // 단순 복원: numEdits 길이에 맞춰 withNo/processed 재조정은 복잡하므로 데이터만 복원
-  }
+  // 행 나누기·삽입·삭제 복원: 당시 행 구성으로 되돌림
+  if(snap.rowRefs){ withNo=snap.rowRefs; processed=snap.procRefs; }
   manualReasonMap=snap.manualReasonMap;
   outAmtOverrides=snap.outAmtOverrides||{};
   snap.centerEdits.forEach((v,i)=>{
@@ -14553,6 +14778,7 @@ function doUndo(){
   }
   sortStack=snap.sortStack;
   colFilters=snap.colFilters;
+  _shipRecalcSkuTotals();
   computeMilkRunCenters();
   page=0;
   undoInProgress=true;
