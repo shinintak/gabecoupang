@@ -3616,6 +3616,20 @@ let printSkuSet=new Set(); // 출력상품 SKU ID 집합
 let setComponentMap={}; // 세트 SPEC(모) → [구성품 SPEC, ...]
 let setComponentQtyMap={}; // 세트 SPEC(모) → [{spec, qty}, ...] (픽킹용, 수량 포함)
 
+// 세트구성 시트의 구성품 수량 열: K열 「(모)단위소요량」. (예전 양식의 「수량」 열도 인정, 못 찾으면 K열)
+function _setQtyCol(ws, rng, hr){
+  let alt=-1;
+  for(let c=0;c<=rng.e.c;c++){
+    const cell=ws[XLSX.utils.encode_cell({r:hr,c})];
+    const h=cell?String(cell.v||'').replace(/\s/g,''):'';
+    if(h.includes('소요량')) return c;
+    if(alt<0&&(h.includes('수량')||h.toLowerCase().includes('qty'))) alt=c;
+  }
+  return alt>=0?alt:10;
+}
+// 구성품 수량 값: 0.5개처럼 소수도 그대로, 0이나 빈칸은 1개로 봄
+function _setQtyVal(cell){ const n=cell?parseFloat(String(cell.v==null?'':cell.v).replace(/,/g,'')):0; return n>0?n:1; }
+
 // 세트구성 재업로드 반복으로 같은 구성품이 중복 누적된 경우 정리 (parentKey당 childSpec 1개만 유지)
 function _dedupeSetComponentMaps(){
   Object.keys(setComponentQtyMap).forEach(k=>{
@@ -4015,16 +4029,16 @@ function parseAllInOne(buf, file){
     const ws4=wb.Sheets[setn];
     const rng4=XLSX.utils.decode_range(ws4['!ref']||'A1');
     // 헤더 탐색: SPEC(모) 열, 수량 열
-    let specMoCol=-1, qtyCol=-1;
+    const hr4=_findHeaderRow(ws4,rng4,'SPEC',3);
+    let specMoCol=-1;
+    const qtyCol=_setQtyCol(ws4,rng4,hr4);
     for(let c=0;c<=rng4.e.c;c++){
-      const cell=ws4[XLSX.utils.encode_cell({r:0,c})];
+      const cell=ws4[XLSX.utils.encode_cell({r:hr4,c})];
       const h=cell?String(cell.v||'').trim():'';
       if(h.includes('SPEC')&&h.includes('모')){ specMoCol=c; }
       else if(specMoCol<0&&h.includes('모')) specMoCol=c;
-      if(qtyCol<0&&(h.includes('수량')||h.toLowerCase().includes('qty'))) qtyCol=c;
     }
     if(specMoCol<0) specMoCol=1;
-    if(qtyCol<0) qtyCol=7; // 기본값: H열(index 7) — 세트구성 시트 수량
     // 헬퍼: 키 양쪽 등록 (parentSpec + parentCode)
     const _addComp=(parentSpec, parentCode, childSpec, qty)=>{
       const entry={spec:childSpec, qty};
@@ -4047,18 +4061,18 @@ function parseAllInOne(buf, file){
         setComponentQtyMap[sc].push(entry);
       }
     };
-    for(let R=1;R<=rng4.e.r;R++){
+    for(let R=hr4+1;R<=rng4.e.r;R++){
       const cA0=ws4[XLSX.utils.encode_cell({r:R,c:0})];
       const cMo=ws4[XLSX.utils.encode_cell({r:R,c:specMoCol})];
       const cD =ws4[XLSX.utils.encode_cell({r:R,c:3})];
       const cE =ws4[XLSX.utils.encode_cell({r:R,c:4})];
-      const cQty=qtyCol>=0?ws4[XLSX.utils.encode_cell({r:R,c:qtyCol})]:null;
+      const cQty=ws4[XLSX.utils.encode_cell({r:R,c:qtyCol})];
       if(!cMo||(!cD&&!cE)) continue;
       const parentSpec=String(cMo.v||'').trim();
       const parentCode=cA0&&cA0.v ? normId(String(cA0.v).trim()) : '';
       const rawChild=cD&&cD.v ? String(cD.v).trim() : (cE&&cE.v ? String(cE.v).trim() : '');
       const childSpec=normId(rawChild);
-      const childQty=cQty&&cQty.v ? (parseInt(cQty.v)||1) : 1;
+      const childQty=_setQtyVal(cQty);
       if(!parentSpec||!childSpec) continue;
       _addComp(parentSpec, parentCode, childSpec, childQty);
     }
@@ -9189,7 +9203,7 @@ function _locType(ld){
 
 // 픽킹 대상 위치 인덱스 Set 반환
 // 우선순위: 쿠팡(CP/B동A3) → 5층 → 4층 → B동 → 3층
-// 충족되면 하위 순위 추가 표기 안 함
+// 충족되면 하위 순위 추가 표기 안 함 / 낱개는 3층부터, 재고가 모자라는 층만 단독으로 표기하지 않음
 function _pickHighlightSet(locDetails, qty, boxQty){
   if(!locDetails.length) return new Set();
   const types=locDetails.map(_locType);
@@ -9203,6 +9217,18 @@ function _pickHighlightSet(locDetails, qty, boxQty){
   const bdIdx=byType('bdong');
   const f3Idx=byType('floor3');
 
+  // 한 층에서 다 채울 수 있는 첫 번째 층. 그런 층이 없으면 채워질 때까지 순서대로 여러 층을 함께 표기
+  const pickFrom=order=>{
+    for(const idx of order) if(idx.length>0 && sumIdx(idx)>=qty) return new Set(idx);
+    const out=[]; let sum=0;
+    for(const idx of [cpIdx,...order]){
+      if(sum>=qty) break;
+      const s=sumIdx(idx);
+      if(s>0){ out.push(...idx); sum+=s; }
+    }
+    return new Set(out);
+  };
+
   // [규칙 1] CP/B동A3 최우선: 합계가 발주수량 충족하면 그것만 표기
   if(cpIdx.length>0 && sumIdx(cpIdx)>=qty) return new Set(cpIdx);
 
@@ -9210,16 +9236,22 @@ function _pickHighlightSet(locDetails, qty, boxQty){
   const isBoxUnit = boxQty>0 ? qty>=boxQty : qty>10;
 
   if(isBoxUnit){
-    // 박스: 5층→4층→1층→B동 순으로 단독 충족 확인, 모두 부족하면 3층
-    for(const idx of [f5Idx,f4Idx,f1Idx,bdIdx]){
-      if(idx.length>0 && sumIdx(idx)>=qty) return new Set(idx);
-    }
-    return new Set(f3Idx); // 폴백: 3층
+    // 박스: 5층→4층→1층→B동→3층 순으로 한 층에서 발주수량을 채울 수 있는 곳
+    return pickFrom([f5Idx,f4Idx,f1Idx,bdIdx,f3Idx]);
   } else {
-    // 낱개: 3층 재고만 표기
-    return new Set(f3Idx);
+    // 낱개: 3층 우선. 3층 재고가 발주수량보다 적으면 1층→5층→4층→B동 순으로 한 층에서 채울 수 있는 곳
+    return pickFrom([f3Idx,f1Idx,f5Idx,f4Idx,bdIdx]);
   }
 }
+
+// 창고명 → 피킹층 글자: 1층·1층바닥 → 1F, 5층 → 5F, B동3층 → B3F
+function _pickFloorLabel(wh){
+  const s=String(wh||'').trim();
+  const m=s.match(/^(B동)?\s*(\d+)\s*(?:층|F)/i);
+  return m?(m[1]?'B':'')+m[2]+'F':s;
+}
+// 출고 위치(형광펜)로 정해진 층 목록 (중복 제거, 출고 순서)
+function _pickFloors(lds, hl){ return [...new Set([...hl].map(i=>_pickFloorLabel(lds[i]&&lds[i].warehouseName)).filter(Boolean))]; }
 
 // 위치 유형별 형광펜 색상 (불투명도 높여 선명하게)
 const _HLCOLOR={ // 검정 굵은 글씨가 잘 읽히도록 중간 농도
@@ -9278,7 +9310,9 @@ function _inferSetCompQty(spec, list){
       if(n>=2) return [{spec:e.spec, qty:n, inferred:true}];
     }
   }
-  // ② 상품명 "N set" → 수량 1로 들어온 구성품 각각 N개
+  // 세트구성 시트에서 실제 수량(소요량)을 읽어온 데이터면 시트 값 그대로 사용 (예: KY2002-A 「4인용」은 1개가 맞음)
+  if(Object.values(setComponentQtyMap).some(l=>(l||[]).some(e=>e&&e.qty!==1))) return list;
+  // ② (예전에 저장된, 수량이 모두 1로 읽힌 데이터만) 상품명 "N set" → 구성품 각각 N개
   const sm=_specNameOf(spec).match(/(\d{1,3})\s*set\b/i);
   if(sm){
     const n=parseInt(sm[1],10);
@@ -9451,7 +9485,7 @@ function _setCompLocs(compSpec, needQty){
   if(!lds.length&&e.rack) lds=[{full:'',warehouseName:e.wh,rack:e.rack,col:e.col,dan:e.dan,date:'',qty:0}];
   const hl=_pickHighlightSet(lds, needQty, _getBoxQty(compSpec));
   const order=lds.map((ld,i)=>i).sort((a,b)=>(hl.has(b)?1:0)-(hl.has(a)?1:0));
-  return {list:order.slice(0,3).map(i=>({ld:lds[i],hl:hl.has(i)})), more:Math.max(0,lds.length-3), cached:!!e.cached};
+  return {list:order.slice(0,3).map(i=>({ld:lds[i],hl:hl.has(i)})), more:Math.max(0,lds.length-3), cached:!!e.cached, floors:_pickFloors(lds,hl)};
 }
 // ── 세트 구성품 바코드 (PDA 출고 스캔용): 구성품 SPEC 그대로 CODE128로 생성 ──
 function _validBc(v){
@@ -9500,9 +9534,10 @@ async function _renderPickingImages(items, fileName, opts){
 
   // ── 열 정의 (총 테이블 폭: 1240-56=1184) ──
   const cSpec   ={x:M,       w:630};        // SPEC/품명/위치 (No+창고명 흡수)
-  const cBox    ={x:M+630,   w:70};         // 1box내품수량
-  const cQty    ={x:M+700,   w:QTY_W};     // 수량
-  const cBarcode={x:M+700+QTY_W, w:PW-M*2-700-QTY_W}; // 바코드
+  const cFloor  ={x:M+630,   w:70};         // 피킹층 (1F~5F, B1F~B4F)
+  const cBox    ={x:M+700,   w:70};         // 1box내품수량
+  const cQty    ={x:M+770,   w:QTY_W};     // 수량
+  const cBarcode={x:M+770+QTY_W, w:PW-M*2-770-QTY_W}; // 바코드
 
   // ── 그룹화: 창고+랙+열+단+최종입고일 기준 ──
   const groups=[];
@@ -9578,13 +9613,15 @@ async function _renderPickingImages(items, fileName, opts){
     ctx.strokeStyle='#888'; ctx.lineWidth=1.5;
     ctx.strokeRect(M,thY,PW-M*2,TH_H);
     ctx.lineWidth=1;
-    [cBox.x,cQty.x,cBarcode.x].forEach(x=>{
+    [cFloor.x,cBox.x,cQty.x,cBarcode.x].forEach(x=>{
       ctx.beginPath();ctx.moveTo(x,thY);ctx.lineTo(x,thY+TH_H);ctx.stroke();
     });
     const thMid=thY+TH_H/2;
     ctx.fillStyle='#333'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.font='bold 21px "Malgun Gothic",Arial,sans-serif';
     ctx.fillText('SPEC / 품명 / 위치',cSpec.x+cSpec.w/2,thMid);
+    ctx.fillText('피킹',cFloor.x+cFloor.w/2,thMid-10);
+    ctx.fillText('층',cFloor.x+cFloor.w/2,thMid+11);
     ctx.fillText('1박스',cBox.x+cBox.w/2,thMid-9);
     ctx.fillText('수량',cBox.x+cBox.w/2,thMid+9);
     ctx.fillText('수량',cQty.x+cQty.w/2,thMid);
@@ -9616,7 +9653,7 @@ async function _renderPickingImages(items, fileName, opts){
         ctx.lineWidth=1;
 
         // 세로선: cBox, cQty, cBarcode (cSpecMid는 하단에만)
-        [cBox.x,cQty.x,cBarcode.x].forEach(x=>{
+        [cFloor.x,cBox.x,cQty.x,cBarcode.x].forEach(x=>{
           ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+rh);ctx.stroke();
         });
 
@@ -9629,11 +9666,22 @@ async function _renderPickingImages(items, fileName, opts){
         ctx.font='21px "Malgun Gothic",Arial,sans-serif';
         ctx.fillText(_pickTruncate(ctx,item.name,cSpec.w-16), cSpec.x+8, y+TOP*0.72);
 
+        // ── 피킹층 (굵은 글자, 여러 층이면 줄을 나눠 표시) ──
+        const _drawFloors=(floors,midY)=>{
+          if(!floors.length) return;
+          const lh=floors.length>1?26:0;
+          ctx.fillStyle='#000'; ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.font='bold '+(floors.length>1?24:28)+'px "Malgun Gothic",Arial,sans-serif';
+          floors.forEach((t,i)=>ctx.fillText(t, cFloor.x+cFloor.w/2, midY+(i-(floors.length-1)/2)*lh));
+          ctx.textAlign='left';
+          ctx.font='21px "Malgun Gothic",Arial,sans-serif';
+        };
+
         // ── 하단: 위치 두 열 (가로 구분선 + 세로 구분선) ──
         if(hasBottom){
           // 가로 구분선
           ctx.strokeStyle='#ddd'; ctx.lineWidth=0.8;
-          ctx.beginPath();ctx.moveTo(cSpec.x,y+TOP);ctx.lineTo(cQty.x,y+TOP);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(cSpec.x,y+TOP);ctx.lineTo(cFloor.x,y+TOP);ctx.stroke();
           // 세로 구분선 (하단만)
           ctx.beginPath();ctx.moveTo(cSpecMid,y+TOP);ctx.lineTo(cSpecMid,y+rh);ctx.stroke();
           ctx.strokeStyle='#ccc'; ctx.lineWidth=1;
@@ -9642,6 +9690,7 @@ async function _renderPickingImages(items, fileName, opts){
           // 픽킹 대상 위치 결정
           const boxQtyForHL=_getBoxQty(item.spec);
           const hlSet=_pickHighlightSet(locDetails, item.qty, boxQtyForHL);
+          _drawFloors(_pickFloors(locDetails,hlSet), y+rh/2);
 
           // 위치 텍스트 렌더 헬퍼 (형광펜 하이라이트 포함)
           const _drawLoc=(ld,globalIdx,tx,ty)=>{
@@ -9677,12 +9726,13 @@ async function _renderPickingImages(items, fileName, opts){
             for(let li=0;li<setComps.length;li++){
               const sc=setComps[li];
               const slabel=typeof sc==='object'
-                ?(sc.spec+(sc.qty>1&&item.qty>1?` ${sc.qty}개씩 (총 ${_fmtN(sc.qty*item.qty)}개)`:sc.qty>1?` ${sc.qty}개`:sc.qty>=1?' '+sc.qty+'개':''))
+                ?(sc.spec+(sc.qty>1&&item.qty>1?` ${sc.qty}개씩 (총 ${_fmtN(sc.qty*item.qty)}개)`:sc.qty>1?` ${sc.qty}개`:sc.qty<1?` ${sc.qty}개씩 (총 ${_fmtN(sc.qty*item.qty)}개)`:sc.qty>=1?' '+sc.qty+'개':''))
                 :sc;
               const cspec=typeof sc==='object'?sc.spec:sc;
               const need=(typeof sc==='object'?(sc.qty||1):1)*(item.qty||1);
               const cl=_setCompLocs(cspec, need);
               const ty0=y+TOP+S/2+offY;
+              _drawFloors(cl.floors||[], y+TOP+offY+_setCompBlockH(sc,item.qty)/2); // 세트: 구성품마다 피킹층
               ctx.font='21px "Malgun Gothic",Arial,sans-serif'; ctx.textAlign='left';
               ctx.fillStyle='#BF360C';
               ctx.fillText(_pickTruncate(ctx,'▷ '+slabel,cSpecMid-cSpec.x-14), cSpec.x+8, ty0);
@@ -9714,7 +9764,7 @@ async function _renderPickingImages(items, fileName, opts){
                   if(j===cl.list.length-1&&cl.more) text+=` 외 ${cl.more}곳`;
                   if(cl.cached&&j===0) text+=' *';
                   ctx.font=(o.hl?'bold ':'')+'21px "Malgun Gothic",Arial,sans-serif';
-                  text=_pickTruncate(ctx,text,cQty.x-cSpecMid-12);
+                  text=_pickTruncate(ctx,text,cFloor.x-cSpecMid-12);
                   if(o.hl){
                     const tw=ctx.measureText(text).width;
                     ctx.fillStyle=_HLCOLOR[_locType(ld)]||_HLCOLOR.other;
@@ -10401,16 +10451,15 @@ document.getElementById('basedata-ref-fi').addEventListener('change',function(e)
         const ws4=wb.Sheets[setn];
         const rng4=XLSX.utils.decode_range(ws4['!ref']||'A1');
         const hr=_findHeaderRow(ws4,rng4,'SPEC',3);
-        let specMoCol=-1, qtyCol=-1;
+        let specMoCol=-1;
+        const qtyCol=_setQtyCol(ws4,rng4,hr);
         for(let c=0;c<=rng4.e.c;c++){
           const cell=ws4[XLSX.utils.encode_cell({r:hr,c})];
           const h=cell?String(cell.v||'').trim():'';
           if(h.includes('SPEC')&&h.includes('모')){ specMoCol=c; }
           else if(specMoCol<0&&h.includes('모')) specMoCol=c;
-          if(qtyCol<0&&(h.includes('수량')||h.toLowerCase().includes('qty'))) qtyCol=c;
         }
         if(specMoCol<0) specMoCol=1;
-        if(qtyCol<0) qtyCol=7;
         const _addComp=(parentSpec, parentCode, childSpec, qty)=>{
           const entry={spec:childSpec, qty};
           if(!setComponentMap[parentSpec]) setComponentMap[parentSpec]=[];
@@ -10436,13 +10485,13 @@ document.getElementById('basedata-ref-fi').addEventListener('change',function(e)
           const cMo=ws4[XLSX.utils.encode_cell({r:R,c:specMoCol})];
           const cD=ws4[XLSX.utils.encode_cell({r:R,c:3})];
           const cE=ws4[XLSX.utils.encode_cell({r:R,c:4})];
-          const cQty=qtyCol>=0?ws4[XLSX.utils.encode_cell({r:R,c:qtyCol})]:null;
+          const cQty=ws4[XLSX.utils.encode_cell({r:R,c:qtyCol})];
           if(!cMo||(!cD&&!cE)) continue;
           const parentSpec=String(cMo.v||'').trim();
           const parentCode=cA0&&cA0.v ? normId(String(cA0.v).trim()) : '';
           const rawChild=cD&&cD.v ? String(cD.v).trim() : (cE&&cE.v ? String(cE.v).trim() : '');
           const childSpec=normId(rawChild);
-          const childQty=cQty&&cQty.v ? (parseInt(cQty.v)||1) : 1;
+          const childQty=_setQtyVal(cQty);
           if(!parentSpec||!childSpec) continue;
           _addComp(parentSpec, parentCode, childSpec, childQty);
         }
