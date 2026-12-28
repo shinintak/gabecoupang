@@ -842,7 +842,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           · 랙이 <b>CP · LO · IQ</b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
           · 같은 층에 입고일이 2개 이상이면 <b>빠른 날짜부터</b> 출고합니다(3층은 날짜가 같으면 엑셀의 지정 피킹 위치 먼저).<br>
           · 인쇄물의 「→ 수량」은 <b>여러 위치에서 나눠 꺼낼 때만</b> 표시합니다(한 곳이면 「출고수량」 칸과 같아서 생략).<br>
-          · 박스 입수량은 <b>쿠팡 기초데이터 「3.바코드 확인」 시트 J열</b>에서만 가져옵니다(롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
+          · 박스 입수량은 <b>기초데이터 업로드 1-1 쿠팡 상품 파일의 「Box 내 총수량」</b>에서만 가져옵니다(롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
         </p>
       </details>
     </div>
@@ -957,7 +957,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <span class="bc-chip lt">롯데마트 상품 <span class="n" id="bc-cnt-lt">0</span>건</span>
         <span class="bc-chip up">추가 업로드 <span class="n" id="bc-cnt-up">0</span>건</span>
       </div>
-      <p class="bc-tip">쿠팡 <b>기초데이터 업로드</b>(바코드 확인 시트)와 롯데마트 <b>데이터업로드</b>(상품리스트)에 등록된 바코드를 자동으로 불러옵니다. 그 외 바코드는 "바코드 확인" 시트(SKU ID / 상품명 / 바코드)가 있는 엑셀로 추가 업로드할 수 있으며, 전 계정에 동기화됩니다.</p>
+      <p class="bc-tip">쿠팡 <b>기초데이터 업로드</b>(1-1 쿠팡 상품)와 롯데마트 <b>데이터업로드</b>(상품리스트)에 등록된 바코드를 자동으로 불러옵니다. 그 외 바코드는 "바코드 확인" 시트(SKU ID / 상품명 / 바코드)가 있는 엑셀로 추가 업로드할 수 있으며, 전 계정에 동기화됩니다.</p>
       <div class="bc-row" style="margin-top:10px;">
         <div class="bc-field">
           <label>추가 바코드 엑셀(.xlsx) 업로드</label>
@@ -1734,20 +1734,36 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
     <button class="back-btn" onclick="closeBaseDataPage()">← 돌아가기</button>
     <span style="font-size:14px;font-weight:800;color:#1B2559;">▥ 기초데이터 업로드</span>
   </div>
-  <div style="padding:20px 24px;max-width:900px;">
+  <div style="padding:20px 24px;max-width:1100px;">
     <p style="font-size:12px;color:#A0AEC0;margin-bottom:16px;">발주리스트를 매번 올릴 때마다 같이 딸려있는, 상품이 추가되지 않는 한 잘 안 바뀌는 고정 데이터를 여기서 따로 올려두면, 이후 발주리스트만 가볍게 재업로드해도 이 데이터가 계속 유지됩니다.</p>
 
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
       <div class="card" style="flex:1;min-width:320px;margin-bottom:0;">
-        <p class="sec-label">1</p>
-        <p class="sec-title">발주리스트 데이터</p>
-        <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">SKU ID·세트구성·바코드 시트가 포함된 파일 (재고·세트구성·상품명 등)</p>
-        <div class="drop-zone" id="basedata-ref-dz" onclick="document.getElementById('basedata-ref-fi').click()">
-          <p id="basedata-ref-dz-text">클릭하여 파일 선택</p>
-          <small>.xlsx, .xls — "SKU ID" / "세트구성" / "바코드 확인" 시트 자동 인식</small>
+        <p class="sec-label">1-1</p>
+        <p class="sec-title">쿠팡 상품 데이터</p>
+        <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">서플라이어허브 상품공급상태관리에서 받은 파일 그대로 (gabefamily_sku_download_….xlsx) — 상품명·바코드·입수량·발주가능상태 사용</p>
+        <div class="drop-zone" id="basedata-cp-dz" onclick="document.getElementById('basedata-cp-fi').click()">
+          <p>클릭하여 파일 선택</p>
+          <small>.xlsx, .xls — SKU ID · 상품명 · 바코드 · 발주가능상태 · Box 내 총수량 컬럼 자동 인식</small>
         </div>
-        <input type="file" id="basedata-ref-fi" accept=".xlsx,.xls" style="display:none">
+        <input type="file" id="basedata-cp-fi" accept=".xlsx,.xls" style="display:none">
         <div id="basedata-ref-summary" style="font-size:12px;color:#4A5568;margin-top:10px;"></div>
+        <div style="font-size:11px;color:#A0AEC0;margin-top:8px;">처음 한 번만: <a href="#" onclick="document.getElementById('basedata-ref-fi').click();return false;" style="color:#2B6CB0;">예전 기초데이터 파일(1.SKU ID·3.바코드 확인)에서 SPEC·바코드부착여부 가져오기</a></div>
+        <input type="file" id="basedata-ref-fi" accept=".xlsx,.xls" style="display:none">
+      </div>
+
+      <div class="card" style="flex:1;min-width:320px;margin-bottom:0;">
+        <p class="sec-label">1-2</p>
+        <p class="sec-title">세트구성 데이터</p>
+        <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">ERP 세트BOM리스트조회 엑셀 — 세트상품의 구성품과 필요 수량((모)단위소요량)</p>
+        <div class="drop-zone" onclick="document.getElementById('basedata-set-fi').click()">
+          <p>클릭하여 파일 선택</p>
+          <small>.xlsx, .xls — SPEC(모) · SPEC(자) · (모)단위소요량 컬럼 자동 인식</small>
+        </div>
+        <input type="file" id="basedata-set-fi" accept=".xlsx,.xls" style="display:none">
+        <button type="button" id="erp-set-btn" onclick="erpAutoStart('set')" style="width:100%;margin-top:8px;padding:9px 10px;border:none;border-radius:8px;background:#2B6CB0;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">⬇ ERP에서 자동으로 받기</button>
+        <div id="erp-set-status" style="display:none;font-size:12px;line-height:1.55;margin-top:8px;padding:8px 10px;border-radius:8px;white-space:pre-line;"></div>
+        <div id="basedata-set-summary" style="font-size:12px;color:#4A5568;margin-top:10px;"></div>
       </div>
 
       <div class="card" style="flex:1;min-width:320px;margin-bottom:0;">
@@ -1770,10 +1786,23 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           <p>클릭하여 파일 선택</p>
           <small>.xlsx, .xls — SPEC · 품명 · PDA 수량 · 창고명 · 랙 · 열 · 단 · 유통기한 · 수량 컬럼 자동 인식</small>
         </div>
-        <button type="button" id="erp-auto-btn" onclick="erpStockAutoStart()" style="width:100%;margin-top:8px;padding:9px 10px;border:none;border-radius:8px;background:#2B6CB0;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">⬇ ERP에서 자동으로 받기</button>
+        <button type="button" id="erp-auto-btn" onclick="erpAutoStart('stock')" style="width:100%;margin-top:8px;padding:9px 10px;border:none;border-radius:8px;background:#2B6CB0;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">⬇ ERP에서 자동으로 받기</button>
         <div id="erp-auto-status" style="display:none;font-size:12px;line-height:1.55;margin-top:8px;padding:8px 10px;border-radius:8px;white-space:pre-line;"></div>
         <div id="basedata-loc-summary" style="font-size:12px;color:#4A5568;margin-top:10px;"></div>
       </div>
+    </div>
+
+    <!-- 신상품 등록: SPEC 연결 + 바코드부착여부(쿠팡 파일에 없는 항목이라 직접 선택) -->
+    <div class="card" id="basedata-reg-card" style="margin-bottom:16px;">
+      <p class="sec-title">상품 등록 · 수정 <span id="bd-reg-count" style="font-size:12px;font-weight:700;color:#C53030;"></span></p>
+      <p style="font-size:12px;color:#A0AEC0;margin-bottom:.6rem;">쿠팡 파일에 없는 두 가지를 여기서 정합니다. <b>SPEC</b>은 ERP 상품과 연결할 코드이고, <b>바코드부착여부</b>는 O·X를 직접 눌러 주세요. 고친 뒤 「저장」을 눌러야 팀 전체에 반영됩니다.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px;">
+        <input id="bd-reg-q" type="text" placeholder="등록된 상품 찾기 (상품명 · SKU ID · SPEC · 바코드)" autocomplete="off" oninput="renderBdReg()" style="flex:1;min-width:240px;padding:7px 10px;border:1px solid #E0E5FF;border-radius:8px;font-size:12px;">
+        <label style="display:flex;gap:4px;align-items:center;color:#4A5568;"><input type="checkbox" id="bd-reg-all" onchange="renderBdReg()"> 일시중단·불가 상품도 보기</label>
+        <button type="button" id="bd-reg-save" onclick="saveBdReg()" disabled style="padding:7px 16px;border:none;border-radius:8px;background:#065F46;color:#fff;font-size:12px;font-weight:700;cursor:pointer;opacity:.45;">저장</button>
+      </div>
+      <div id="bd-reg-table" style="max-height:460px;overflow:auto;"></div>
+      <datalist id="bd-reg-dl"></datalist>
     </div>
   </div>
 </div>
@@ -3653,24 +3682,9 @@ let barcodeAttachMap={}; // SKU ID → 'O'|'X' (바코드 확인 시트 A→D �
 let specBoxQtyMap={};   // SPEC → Box 내 총수량 (바코드 확인 시트 J열)
 
 // ── 기초데이터(발주리스트와 별개로 저장되는 고정 참조데이터) ──
-const BASEDATA_REF_KEY='gabe_basedata_ref_v1';       // SKU ID·세트구성·바코드 (button 1)
+const BASEDATA_REF_KEY='gabe_basedata_ref_v1';       // SKU ID·세트구성·바코드 (1-1, 1-2)
 const BASEDATA_MARGIN_KEY='gabe_basedata_margin_v1'; // 마진율 (button 2)
 
-function basedataRefSave(fileName){
-  const snapshot={
-    skuErpMap:Object.assign({},skuErpMap),
-    skuNameMap:Object.assign({},skuNameMap),
-    setComponentMap:Object.assign({},setComponentMap),
-    setComponentQtyMap:Object.assign({},setComponentQtyMap),
-    skuBarcodeMap:Object.assign({},skuBarcodeMap),
-    barcodeAttachMap:Object.assign({},barcodeAttachMap),
-    specBoxQtyMap:Object.assign({},specBoxQtyMap),
-    fileName, savedAt:new Date().toISOString()
-  };
-  try{ localStorage.setItem(BASEDATA_REF_KEY,JSON.stringify(snapshot)); }catch(e){ alert('저장 용량이 초과되었습니다.'); }
-  _sharedWrite(BASEDATA_REF_KEY,snapshot);
-  return snapshot;
-}
 function basedataRefLoad(){ try{ return JSON.parse(localStorage.getItem(BASEDATA_REF_KEY)||'null'); }catch(e){ return null; } }
 
 // 기초데이터 마진율(최신 업로드 파일 값) — 발주파일 마진율 시트·세션 저장값보다 우선 적용
@@ -9685,15 +9699,21 @@ async function _importFullStockLocFile(file, auto){
         +(ok?'서버에 저장되어 다른 PC·계정에도 자동 반영됩니다.':'⚠ 서버 저장 실패(오프라인/연결 끊김) — 이 PC에만 저장됨. 다시 로그인 후 재등록해 주세요.')};
 }
 
-// ── ERP에서 전체 재고 자동 받기: 이 PC의 「GABE 재고 도우미」(localhost)가 ERP를 조작해 엑셀을 받고, 완성되면 위 등록 함수로 바로 등록 ──
+// ── ERP에서 전체 재고·세트구성 자동 받기: 이 PC의 「GABE 재고 도우미」(localhost)가 ERP를 조작해 엑셀을 받고, 완성되면 위 등록 함수로 바로 등록 ──
 // 웹페이지는 ERP를 직접 누를 수 없어 도우미가 필요. 진행 중인 작업 번호는 이 PC에만 기억(_ERP_AUTO_KEY, 서버 저장 안 함)
 const _ERP_AUTO_URL='http://localhost:18760';
 const _ERP_AUTO_KEY='gabe_erp_auto_job';
-let _erpAutoTimer=null, _erpAutoBusy=false;
+const _ERP_AUTO={
+  stock:{st:'erp-auto-status', btn:'erp-auto-btn', name:'전체재고(자동).xlsx', ask:'ERP에서 전체 재고를 자동으로 받을까요?\n\n· 약 10분 걸리고, 그동안 이 PC의 ERP와 새로 열리는 엑셀은 만지지 마세요.\n· 완성되면 자동으로 등록되어 팀 전체에 반영됩니다.',
+    put:(f,j)=>_importFullStockLocFile(f,{at:new Date(j.stockAt).getTime()})},
+  set:{st:'erp-set-status', btn:'erp-set-btn', name:'세트구성(자동).xlsx', ask:'ERP에서 세트구성을 자동으로 받을까요?\n\n· 그동안 이 PC의 ERP와 새로 열리는 엑셀은 만지지 마세요.\n· 완성되면 자동으로 등록되어 팀 전체에 반영됩니다.',
+    put:(f,j)=>importSetBom(f,{at:new Date(j.stockAt).getTime(),rows:Number(j.total)||0})}
+};
+let _erpAutoTimer=null, _erpAutoBusy=false, _erpAutoType='stock';
 function _erpAutoShow(kind, text){
-  const el=document.getElementById('erp-auto-status'), btn=document.getElementById('erp-auto-btn');
-  const run=kind==='run'||kind==='attn';
-  if(btn){ btn.disabled=run; btn.style.opacity=run?'.55':'1'; btn.style.cursor=run?'default':'pointer'; btn.textContent=run?'ERP에서 받는 중…':'⬇ ERP에서 자동으로 받기'; }
+  const cfg=_ERP_AUTO[_erpAutoType], el=document.getElementById(cfg.st), run=kind==='run'||kind==='attn';
+  Object.values(_ERP_AUTO).forEach(c=>{ const btn=document.getElementById(c.btn); if(!btn) return; // ERP는 하나라 받는 동안 두 버튼 모두 잠금
+    btn.disabled=run; btn.style.opacity=run?'.55':'1'; btn.style.cursor=run?'default':'pointer'; btn.textContent=run&&c===cfg?'ERP에서 받는 중…':'⬇ ERP에서 자동으로 받기'; });
   if(!el) return;
   const c={run:['#EBF4FF','#2A4365'],attn:['#FFFBEB','#92400E'],ok:['#ECFDF5','#065F46'],err:['#FFF5F5','#C53030']}[kind];
   el.style.display=text?'block':'none'; if(c){ el.style.background=c[0]; el.style.color=c[1]; }
@@ -9705,17 +9725,19 @@ async function _erpAutoCall(path, opt){
   finally{ clearTimeout(t); }
 }
 const _ERP_AUTO_NOHELPER='이 PC의 「재고 도우미」에 연결하지 못했습니다.\n1) ERP를 쓰는 PC에서 「재고도우미_설치.bat」을 한 번 실행하고 「예」를 눌러 주세요. 이미 설치했다면 PC를 다시 켜 주세요.\n2) 브라우저가 로컬 네트워크(이 기기의 앱) 접근을 물으면 「허용」을 눌러 주세요.';
-async function erpStockAutoStart(){
+async function erpAutoStart(type){
   if(_erpAutoBusy||_erpAutoTimer) return;
-  _erpAutoBusy=true;
+  _erpAutoBusy=true; _erpAutoType=type;
   try{
     _erpAutoShow('run','도우미 연결 중…');
     let st;
     try{ st=await (await _erpAutoCall('/status')).json(); }catch(e){ _erpAutoShow('err',_ERP_AUTO_NOHELPER); return; }
     const running=st.job&&(st.job.state==='running'||st.job.state==='attention');
-    if(!running&&!confirm('ERP에서 전체 재고를 자동으로 받을까요?\n\n· 약 10분 걸리고, 그동안 이 PC의 ERP와 새로 열리는 엑셀은 만지지 마세요.\n· 완성되면 자동으로 등록되어 팀 전체에 반영됩니다.')){ _erpAutoShow('',''); return; }
-    const j=running?st:await (await _erpAutoCall('/start',{method:'POST'})).json();
-    localStorage.setItem(_ERP_AUTO_KEY, j.job.jobId);
+    if(type==='set'&&!(st.types||[]).includes('set')){ _erpAutoShow('err','이 PC의 재고 도우미가 예전 버전이라 세트구성을 받을 수 없습니다.\n「재고도우미_설치.bat」을 다시 한 번 실행해 주세요.'); return; }
+    if(running&&(st.job.type||'stock')!==type){ _erpAutoShow('err','ERP에서 '+(type==='set'?'전체 재고를':'세트구성을')+' 받는 중입니다. 끝난 뒤 다시 눌러 주세요.'); return; }
+    if(!running&&!confirm(_ERP_AUTO[type].ask)){ _erpAutoShow('',''); return; }
+    const j=running?st:await (await _erpAutoCall('/start'+(type==='set'?'?type=set':''),{method:'POST'})).json();
+    localStorage.setItem(_ERP_AUTO_KEY, j.job.jobId+'|'+type);
     _erpAutoWatch();
   }catch(e){ _erpAutoShow('err','시작하지 못했습니다: '+e.message); }
   finally{ _erpAutoBusy=false; }
@@ -9724,9 +9746,10 @@ function _erpAutoResume(){ if(!_erpAutoTimer&&!_erpAutoBusy&&localStorage.getIte
 function _erpAutoWatch(){
   clearTimeout(_erpAutoTimer);
   let miss=0;
+  const t0=String(localStorage.getItem(_ERP_AUTO_KEY)||'').split('|')[1]; _erpAutoType=_ERP_AUTO[t0]?t0:'stock';
   const stop=(kind,text)=>{ _erpAutoTimer=null; localStorage.removeItem(_ERP_AUTO_KEY); _erpAutoShow(kind,text); };
   const tick=async()=>{
-    const id=localStorage.getItem(_ERP_AUTO_KEY);
+    const id=String(localStorage.getItem(_ERP_AUTO_KEY)||'').split('|')[0];
     if(!id){ _erpAutoTimer=null; _erpAutoShow('',''); return; }
     let j=null;
     try{ j=(await (await _erpAutoCall('/status')).json()).job; miss=0; }
@@ -9739,8 +9762,8 @@ function _erpAutoWatch(){
         _erpAutoShow('run','받은 파일 등록 중…');
         try{
           const buf=await (await _erpAutoCall('/file')).arrayBuffer();
-          const name=String(j.file||'').split(/[\\/]/).pop()||'전체재고(자동).xlsx';
-          const res=await _importFullStockLocFile(new File([buf],name),{at:new Date(j.stockAt).getTime()});
+          const name=String(j.file||'').split(/[\\/]/).pop()||_ERP_AUTO[_erpAutoType].name;
+          const res=await _ERP_AUTO[_erpAutoType].put(new File([buf],name),j);
           stop(res.ok?'ok':'err',(res.ok?'✅ ':'')+res.msg);
         }catch(e){ stop('err','등록 실패: '+_fullStockErrText(e)+(j.file?'\n받은 파일은 남아 있습니다. 위 칸에서 직접 선택해 등록할 수 있습니다.\n'+j.file:'')); }
         return;
@@ -10689,11 +10712,22 @@ function renderBaseDataSummary(){
   const marginEl=document.getElementById('basedata-margin-summary');
   const ref=basedataRefLoad();
   if(refEl){
+    const n=k=>Object.keys((ref&&ref[k])||{}).length.toLocaleString('ko-KR'), cp=ref&&ref.cp;
     refEl.innerHTML=ref
-      ? `SKU매핑 ${Object.keys(ref.skuErpMap||{}).length.toLocaleString('ko-KR')}개 · 세트구성 ${Object.keys(ref.setComponentMap||{}).length.toLocaleString('ko-KR')}개 · 바코드 ${Object.keys(ref.skuBarcodeMap||{}).length.toLocaleString('ko-KR')}개<br>
-         <span style="color:#A0AEC0;">${ref.fileName||''} · ${_fmtBaseDataTs(ref.savedAt)} 저장</span>`
+      ? `상품 ${n('skuBarcodeMap')}개 · SPEC 연결 ${n('skuErpMap')}개 · 부착여부 ${n('barcodeAttachMap')}개<br>`
+        +(cp?`쿠팡 파일 기준 <b>${_fmtBaseDataTs(new Date(cp.at).toISOString())}</b><br><span style="color:#A0AEC0;">${_bdEsc(cp.file)} · ${_fmtBaseDataTs(cp.savedAt)} 저장</span>`
+            :`<span style="color:#A0AEC0;">${_bdEsc(ref.fileName||'')} · ${_fmtBaseDataTs(ref.savedAt)} 저장</span>`)
+        +(_bdLastBox?`<details style="margin-top:6px;"><summary style="cursor:pointer;color:#92400E;">방금 바뀐 입수량 ${_bdLastBox.length}개 보기</summary><div style="max-height:220px;overflow:auto;font-size:11px;line-height:1.6;">${_bdLastBox.map(x=>_bdEsc((x.spec||x.id)+' · '+x.nm)+' <b>'+x.a+' → '+x.b+'</b>').join('<br>')}</div></details>`:'')
       : '<span style="color:#A0AEC0;">저장된 데이터가 없습니다.</span>';
   }
+  const setEl=document.getElementById('basedata-set-summary');
+  if(setEl){
+    const s=ref&&ref.set, k=Object.keys((ref&&ref.setComponentMap)||{}).length;
+    setEl.innerHTML=s
+      ? `세트 ${_fmtN(s.count)}개 · 구성품 ${_fmtN(s.rows)}줄<br>ERP 파일 기준 <b>${_fmtBaseDataTs(new Date(s.at).toISOString())}</b><br><span style="color:#A0AEC0;">${_bdEsc(s.file)} · ${_fmtBaseDataTs(s.savedAt)} 저장</span>`
+      : k?`세트구성 ${_fmtN(k)}개<br><span style="color:#A0AEC0;">예전 기초데이터 파일에서 저장된 값</span>`:'<span style="color:#A0AEC0;">저장된 데이터가 없습니다.</span>';
+  }
+  renderBdReg();
   if(marginEl){
     marginEl.innerHTML=(()=>{
       const mg=basedataMarginLoad();
@@ -10725,129 +10759,241 @@ function _findHeaderRow(ws, rng, keyword, maxScan){
   return 0;
 }
 
-document.getElementById('basedata-ref-fi').addEventListener('change',function(e){
-  const file=e.target.files[0]; if(!file) return;
-  const reader=new FileReader();
-  reader.onload=function(ev){
-    try{
-      const wb=XLSX.read(ev.target.result,{type:'array',cellNF:true});
+// ── 기초데이터 1-1 쿠팡 상품 · 1-2 세트구성 ──
+// 저장은 모두 gabe_basedata_ref_v1 한 곳. 지금 화면의 전역 맵(불러온 과거 세션 값일 수 있음)이 아니라 서버의 최신 저장본에 이번 변경만 얹어 저장
+// ref 추가 항목: skuStat{SKU:불가|일시중단}(정상은 저장 안 함), regIds{SKU:1}(이 화면에서 직접 등록·수정), cp{at,file,savedAt,count}, set{at,file,savedAt,rows,count}
+let _bdEdit={};      // SKU → {spec, flag} 저장 전 수정값
+let _bdLastBox=null; // 방금 올린 쿠팡 파일의 입수량 변경 목록(화면 표시용)
+const _bdEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const _BD_FAIL='⚠ 서버 저장 실패(오프라인/연결 끊김) — 이 PC에만 저장됨. 다시 로그인 후 한 번 더 저장해 주세요.';
 
-      // 1. SKU ID 시트: A=SKU ID, C=SPEC, D=쿠팡 상품명
-      // (파일에 따라 헤더행이 아예 없이 1행부터 바로 데이터인 경우가 있어, A1이 숫자면 헤더 없음으로 판단)
-      const sn=wb.SheetNames.find(n=>n.includes('SKU ID'))||wb.SheetNames.find(n=>n.includes('SKU'))||'';
-      if(sn){
-        const ws=wb.Sheets[sn];
-        const rng=XLSX.utils.decode_range(ws['!ref']||'A1');
-        const a1=ws[XLSX.utils.encode_cell({r:0,c:0})];
-        const noHeader = a1 && !isNaN(parseFloat(a1.v)) && String(a1.v).trim()!=='';
-        const hr = noHeader ? -1 : _findHeaderRow(ws,rng,'SKU',3);
-        for(let R=hr+1;R<=rng.e.r;R++){
-          const cA=ws[XLSX.utils.encode_cell({r:R,c:0})];
-          const cC=ws[XLSX.utils.encode_cell({r:R,c:2})];
-          const cD=ws[XLSX.utils.encode_cell({r:R,c:3})];
-          if(!cA) continue;
-          const id=normId(cA.v); if(!id) continue;
-          if(cC){ const spec=String(cC.v||'').trim(); if(spec) skuErpMap[id]=spec; }
-          if(cD && cD.v){ const nm=String(cD.v).trim(); if(nm) skuNameMap[id]=nm; }
-        }
-      }
+async function _bdRefLatest(){
+  let ref=null;
+  if(_serverConnected) ref=await _sharedRead(BASEDATA_REF_KEY);
+  ref=Object.assign({},ref||basedataRefLoad()||{});
+  ['skuErpMap','skuNameMap','setComponentMap','setComponentQtyMap','skuBarcodeMap','barcodeAttachMap','specBoxQtyMap','skuStat','regIds'].forEach(k=>{ ref[k]=Object.assign({},ref[k]||{}); });
+  return ref;
+}
+async function _bdRefSave(ref){
+  ref.savedAt=new Date().toISOString();
+  localStorage.setItem(BASEDATA_REF_KEY,JSON.stringify(ref));
+  // 이번 저장본에서 빠진 세트·입수가 메모리에 남지 않게 비우고 다시 채움
+  setComponentMap={}; setComponentQtyMap={}; specBoxQtyMap={};
+  applyBaseDataToMaps();
+  _specNameCache={n:-1,map:{}};
+  const ok=await _sharedWrite(BASEDATA_REF_KEY,ref);
+  renderBaseDataSummary();
+  return ok;
+}
+// 입수량 표: SKU별 값(box)으로 SPEC별 값을 다시 만듦. 같은 SPEC에 SKU가 여러 개면 발주가능 「정상」 → 최근 SKU 값을 사용
+function _bdBuildBox(box, ref){
+  const rank=id=>({'불가':0,'일시중단':1}[ref.skuStat[id]]??2), out={}, codes={};
+  Object.keys(box).sort((a,b)=>rank(a)-rank(b)||Number(a)-Number(b)).forEach(id=>{
+    const spec=ref.skuErpMap[id]; if(!spec) return;
+    out[spec]=box[id]; const c=extractSetCode(spec); if(c) codes[c]=box[id];
+  });
+  Object.entries(codes).forEach(([c,v])=>{ if(!out[c]) out[c]=v; });
+  Object.assign(out,box);
+  return out;
+}
+// 저장본에서 SKU별 입수량만 꺼냄 (specBoxQtyMap에는 SKU와 SPEC이 함께 들어 있음)
+function _bdSkuBox(ref){
+  const box={};
+  [ref.skuBarcodeMap,ref.skuNameMap,ref.skuErpMap].forEach(m=>Object.keys(m).forEach(id=>{ if(ref.specBoxQtyMap[id]) box[id]=ref.specBoxQtyMap[id]; }));
+  return box;
+}
 
-      // 2. 세트구성 시트: SPEC(모) → 구성품 SPEC (제목행이 섞여있을 수 있어 헤더행을 직접 탐색)
-      const setn=wb.SheetNames.find(n=>n.includes('세트구성')||n.includes('세트 구성')||n.includes('구성품')||n.includes('구성'))||'';
-      if(setn){
-        setComponentMap={};
-        setComponentQtyMap={};
-        const ws4=wb.Sheets[setn];
-        const rng4=XLSX.utils.decode_range(ws4['!ref']||'A1');
-        const hr=_findHeaderRow(ws4,rng4,'SPEC',3);
-        let specMoCol=-1;
-        const qtyCol=_setQtyCol(ws4,rng4,hr);
-        for(let c=0;c<=rng4.e.c;c++){
-          const cell=ws4[XLSX.utils.encode_cell({r:hr,c})];
-          const h=cell?String(cell.v||'').trim():'';
-          if(h.includes('SPEC')&&h.includes('모')){ specMoCol=c; }
-          else if(specMoCol<0&&h.includes('모')) specMoCol=c;
-        }
-        if(specMoCol<0) specMoCol=1;
-        const _addComp=(parentSpec, parentCode, childSpec, qty)=>{
-          const entry={spec:childSpec, qty};
-          if(!setComponentMap[parentSpec]) setComponentMap[parentSpec]=[];
-          setComponentMap[parentSpec].push(childSpec);
-          if(!setComponentQtyMap[parentSpec]) setComponentQtyMap[parentSpec]=[];
-          setComponentQtyMap[parentSpec].push(entry);
-          if(parentCode && parentCode!==parentSpec){
-            if(!setComponentMap[parentCode]) setComponentMap[parentCode]=[];
-            setComponentMap[parentCode].push(childSpec);
-            if(!setComponentQtyMap[parentCode]) setComponentQtyMap[parentCode]=[];
-            setComponentQtyMap[parentCode].push(entry);
-          }
-          const sc=extractSetCode(parentSpec);
-          if(sc && sc!==parentSpec && sc!==parentCode){
-            if(!setComponentMap[sc]) setComponentMap[sc]=[];
-            setComponentMap[sc].push(childSpec);
-            if(!setComponentQtyMap[sc]) setComponentQtyMap[sc]=[];
-            setComponentQtyMap[sc].push(entry);
-          }
-        };
-        for(let R=hr+1;R<=rng4.e.r;R++){
-          const cA0=ws4[XLSX.utils.encode_cell({r:R,c:0})];
-          const cMo=ws4[XLSX.utils.encode_cell({r:R,c:specMoCol})];
-          const cD=ws4[XLSX.utils.encode_cell({r:R,c:3})];
-          const cE=ws4[XLSX.utils.encode_cell({r:R,c:4})];
-          const cQty=ws4[XLSX.utils.encode_cell({r:R,c:qtyCol})];
-          if(!cMo||(!cD&&!cE)) continue;
-          const parentSpec=String(cMo.v||'').trim();
-          const parentCode=cA0&&cA0.v ? normId(String(cA0.v).trim()) : '';
-          const rawChild=cD&&cD.v ? String(cD.v).trim() : (cE&&cE.v ? String(cE.v).trim() : '');
-          const childSpec=normId(rawChild);
-          const childQty=_setQtyVal(cQty);
-          if(!parentSpec||!childSpec) continue;
-          _addComp(parentSpec, parentCode, childSpec, childQty);
-        }
-        _dedupeSetComponentMaps();
-      }
+async function importCoupangSku(file){
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  const nz=v=>String(v==null?'':v).replace(/\s/g,'').toUpperCase();
+  const h=aoa.slice(0,10).findIndex(r=>r.some(v=>nz(v)==='SKUID'));
+  if(h<0) throw new Error('「SKU ID」 제목줄을 찾지 못했습니다. 서플라이어허브에서 받은 파일이 맞는지 확인해 주세요.');
+  const hd=aoa[h].map(nz), C={id:hd.indexOf('SKUID'),nm:hd.indexOf('상품명'),bc:hd.indexOf('바코드'),st:hd.indexOf('발주가능상태'),box:hd.indexOf('BOX내총수량')};
+  const miss=Object.entries({nm:'상품명',bc:'바코드',st:'발주가능상태',box:'Box 내 총수량'}).filter(([k])=>C[k]<0).map(([,v])=>v);
+  if(miss.length) throw new Error('파일에 없는 항목: '+miss.join(', ')+'\n쿠팡 사이트에서 받은 파일이 맞는지 확인해 주세요. 저장하지 않았습니다.');
+  const rows=[], seen=new Set();
+  aoa.slice(h+1).forEach(r=>{
+    const id=normId(r[C.id]); if(!/^\d+$/.test(id)||seen.has(id)) return; seen.add(id);
+    rows.push({id,nm:String(r[C.nm]).trim(),bc:String(r[C.bc]).trim(),st:String(r[C.st]).trim(),box:parseFloat(String(r[C.box]).replace(/,/g,''))||0});
+  });
+  if(!rows.length) throw new Error('상품 줄을 찾지 못했습니다.');
+  const ref=await _bdRefLatest(), box=_bdSkuBox(ref), had=Object.keys(ref.skuBarcodeMap).length;
+  const isNew=[], boxCh=[], bcCh=[];
+  rows.forEach(r=>{
+    if(!ref.skuBarcodeMap[r.id]&&!ref.skuNameMap[r.id]) isNew.push(r);
+    else{
+      if(r.box&&box[r.id]&&box[r.id]!==r.box) boxCh.push({id:r.id,nm:r.nm,spec:ref.skuErpMap[r.id]||'',a:box[r.id],b:r.box});
+      if(r.bc&&ref.skuBarcodeMap[r.id]&&ref.skuBarcodeMap[r.id]!==r.bc) bcCh.push({id:r.id,nm:r.nm,a:ref.skuBarcodeMap[r.id],b:r.bc});
+    }
+  });
+  const few=had&&rows.length<had*0.8;
+  if(!confirm((few?'⚠ 상품 수가 저장된 것보다 많이 적습니다 ('+_fmtN(had)+'개 → '+_fmtN(rows.length)+'개). 일부만 받은 파일이 아닌지 확인해 주세요.\n\n':'')
+    +'쿠팡 상품 '+_fmtN(rows.length)+'개를 적용할까요?\n\n· 처음 보는 상품 '+isNew.length+'개\n· 입수량이 바뀌는 상품 '+boxCh.length+'개\n· 바코드가 바뀌는 상품 '+bcCh.length+'개'
+    +(bcCh.length?'\n'+bcCh.slice(0,5).map(x=>'   '+x.id+' '+x.a+' → '+x.b).join('\n'):'')+'\n\nSPEC과 바코드부착여부는 그대로 유지됩니다.')) return null;
+  rows.forEach(r=>{
+    if(r.nm) ref.skuNameMap[r.id]=r.nm;
+    if(r.bc) ref.skuBarcodeMap[r.id]=r.bc;
+    if(r.box) box[r.id]=r.box;
+    if(r.st==='불가'||r.st==='일시중단') ref.skuStat[r.id]=r.st; else delete ref.skuStat[r.id];
+  });
+  ref.specBoxQtyMap=_bdBuildBox(box,ref);
+  ref.cp={at:file.lastModified||Date.now(),file:file.name,savedAt:new Date().toISOString(),count:rows.length};
+  _bdLastBox=boxCh.length?boxCh:null;
+  const ok=await _bdRefSave(ref), need=_bdPending(ref).length;
+  return '쿠팡 상품 '+_fmtN(rows.length)+'개 저장 완료\n입수량 변경 '+boxCh.length+'개 · 바코드 변경 '+bcCh.length+'개'
+    +(need?'\n\nSPEC 또는 바코드부착여부를 정해야 할 상품이 '+need+'개 있습니다. 아래 「상품 등록 · 수정」에서 선택해 주세요.':'')+(ok?'':'\n\n'+_BD_FAIL);
+}
 
-      // 3. 바코드 확인 시트: A=SKU ID, C=바코드, D=부착여부, J=Box내총수량
-      const bcn=wb.SheetNames.find(n=>n.includes('바코드 확인')||n.includes('바코드확인'))||'';
-      if(bcn){
-        const wsBC=wb.Sheets[bcn];
-        const rngBC=XLSX.utils.decode_range(wsBC['!ref']||'A1');
-        const hr=_findHeaderRow(wsBC,rngBC,'SKU',3);
-        for(let R=hr+1;R<=rngBC.e.r;R++){
-          const row=[];
-          for(let C=0;C<=Math.min(rngBC.e.c,9);C++){
-            const cell=wsBC[XLSX.utils.encode_cell({r:R,c:C})];
-            row.push(cell!=null?String(cell.v??''):'');
-          }
-          const sid=normId(row[0]);
-          const bc=String(row[2]||'').trim();
-          const flag=String(row[3]||'').trim().toUpperCase();
-          const boxQty=parseFloat(row[9])||0;
-          if(sid){
-            if(bc) skuBarcodeMap[sid]=bc;
-            if(flag) barcodeAttachMap[sid]=flag;
-            if(boxQty){
-              specBoxQtyMap[sid]=boxQty;
-              const spec=skuErpMap[sid]||'';
-              if(spec){
-                specBoxQtyMap[spec]=boxQty;
-                const code=extractSetCode(spec);
-                if(code && !specBoxQtyMap[code]) specBoxQtyMap[code]=boxQty;
-              }
-            }
-          }
-        }
-      }
+// 예전 통합 파일: SPEC·바코드부착여부만 가져옴(이 화면에서 직접 등록한 상품은 유지). 이름·바코드·입수는 쿠팡 파일을 아직 안 올렸거나 없는 상품만 채움
+async function importOldBaseFile(file){
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  const find=k=>wb.SheetNames.find(n=>n.replace(/\s/g,'').includes(k));
+  const s1=find('SKUID'), s3=find('바코드확인'), rowsOf=n=>n?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}):[];
+  if(!s1&&!s3) throw new Error('「SKU ID」·「바코드 확인」 시트를 찾지 못했습니다.');
+  const ref=await _bdRefLatest(), box=_bdSkuBox(ref), S=v=>String(v==null?'':v).trim(), fresh=!ref.cp;
+  let nSpec=0, nFlag=0, bad=0;
+  rowsOf(s1).forEach(r=>{
+    const id=normId(r[0]); if(!/^\d+$/.test(id)) return;
+    const spec=S(r[2]), nm=S(r[3]);
+    if(spec&&!ref.regIds[id]){ ref.skuErpMap[id]=spec; nSpec++; }
+    if(nm&&(fresh||!ref.skuNameMap[id])) ref.skuNameMap[id]=nm;
+  });
+  rowsOf(s3).forEach(r=>{
+    const id=normId(r[0]); if(!/^\d+$/.test(id)) return;
+    const bc=S(r[2]), flag=S(r[3]).toUpperCase(), q=parseFloat(r[9])||0;
+    if(flag==='O'||flag==='X'){ if(!ref.regIds[id]){ ref.barcodeAttachMap[id]=flag; nFlag++; } } else if(flag) bad++;
+    if(bc&&(fresh||!ref.skuBarcodeMap[id])) ref.skuBarcodeMap[id]=bc;
+    if(q&&(fresh||!box[id])) box[id]=q;
+  });
+  ref.specBoxQtyMap=_bdBuildBox(box,ref); ref.fileName=file.name;
+  const ok=await _bdRefSave(ref);
+  return '예전 파일에서 가져왔습니다.\nSPEC '+_fmtN(nSpec)+'개 · 바코드부착여부 '+_fmtN(nFlag)+'개'+(bad?'\n(O·X가 아닌 부착여부 '+bad+'개는 제외)':'')+'\n세트구성은 1-2에서 따로 등록합니다.'+(ok?'':'\n\n'+_BD_FAIL);
+}
 
-      if(!sn && !setn && !bcn){ alert('SKU ID / 세트구성 / 바코드 확인 시트를 찾지 못했습니다. 시트 이름을 확인해주세요.'); return; }
-      basedataRefSave(file.name);
-      renderBaseDataSummary();
-      alert('✅ 발주리스트 데이터 저장 완료\nSKU매핑 '+Object.keys(skuErpMap).length+'개 · 세트구성 '+Object.keys(setComponentMap).length+'개 · 바코드 '+Object.keys(skuBarcodeMap).length+'개');
-    }catch(err){ alert('파일 처리 중 오류: '+err.message); }
+// 세트구성 엑셀 → {map, qty, rows, parents}. 열 위치는 제목으로 찾음(ERP에서 바로 받은 것과 예전 시트의 열 순서가 다를 수 있음)
+function _parseSetAoa(aoa){
+  const nz=v=>String(v==null?'':v).replace(/\s/g,'').toUpperCase();
+  const h=aoa.slice(0,10).findIndex(r=>r.some(v=>nz(v)==='SPEC(모)')&&r.some(v=>nz(v)==='SPEC(자)'));
+  if(h<0) throw new Error('「SPEC(모)」·「SPEC(자)」 제목줄을 찾지 못했습니다. ERP 세트BOM리스트조회 엑셀이 맞는지 확인해 주세요.');
+  const hd=aoa[h].map(nz), mo=hd.indexOf('SPEC(모)'), ja=hd.indexOf('SPEC(자)'), nm=hd.indexOf('품명(자)');
+  let q=hd.findIndex(v=>v==='(모)단위소요량'); if(q<0) q=hd.findIndex(v=>v.includes('소요량'));
+  if(q<0) throw new Error('「(모)단위소요량」 열을 찾지 못했습니다. 저장하지 않았습니다.');
+  const map={}, qty={}; let rows=0, noChild=0; const parents=new Set();
+  aoa.slice(h+1).forEach(r=>{
+    const p=String(r[mo]==null?'':r[mo]).trim(); if(!p) return;
+    const c=normId(String(r[ja]==null?'':r[ja]).trim()||(nm<0?'':String(r[nm]==null?'':r[nm]).trim()));
+    if(!c){ noChild++; return; }
+    rows++; parents.add(p);
+    const n=parseFloat(String(r[q]==null?'':r[q]).replace(/,/g,'')), e={spec:c,qty:n>0?n:1};
+    new Set([p,normId(p),extractSetCode(p)]).forEach(k=>{ if(!k) return;
+      if((qty[k]=qty[k]||[]).some(x=>x.spec===c)) return; // 같은 구성품은 한 번만
+      qty[k].push(e); (map[k]=map[k]||[]).push(c); });
+  });
+  if(!rows) throw new Error('세트 구성품 줄을 찾지 못했습니다.');
+  return {map,qty,rows,noChild,parents:parents.size};
+}
+// auto={at, rows}: ERP 자동 받기. rows = ERP 화면에 표시된 조회 건수
+async function importSetBom(file, auto){
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  const p=_parseSetAoa(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.find(n=>n.replace(/\s/g,'').includes('세트구성'))||wb.SheetNames[0]],{header:1,defval:''}));
+  if(auto&&auto.rows&&p.rows+p.noChild!==auto.rows) throw new Error('ERP 조회 '+_fmtN(auto.rows)+'건 중 '+_fmtN(p.rows+p.noChild)+'건만 들어 있어 등록하지 않았습니다. 다시 받아 주세요.');
+  const ref=await _bdRefLatest(), prev=(ref.set&&ref.set.count)||0, prevKeys=Object.keys(ref.setComponentMap).length;
+  if((prev?p.parents<prev*0.8:Object.keys(p.map).length<prevKeys*0.8)&&!confirm('세트 수가 저장된 것보다 많이 적습니다 ('+_fmtN(prev||prevKeys)+'개 → '+_fmtN(prev?p.parents:Object.keys(p.map).length)+'개).\n일부만 조회한 파일일 수 있습니다. 그래도 등록할까요?')) throw new Error('등록을 취소했습니다. 저장된 세트구성은 그대로입니다.');
+  ref.setComponentMap=p.map; ref.setComponentQtyMap=p.qty;
+  ref.set={at:(auto&&auto.at)||file.lastModified||Date.now(),file:file.name,savedAt:new Date().toISOString(),rows:p.rows,count:p.parents};
+  const ok=await _bdRefSave(ref);
+  return {ok,msg:'세트구성 등록 완료 ('+_fmtDT(ref.set.at)+' 기준)\n세트 '+_fmtN(p.parents)+'개 · 구성품 '+_fmtN(p.rows)+'줄'+(p.noChild?'\n(구성품이 비어 있는 '+p.noChild+'줄 제외)':'')+'\n이미 올린 발주리스트는 🔄 새로고침하면 반영됩니다.'+(ok?'':'\n\n'+_BD_FAIL)};
+}
+[['basedata-cp-fi',importCoupangSku],['basedata-ref-fi',importOldBaseFile],['basedata-set-fi',async f=>(await importSetBom(f)).msg]].forEach(([id,fn])=>{
+  document.getElementById(id).addEventListener('change',async e=>{
+    const file=e.target.files[0]; if(!file) return;
+    try{ const m=await fn(file); if(m) alert(m); }
+    catch(err){ alert('등록 실패: '+_fullStockErrText(err)); }
     e.target.value='';
-  };
-  reader.readAsArrayBuffer(file);
+  });
 });
+
+// ── 상품 등록 · 수정 (SPEC + 바코드부착여부) ──
+// 등록이 필요한 상품: 쿠팡 파일에 있는데 SPEC이나 O·X가 없는 것. 기본은 발주가능 「정상」만
+function _bdPending(ref, all){
+  if(!ref||!ref.cp) return [];
+  return Object.keys(ref.skuBarcodeMap||{}).filter(id=>(!(ref.skuErpMap||{})[id]||!(ref.barcodeAttachMap||{})[id])&&(all||!(ref.skuStat||{})[id]));
+}
+let _bdSpecCache={k:'',list:[],set:new Set()};
+function _bdSpecs(ref){ // ERP에 있는 SPEC 목록(전체 재고 + 세트 + 이미 연결된 것)
+  const f=_pickFullLocLoad(), k=(f&&f.at||0)+'|'+(ref.savedAt||'');
+  if(_bdSpecCache.k!==k){
+    const m=new Map(), add=s=>{ s=String(s||'').trim(); if(s&&!m.has(s.toUpperCase())) m.set(s.toUpperCase(),s); };
+    Object.keys((f&&f.stock)||{}).forEach(add);
+    Object.entries(ref.setComponentMap||{}).forEach(([p,c])=>{ add(p); c.forEach(add); });
+    Object.values(ref.skuErpMap||{}).forEach(add);
+    _bdSpecCache={k,list:[...m.values()],set:new Set(m.keys())};
+  }
+  return _bdSpecCache;
+}
+// 상품명 속 코드가 ERP SPEC과 정확히 같고 「-4」 같은 묶음·파생 SPEC이 없을 때만 추천. 있으면 비워 두고 고르게 함
+function _bdSuggest(name, sp){
+  const codes=[...String(name||'').matchAll(/[A-Za-z]{2,}\s?\d{3,}(?:-?[A-Za-z0-9]+)*/g)].map(m=>m[0].replace(/\s/g,'').toUpperCase());
+  for(const c of codes){
+    const near=sp.list.filter(s=>{ const u=s.toUpperCase(); return u===c||(u.startsWith(c)&&!/^\d/.test(u.slice(c.length))); });
+    if(near.length===1&&near[0].toUpperCase()===c) return {spec:near[0],near};
+    if(near.length) return {spec:'',near};
+  }
+  return {spec:'',near:[]};
+}
+function renderBdReg(){
+  const box=document.getElementById('bd-reg-table'); if(!box) return;
+  const ref=basedataRefLoad()||{}, q=document.getElementById('bd-reg-q').value.trim().toLowerCase(), all=document.getElementById('bd-reg-all').checked;
+  const need=_bdPending(ref).length, cnt=document.getElementById('bd-reg-count'), sp=_bdSpecs(ref);
+  cnt.textContent=need?'등록 필요 '+need+'개':'';
+  const nm=ref.skuNameMap||{}, bc=ref.skuBarcodeMap||{}, em=ref.skuErpMap||{}, at=ref.barcodeAttachMap||{}, st=ref.skuStat||{};
+  let ids=q?[...new Set([...Object.keys(bc),...Object.keys(em)])].filter(id=>[id,nm[id],em[id],bc[id]].some(v=>String(v||'').toLowerCase().includes(q))):_bdPending(ref,all);
+  Object.keys(_bdEdit).forEach(id=>{ if(!ids.includes(id)) ids.push(id); }); // 저장 전 수정한 줄은 검색을 바꿔도 남김
+  const total=ids.length; ids=ids.sort((a,b)=>Number(b)-Number(a)).slice(0,100);
+  if(!total){ box.innerHTML='<div style="font-size:12px;color:#A0AEC0;padding:10px 2px;">'+(q?'찾는 상품이 없습니다.':ref.cp?'등록이 필요한 상품이 없습니다. 기존 상품을 고치려면 위에서 검색하세요.':'1-1에 쿠팡 파일을 올리면 새로 등록할 상품이 여기에 나옵니다.')+'</div>'; _bdRegBtn(); return; }
+  const th=t=>'<th style="position:sticky;top:0;z-index:1;background:#F4F7FE;color:#1B2559;text-align:left;padding:7px 8px;border:1px solid #E0E5FF;white-space:nowrap;">'+t+'</th>', td='padding:5px 8px;border:1px solid #E0E5FF;text-align:left;';
+  box.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr>'+['SKU ID','쿠팡 상품명','바코드','발주상태','SPEC','바코드부착여부'].map(th).join('')+'</tr></thead><tbody>'+ids.map(id=>{
+    const e=_bdEdit[id]||{}, sg=!em[id]?_bdSuggest(nm[id],sp):{spec:'',near:[]};
+    const spec=e.spec!==undefined?e.spec:(em[id]||sg.spec), flag=e.flag!==undefined?e.flag:(at[id]||'');
+    const note=e.spec!==undefined?(spec&&!sp.set.has(spec.toUpperCase())?'<span style="color:#C53030;">ERP 자료에 없는 SPEC</span>':''):em[id]?'':sg.spec?'<span style="color:#92400E;">상품명으로 추천 · 확인 후 O·X 선택</span>':sg.near.length?'<span style="color:#92400E;">후보: '+_bdEsc(sg.near.slice(0,5).join(', '))+(sg.near.length>5?' …':'')+'</span>':'<span style="color:#C53030;">직접 입력</span>';
+    const b=v=>'<button type="button" onclick="bdRegFlag(\''+id+'\',\''+v+'\')" style="width:38px;padding:4px 0;border-radius:6px;font-weight:700;cursor:pointer;border:1px solid '+(flag===v?(v==='O'?'#C53030;background:#C53030':'#2D3748;background:#2D3748')+';color:#fff':'#CBD5E0;background:#fff;color:#718096')+';">'+v+'</button>';
+    return '<tr data-id="'+id+'" style="'+(_bdEdit[id]?'background:#FFFBEB;':'')+'"><td style="'+td+'">'+id+'</td><td style="'+td+'">'+_bdEsc(nm[id]||'')+'</td><td style="'+td+'white-space:nowrap;">'+_bdEsc(bc[id]||'')+'</td><td style="'+td+'white-space:nowrap;">'+(st[id]||'정상')+'</td>'
+      +'<td style="'+td+'min-width:150px;"><input type="text" list="bd-reg-dl" value="'+_bdEsc(spec)+'" onfocus="bdRegList(this)" oninput="bdRegList(this)" onchange="bdRegSpec(\''+id+'\',this.value)" style="width:100%;padding:4px 6px;border:1px solid #CBD5E0;border-radius:6px;font-size:12px;"><div style="font-size:11px;">'+note+'</div></td>'
+      +'<td style="'+td+'white-space:nowrap;text-align:center;">'+b('O')+' '+b('X')+'</td></tr>'; }).join('')+'</tbody></table>'
+    +(total>100?'<div style="font-size:11px;color:#A0AEC0;padding:6px 2px;">'+_fmtN(total)+'개 중 100개만 표시합니다. 검색어를 더 입력해 주세요.</div>':'');
+  _bdRegBtn();
+}
+function _bdRegBtn(){ const n=Object.keys(_bdEdit).length, b=document.getElementById('bd-reg-save'); b.disabled=!n; b.style.opacity=n?'1':'.45'; b.textContent=n?'저장 ('+n+'개)':'저장'; }
+function bdRegList(el){ // 입력한 글자로 시작하는 SPEC만 목록에 (전체는 수천 개)
+  const v=el.value.trim().toUpperCase(), sp=_bdSpecs(basedataRefLoad()||{});
+  document.getElementById('bd-reg-dl').innerHTML=v.length<2?'':sp.list.filter(s=>s.toUpperCase().startsWith(v)).slice(0,30).map(s=>'<option value="'+_bdEsc(s)+'">').join('');
+}
+function bdRegSpec(id, v){ v=v.trim(); const hit=_bdSpecs(basedataRefLoad()||{}).list.find(s=>s.toUpperCase()===v.toUpperCase()); (_bdEdit[id]=_bdEdit[id]||{}).spec=hit||v; renderBdReg(); }
+function bdRegFlag(id, v){
+  const e=_bdEdit[id]=_bdEdit[id]||{}, tr=document.querySelector('#bd-reg-table tr[data-id="'+id+'"]');
+  e.flag=v; if(e.spec===undefined&&tr) e.spec=tr.querySelector('input').value.trim(); // 화면에 보이는 추천 SPEC도 함께 확정
+  renderBdReg();
+}
+async function saveBdReg(){
+  const ids=Object.keys(_bdEdit); if(!ids.length) return;
+  const sp=_bdSpecs(basedataRefLoad()||{}), odd=ids.filter(id=>_bdEdit[id].spec&&!sp.set.has(_bdEdit[id].spec.toUpperCase()));
+  if(odd.length&&!confirm('ERP 자료에 없는 SPEC이 있습니다. 재고를 찾지 못할 수 있습니다.\n\n'+odd.slice(0,8).map(id=>id+' → '+_bdEdit[id].spec).join('\n')+'\n\n그래도 저장할까요?')) return;
+  const btn=document.getElementById('bd-reg-save'); btn.disabled=true; btn.textContent='저장 중…';
+  try{
+    const ref=await _bdRefLatest(), box=_bdSkuBox(ref);
+    ids.forEach(id=>{ const e=_bdEdit[id];
+      if(e.spec!==undefined){ if(e.spec) ref.skuErpMap[id]=e.spec; else delete ref.skuErpMap[id]; }
+      if(e.flag) ref.barcodeAttachMap[id]=e.flag;
+      ref.regIds[id]=1; });
+    ref.specBoxQtyMap=_bdBuildBox(box,ref);
+    ids.forEach(id=>{ if(!ref.skuErpMap[id]) delete skuErpMap[id]; });
+    _bdEdit={};
+    const ok=await _bdRefSave(ref);
+    alert(ids.length+'개 상품을 저장했습니다.\n이미 올린 발주리스트는 🔄 새로고침하면 반영됩니다.'+(ok?'':'\n\n'+_BD_FAIL));
+  }catch(err){ alert('저장 실패: '+_fullStockErrText(err)); }
+  renderBdReg();
+}
 
 document.getElementById('basedata-margin-fi').addEventListener('change',function(e){
   const file=e.target.files[0]; if(!file) return;
@@ -20024,7 +20170,7 @@ function openUnitModal(){
   reapplyUnit([...new Set([...old, ...now])].filter(x=>old.includes(x)!==now.includes(x)));
 }
 
-/* 박스 입수량: 쿠팡 기초데이터 「3.바코드 확인」 시트 J열(Box 내 총수량)만 사용.
+/* 박스 입수량: 기초데이터 1-1 쿠팡 상품 파일의 「Box 내 총수량」만 사용.
    (롯데마트 상품 입수량은 기준이 달라 쓰지 않음) 쿠팡 값이 없을 때만 표에서 직접 입력한 값 */
 function lookupBox(spec){
   let b = 0;
