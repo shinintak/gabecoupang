@@ -1596,7 +1596,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div id="outgoing-stats" style="display:flex;gap:12px;margin-bottom:8px;flex-wrap:wrap;"></div>
       <input id="outgoing-search" oninput="renderOutgoingTable()" placeholder="발주번호 · SKU ID · SKU 이름 · 날짜 검색..."
         style="width:100%;box-sizing:border-box;padding:6px 10px;font-size:12px;border:1px solid #E0E5FF;border-radius:6px;margin-bottom:8px;outline:none;">
-      <div class="tbl-scroll" id="outgoing-tbl-scroll" style="max-height:calc(100vh - 290px);overflow-y:auto;">
+      <div class="tbl-scroll" id="outgoing-tbl-scroll" style="max-height:calc(100vh - 330px);overflow-y:auto;">
         <table id="outgoing-tbl" style="font-size:11px;width:100%;table-layout:fixed;">
           <thead>
             <tr>
@@ -13881,6 +13881,15 @@ async function saveOutgoingData(){
   _ogAlertIfFailed(res);
 }
 
+// 연도 버튼: 그 해의 가장 최근 날짜를 보여주고, 월 버튼은 그 해 것만 표시
+function outgoingSelectYear(y){
+  if(outgoingSelMonth.startsWith(y+'-')) return;
+  const dates=Object.keys(outgoingLoad()).filter(d=>d.startsWith(y+'-')).sort();
+  if(!dates.length) return;
+  outgoingSelMonth=dates[dates.length-1];
+  outgoingSelMonthGroup='';
+  renderOutgoingTable();
+}
 function outgoingSelectMonthGroup(mg){
   if(outgoingSelMonthGroup===mg){ outgoingSelMonthGroup=''; renderOutgoingTable(); return; }
   outgoingSelMonthGroup=mg;
@@ -13896,13 +13905,14 @@ function deleteOutgoingData(){
   const dates=Object.keys(db).sort();
   if(!dates.length){ alert('삭제할 데이터가 없습니다.'); return; }
   if(!outgoingSelMonth||!db[outgoingSelMonth]){ alert('삭제할 날짜를 선택하세요.'); return; }
-  const [,mo,dd]=outgoingSelMonth.split('-');
-  if(!confirm(`${parseInt(mo)}월 ${parseInt(dd)}일 데이터를 삭제하시겠습니까?`)) return;
+  const [yy,mo,dd]=outgoingSelMonth.split('-');
+  if(!confirm(`${yy}년 ${parseInt(mo)}월 ${parseInt(dd)}일 데이터를 삭제하시겠습니까?`)) return;
   const delDate=outgoingSelMonth;
   delete db[delDate];
   outgoingCommit({},[delDate]).then(res=>{ _ogAlertIfFailed(res); renderOutgoingTable(); });
   const remaining=Object.keys(db).sort();
-  outgoingSelMonth=remaining.length?remaining[remaining.length-1]:'';
+  const sameYear=remaining.filter(d=>d.startsWith(yy+'-')); // 보고 있던 연도에 남은 날짜가 있으면 그 연도에 머무름
+  outgoingSelMonth=(sameYear.length?sameYear:remaining).slice(-1)[0]||'';
   renderOutgoingTable();
 }
 function renderOutgoingTable(){
@@ -13921,8 +13931,10 @@ function renderOutgoingTable(){
   // 월별 그룹핑
   const mgMap={};
   months.forEach(m=>{ const mg=m.slice(0,7); if(!mgMap[mg]) mgMap[mg]=[]; mgMap[mg].push(m); });
-  const mgKeys=Object.keys(mgMap).sort();
-  if(outgoingSelMonthGroup===null||(outgoingSelMonthGroup!==''&&!mgMap[outgoingSelMonthGroup])) outgoingSelMonthGroup=outgoingSelMonth.slice(0,7);
+  const selYear=outgoingSelMonth.slice(0,4); // 표시 연도 = 선택한 날짜의 연도
+  const years=[...new Set(months.map(m=>m.slice(0,4)))];
+  const mgKeys=Object.keys(mgMap).filter(mg=>mg.startsWith(selYear+'-')).sort();
+  if(outgoingSelMonthGroup===null||(outgoingSelMonthGroup!==''&&!mgKeys.includes(outgoingSelMonthGroup))) outgoingSelMonthGroup=outgoingSelMonth.slice(0,7);
   // 선택된 월의 날짜 셀 미리 계산
   const datesInGroup=mgMap[outgoingSelMonthGroup]||[];
   const dateCells=datesInGroup.map((m,i)=>{
@@ -13943,7 +13955,7 @@ function renderOutgoingTable(){
       `<div style="position:absolute;top:calc(100% + 6px);left:0;z-index:300;
         background:#fff;border:1.5px solid #2D1660;border-radius:6px;overflow:hidden;
         box-shadow:0 8px 24px rgba(79,47,168,.25);">
-        <div style="background:#2D1660;padding:5px 14px;font-size:11px;font-weight:700;color:#fff;letter-spacing:.5px;">${mo}월</div>
+        <div style="background:#2D1660;padding:5px 14px;font-size:11px;font-weight:700;color:#fff;letter-spacing:.5px;white-space:nowrap;">${selYear}년 ${mo}월</div>
         ${dateCells}
       </div>`:'' ;
     return `<div style="position:relative;display:inline-block;">
@@ -13957,7 +13969,11 @@ function renderOutgoingTable(){
       ${dropdown}
     </div>`;
   }).join('');
-  tabsEl.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;">${mgBtns}</div>`;
+  const yearBtns=years.map(y=>{
+    const active=y===selYear;
+    return `<button onclick="outgoingSelectYear('${y}')" style="font-size:13px;padding:5px 16px;border-radius:8px;border:1.5px solid ${active?'#2D1660':'#ddd'};background:${active?'#2D1660':'#fff'};color:${active?'#fff':'#555'};cursor:pointer;font-weight:700;">${y}년</button>`;
+  }).join('');
+  tabsEl.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${yearBtns}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${mgBtns}</div>`;
   const rows=[...(db[outgoingSelMonth]||[])].sort((a,b)=>String(a.skuName).localeCompare(String(b.skuName),'ko'));
   // SKU별 합계 집계 (발주번호 목록 포함)
   const skuMap={};
@@ -13985,7 +14001,7 @@ function renderOutgoingTable(){
   const totalQty=merged.reduce((s,r)=>s+r.qty,0);
   const totalAmt=merged.reduce((s,r)=>s+(r.amt||0),0);
   const [sy,smo,sdd]=outgoingSelMonth.split('-');
-  const selDateLabel=outgoingSelMonth?`${parseInt(smo)}월 ${parseInt(sdd)}일`:'';
+  const selDateLabel=outgoingSelMonth?`${sy}년 ${parseInt(smo)}월 ${parseInt(sdd)}일`:'';
   statsEl.innerHTML=
     (selDateLabel?`<div class="stat"><div class="sl">선택 날짜</div><div class="sv">${selDateLabel}</div></div>`:'')+
     `<div class="stat"><div class="sl">총 SKU 수</div><div class="sv">${merged.length.toLocaleString('ko-KR')}</div></div>`+
