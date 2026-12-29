@@ -3947,6 +3947,7 @@ function parseAllInOne(buf, file){
   milkRunCenterSet=new Set(); autoMilkRunCenterSet=new Set(); milkRunCenterOverrides={}; poDeliveryMap={}; manualReasonMap={}; colFilters={};
   outAmtOverrides={}; sortStack=[]; undoStack=[]; printSkuSet=new Set();
   processed=[]; withNo=[]; extraPoRowKeys=new Set();
+  applyBaseDataToMaps(); // 「초기화」나 과거 저장본 불러오기로 비거나 옛 값이 된 SPEC 연결·세트·바코드·마진율을 최신 기초데이터로 다시 채움
 
   const wb=XLSX.read(buf,{type:'array',cellNF:true});
 
@@ -3973,7 +3974,9 @@ function parseAllInOne(buf, file){
   // ── 2. SKU ID 시트: A=SKU ID → C=SPEC 매칭 ──
   // 0.기본 D열 SKU ID → 2.SKU ID A열 매칭 → C열 SPEC 추출
   // 시트가 이번 파일에 없으면 기존 skuErpMap/skuNameMap을 그대로 유지(초기화 안 함)
-  const sn=wb.SheetNames.find(n=>n.includes('SKU ID'))||wb.SheetNames.find(n=>n.includes('SKU'))||'';
+  // 쿠팡 발주서 원본의 시트 이름이 「PO_SKU_LIST_날짜」라 이름만 보면 연결표로 착각함 → 제목줄 A열이 SKU ID, C열이 SPEC인 시트만 연결표로 인정
+  const _isSkuSheet=n=>{ const ws=wb.Sheets[n], h=a=>String(ws[a]&&ws[a].v||'').replace(/\s/g,'').toUpperCase(); return h('A1').includes('SKUID')&&h('C1').includes('SPEC'); };
+  const sn=wb.SheetNames.find(n=>n.includes('SKU')&&_isSkuSheet(n))||'';
   if(sn){
     skuErpMap={}; skuNameMap={};
     const ws=wb.Sheets[sn];
