@@ -828,12 +828,12 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
             </select></label>
           <label class="pk-field chk" title="주문수량이 박스 입수량의 배수(예: 입수 12에 주문 24)이고 4·5층 재고가 충분하면 3층 재고와 상관없이 4·5층에서 박스로 출고합니다"><input type="checkbox" id="pk-boxfirst" checked>주문수량이 박스 단위면 4·5층 박스 우선</label>
         </div>
+        <div id="pk-slot-rules" style="margin-top:12px;overflow-x:auto;"></div>
         <p class="pk-tip">
-          <b>자동 지정 규칙</b><br>
+          <b>자동 지정 규칙</b> (위에서부터 차례로 적용)<br>
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
-          ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(위 체크로 끌 수 있음)<br>
-          ⓪-2 주문수량이 <b>입수의 일정 비율 이상</b>이거나 <b>3층 재고가 일정 개수 미만</b>이면 3층 재고와 상관없이 <b>4·5층 박스 우선</b>(남는 수량은 3층 보충). 4·5층 재고가 1박스 미만이면 3층에서 출고<br>
-          &nbsp;&nbsp;&nbsp;기준은 파일 선택 옆 시간대 버튼으로 고릅니다 — <b>오전</b>: 입수 40% 이상 · 3층 15개 미만 / <b>1시</b>: 입수 50% 이상 · 3층 10개 미만 / <b>3시</b>: 박스 우선 없이 <b>3층 재고 위주</b>(3층에 주문수량만큼 있으면 3층, 모자랄 때만 4·5층)<br>
+          ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(오전·1시·3시 모두 적용, 위 체크로 끌 수 있음)<br>
+          ⓪-2 <b>시간대별 기준</b>(위 표)에 해당하면 3층에 재고가 있어도 <b>4·5층에서 박스로</b> 출고하고, 남는 수량은 3층에 보충. 4·5층 재고가 1박스 미만이고 3층에 주문수량만큼 있으면 3층에서 출고<br>
           ① 3층 재고가 넉넉하면(출고 후 <b>보충 기준 이상</b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
           ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
@@ -20439,6 +20439,21 @@ const PK_SLOTS = {
 };
 /* 시간대 기본값: 지금 시각 기준 (12시 전 오전 · 14시 전 1시 · 그 뒤 3시) */
 function defaultSlot(){ const h = new Date().getHours(); return h<12 ? 'am' : h<14 ? 'p1' : 'p3'; }
+/* 규칙 설명의 시간대별 기준 표 — 위 PK_SLOTS 값으로 만들어 실제 적용 기준과 항상 같게 */
+function renderSlotRules(){
+  const el = $('pk-slot-rules'); if(!el) return;
+  const cur = curSlot(), th = 'padding:6px 10px;border:1px solid #E0E5FF;background:#F4F7FE;color:#1B2559;text-align:left;white-space:nowrap;', td = 'padding:7px 10px;border:1px solid #E0E5FF;vertical-align:top;text-align:left;';
+  const aim = { am:'박스 위주로 가져와 작업 시간 줄이기', p1:'오전보다 3층 출고를 조금 더 많이', p3:'낱개 주문이 많아 3층 재고 위주' };
+  el.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:#1B2559;margin-bottom:5px;">시간대별 기준 (오전 · 1시 · 3시 버튼)</div>
+    <table style="border-collapse:collapse;font-size:12px;color:#4A5568;line-height:1.55;min-width:620px;"><thead><tr><th style="${th}">시간대</th><th style="${th}">방향</th><th style="${th}">4·5층에서 박스로 가져오는 경우</th><th style="${th}">예시 (입수 20개)</th></tr></thead><tbody>${
+    Object.entries(PK_SLOTS).map(([k,s])=>`<tr style="${k===cur?'background:#F1EEFF;':''}"><td style="${td}white-space:nowrap;"><b style="color:#1B2559;">${s.label}</b>${k===cur?' <span style="color:#4318FF;font-weight:700;">← 지금 선택</span>':''}</td><td style="${td}">${aim[k]||''}</td><td style="${td}">${
+      s.pickFirst ? '<b>3층 재고가 주문수량보다 적을 때만</b><br>(3층에 주문수량만큼 있으면 항상 3층에서 출고)'
+        : `둘 중 하나라도 해당하면<br>· 주문수량이 <b>입수의 ${Math.round(s.half*100)}% 이상</b><br>· 3층 재고가 <b>${s.low}개 미만</b>`}</td><td style="${td}">${
+      s.pickFirst ? '주문 15개, 3층 15개 → 3층에서 출고<br>주문 15개, 3층 14개 → 4·5층 1박스'
+        : `주문 <b>${Math.ceil(20*s.half)}개부터</b> 4·5층 1박스<br>주문 1개라도 3층이 ${s.low-1}개 이하면 4·5층 1박스`}</td></tr>`).join('')
+    }</tbody></table>
+    <div style="font-size:11.5px;color:#8A94A6;margin-top:5px;line-height:1.6;">· 1층 재고 우선, 박스 단위 주문은 4·5층 박스 우선, 낱개 출고 상품은 주문수량만 — 이 세 가지는 시간대와 상관없이 같습니다.<br>· 처음에는 현재 시각에 맞춰 선택됩니다(12시 전 오전, 12~14시 1시, 14시 이후 3시). 버튼을 바꾸면 바로 다시 지정되고, 직접 고친 품목은 그대로 둡니다.</div>`;
+}
 function slotRule(cfg){ return PK_SLOTS[cfg && cfg.slot] || PK_SLOTS.p1; }
 function autoAssign(row, cfg){
   const unitShip = isUnitShip(row.spec);
@@ -20768,7 +20783,7 @@ function syncGrpAll(){
 /* 피킹 시간대: 작업 중인 피킹리스트가 있으면 그 설정, 없으면 다음 업로드에 쓸 선택값 */
 let pkSlot = defaultSlot();
 function curSlot(){ return job ? (PK_SLOTS[job.cfg.slot] ? job.cfg.slot : 'p1') : pkSlot; }
-function renderSlot(){
+function renderSlot(){ renderSlotRules();
   const s = curSlot();
   $('pk-slot').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.slot===s));
 }
