@@ -1434,8 +1434,24 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <button onclick="closePickingListModal();downloadPickingImageDirect()" title="ERP 파일 없이 발주리스트 + 기초데이터 전체 재고·위치로 바로 만듭니다" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #4318FF;background:#F4F0FF;color:#4318FF;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(인쇄용 바로 만들기)</button>
       <button onclick="closePickingListModal();downloadPickingImageFromFile()" title="ERP에서 받은 피킹 엑셀을 올려서 만듭니다" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(인쇄용 · ERP 파일)</button>
       <div style="border-top:1px dashed #E0E5FF;margin:2px 0 0;padding-top:6px;">
+        <div id="pick-missing-info" style="font-size:11.5px;font-weight:700;padding:0 4px 5px;"></div>
         <div id="pick-full-loc-info" title="기초데이터 업로드 → 3. 전체 재고위치 데이터에서 등록" style="font-size:10.5px;color:#8A94A6;padding:0 4px;"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 피킹리스트 출력 전: 기초데이터 미입력으로 빠지는 상품 안내 -->
+<div id="pick-missing-modal" style="display:none;position:fixed;inset:0;z-index:3300;background:rgba(27,37,89,0.35);align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:14px;width:min(860px,95vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(27,37,89,.25);">
+    <div style="padding:16px 20px 10px;">
+      <div id="pick-missing-title" style="font-size:16px;font-weight:800;color:#C53030;"></div>
+      <div id="pick-missing-desc" style="font-size:12px;color:#4A5568;line-height:1.6;margin-top:4px;"></div>
+    </div>
+    <div id="pick-missing-table" style="overflow:auto;padding:0 20px;min-height:0;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;">
+      <button type="button" id="pick-missing-cancel" onclick="_pickMissingClose(false)" style="padding:8px 18px;border:1px solid #CBD5E0;border-radius:8px;background:#fff;color:#4A5568;font-size:13px;font-weight:700;cursor:pointer;">취소</button>
+      <button type="button" id="pick-missing-go" onclick="_pickMissingClose(true)" style="padding:8px 18px;border:none;border-radius:8px;background:#4318FF;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">이대로 출력</button>
     </div>
   </div>
 </div>
@@ -9378,6 +9394,7 @@ async function downloadPickingImageDirect(){
   if(!withNo.length){ alert('먼저 파일을 업로드해주세요.'); return; }
   const f=_pickFullLocLoad();
   if(!f||!f.stock||!f.map){ alert('전체 재고·위치 데이터가 없습니다.\n기초데이터 업로드 → 「3. 전체 재고·위치」에 ERP 전체 재고 엑셀을 먼저 등록해 주세요.'); return; }
+  if(!await _pickMissingCheck()) return;
   const rows=buildPickingRows();
   if(!rows.length){ alert('출고 가능한 항목이 없습니다.'); return; }
   if(!_fullStockIsToday()&&!confirm('⚠ 전체 재고·위치가 오늘 파일이 아닙니다. ('+_fmtDT(f.at)+' 기준)\n\n그 뒤에 바뀐 위치와 수량은 피킹리스트에 반영되지 않습니다.\n그래도 이 데이터로 만들까요?')) return;
@@ -10220,6 +10237,58 @@ function buildPickingRows(){
   return rows;
 }
 
+// ── 피킹리스트 출력 전 확인: 기초데이터가 덜 입력되어 빠지는 상품 ──
+// 미출고사유가 확인필요·상품등록확인인 상품(출력에서 빠짐) + SPEC 없이 출력되는 상품. SKU별로 합침
+function _pickMissing(){
+  const m=new Map(), cp=(basedataRefLoad()||{}).skuBarcodeMap||{};
+  withNo.forEach((row,i)=>{
+    const id=normId(row[3]), spec=String(skuErpMap[id]||'').trim();
+    const reason=_shipReason(i);
+    if(reason?reason!=='확인필요'&&reason!=='상품등록확인':spec) return;
+    if(!m.has(id)){
+      const why=[];
+      if(!spec) why.push(cp[id]?'SPEC 미입력':'SPEC 미입력 (1-1 쿠팡 상품 파일에도 없음)');
+      if(_isUnregistered(id)) why.push('마진율 파일에 없음');
+      if(spec&&getStockStatus(id)==='check') why.push('전체 재고에 없는 SPEC');
+      m.set(id,{id,spec,mg:why.length===1&&_isUnregistered(id),name:String(row[4]||'').trim(),why:why.join(' · ')||reason,qty:0,out:0,centers:new Set()});
+    }
+    const o=m.get(id); o.qty+=parseFloat(String(row[8]||'').replace(/,/g,''))||0; if(reason) o.out++; o.centers.add(String(row[6]||'').trim());
+  });
+  return [...m.values()].sort((a,b)=>(b.out>0)-(a.out>0)||(a.name<b.name?-1:1));
+}
+let _pickMissingRes=null;
+// 미입력 상품이 있으면 목록을 보여주고 「이대로 출력」이면 true. 없으면 바로 true. view=true는 보기만
+function _pickMissingCheck(view){
+  const list=_pickMissing(), $=id=>document.getElementById(id);
+  if(!list.length) return Promise.resolve(true);
+  const out=list.filter(x=>x.out).length, th=t=>'<th style="position:sticky;top:0;background:#F4F7FE;color:#1B2559;text-align:left;padding:7px 8px;border:1px solid #E0E5FF;white-space:nowrap;">'+t+'</th>', td='padding:6px 8px;border:1px solid #E0E5FF;text-align:left;';
+  $('pick-missing-title').textContent=out?'⚠ 피킹리스트에서 빠지는 상품 '+out+'종':'⚠ SPEC 없이 출력되는 상품 '+list.length+'종';
+  $('pick-missing-desc').innerHTML='기초데이터가 덜 입력된 상품입니다. 입력한 뒤 발주리스트에서 <b>🔄 새로고침</b>하고 다시 출력하면 포함됩니다.'+(out&&out<list.length?'<br>「SPEC 없이 출력」으로 표시된 상품은 빠지지 않지만 위치를 찾을 수 없습니다.':'');
+  $('pick-missing-table').innerHTML='<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr>'+['상품명 / SKU ID','SPEC','발주수량','센터','미입력 내용',''].map(th).join('')+'</tr></thead><tbody>'
+    +list.map(x=>'<tr><td style="'+td+'white-space:normal;">'+_bdEsc(x.name)+'<div style="font-size:11px;color:#8A94A6;">'+_bdEsc(x.id)+'</div></td><td style="'+td+'white-space:nowrap;">'+(x.spec?_bdEsc(x.spec):'<span style="color:#C53030;">없음</span>')+'</td><td style="'+td+'text-align:right;font-weight:700;">'+_fmtN(x.qty)+'</td><td style="'+td+'white-space:nowrap;">'+_fmtN(x.centers.size)+'곳</td><td style="'+td+'white-space:normal;color:#C53030;font-weight:700;">'+_bdEsc(x.why)+(x.out?'':'<div style="font-size:11px;color:#92400E;">빠지지 않고 SPEC 없이 출력</div>')+'</td><td style="'+td+'"><button type="button" data-id="'+_bdEsc(x.id)+'" onclick="_pickMissingReg(this.dataset.id,'+(x.mg?1:0)+')" style="padding:4px 10px;border:1px solid #065F46;border-radius:6px;background:#fff;color:#065F46;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">'+(x.mg?'마진율 파일':'입력하기')+'</button></td></tr>').join('')+'</tbody></table>';
+  $('pick-missing-go').style.display=view?'none':'';
+  $('pick-missing-cancel').textContent=view?'닫기':'취소';
+  $('pick-missing-modal').style.display='flex';
+  return new Promise(res=>{ _pickMissingRes=res; });
+}
+function _pickMissingClose(ok){
+  document.getElementById('pick-missing-modal').style.display='none';
+  const f=_pickMissingRes; _pickMissingRes=null; if(f) f(ok);
+}
+// 기초데이터 업로드 → 상품 등록에서 그 상품을 바로 찾아 보여줌 (margin: 마진율 파일만 없는 상품은 2번 마진율 칸으로)
+function _pickMissingReg(id, margin){
+  _pickMissingClose(false);
+  openBaseDataPage();
+  if(margin){ document.getElementById('basedata-margin-fi').closest('.card').scrollIntoView({block:'start'}); return; }
+  const q=document.getElementById('bd-reg-q'); q.value=id; _bdLimit=100; renderBdReg();
+  document.getElementById('basedata-reg-card').scrollIntoView({block:'start'});
+}
+function _refreshPickMissingInfo(){
+  const el=document.getElementById('pick-missing-info'), n=_pickMissing().length;
+  el.style.color=n?'#C53030':'#065F46';
+  el.innerHTML=n?'⚠ 미입력 상품 '+n+'종 <button type="button" onclick="closePickingListModal();_pickMissingCheck(true)" style="margin-left:4px;padding:2px 9px;border:1px solid #C53030;border-radius:6px;background:#fff;color:#C53030;font-size:11px;font-weight:700;cursor:pointer;">보기</button>':'✓ 미입력 상품 없음';
+}
+
 // 피킹리스트(ERP용) 시트 데이터 작성 (2.쿠팡 수주등록 양식 기준)
 function writePickingSheet(S, rows){
   const now=new Date();
@@ -10268,20 +10337,22 @@ function openPickingListModal(btn){
     if(left+popW>window.innerWidth-8) left=window.innerWidth-8-popW;
     if(left<8) left=8;
     let top=r.bottom+6;
-    if(top+294>window.innerHeight-8) top=r.top-6-294;
+    if(top+322>window.innerHeight-8) top=Math.max(8,r.top-6-322);
     pop.style.left=left+'px';
     pop.style.top=top+'px';
   }
   _refreshPickFullLocInfo();
+  _refreshPickMissingInfo();
 }
 
 function closePickingListModal(){
   document.getElementById('picking-list-modal').style.display='none';
 }
 
-function downloadPickingList(){
+async function downloadPickingList(){
   if(!canEdit('main_extract')){ alert('파일 추출 권한이 없습니다.'); return; }
   if(!withNo.length){ alert('먼저 파일을 업로드해주세요.'); return; }
+  if(!await _pickMissingCheck()) return;
   const S=typeof XLSXStyle!=='undefined'?XLSXStyle:XLSX;
 
   const rows=buildPickingRows();
@@ -10298,9 +10369,10 @@ function downloadPickingList(){
 // ── 피킹리스트 센터별 추출 팝업 ──
 let _pcmCenterGroups=null; // {센터명: rows[]}
 
-function openPickingCenterModal(){
+async function openPickingCenterModal(){
   if(!canEdit('main_extract')){ alert('파일 추출 권한이 없습니다.'); return; }
   if(!withNo.length){ alert('먼저 파일을 업로드해주세요.'); return; }
+  if(!await _pickMissingCheck()) return;
 
   const rows=buildPickingRows();
   if(!rows.length){ alert('출고 가능한 항목이 없습니다.'); return; }
