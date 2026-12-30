@@ -21105,6 +21105,24 @@ $('pk-chips').addEventListener('click', e=>{
   filter = c.dataset.f; renderTable();
 });
 function markEdited(row){ row.edited = true; }
+/* 재고 위치를 직접 고름: 아직 모자라면 모자란 만큼 추가, 이미 주문수량이 찼으면 고른 위치로 옮김
+   (고른 위치가 주문수량을 먼저 맡고, 그 위치 재고로 모자라는 만큼만 기존 위치에 남김) */
+function chooseLoc(row, en){
+  row.noShip = false; row.lines = row.lines.filter(l=>!l.loc || Number(l.qty)>0); // 0개로 남은 위치는 정리
+  const cap = n => en.stock>0 ? Math.min(en.stock, n) : n;
+  let left = row.qty - sumQty(row.lines);
+  if(left<=0){
+    left = row.qty; let rest = row.qty - cap(row.qty);
+    row.lines = row.lines.map(l=>{ const q = Math.min(Number(l.qty)||0, rest); rest -= q; const n = {...l, qty:q}; if(q!==l.qty) delete n.all; return n; }).filter(l=>l.qty>0);
+    row.notes = row.notes.filter(n=>/^(입수 정보 없음|낱개 출고 상품)/.test(n)); // 자동 지정 이유(박스 출고 등)는 더 이상 맞지 않음
+  }
+  row.lines.push({ loc:en.loc, date:en.date, stock:en.stock, qty:cap(left) });
+}
+/* 위치를 뺀 뒤 수량이 0개인 위치가 남아 있으면 모자란 만큼 채움 (직접 적은 수량은 그대로) */
+function fillZero(row){
+  let left = row.qty - sumQty(row.lines);
+  row.lines.forEach(l=>{ if(left>0 && !Number(l.qty)){ l.qty = l.stock>0 ? Math.min(l.stock,left) : left; left -= l.qty; } });
+}
 function recalcStatus(row){
   // 수정 후 구분 표시: 줄 위치 기준으로 갱신
   if(row.noShip){ row.status = 'none'; return; }
@@ -21159,12 +21177,8 @@ $('pk-table-wrap').addEventListener('click', e=>{
   if(act==='pickloc'){
     const en = row.entries[+t.dataset.k]; if(!en) return;
     const idx = row.lines.findIndex(l=>l.loc===en.loc && l.date===en.date);
-    if(idx>=0) row.lines.splice(idx,1);
-    else {
-      row.noShip = false;
-      const left = Math.max(0, row.qty - sumQty(row.lines));
-      row.lines.push({ loc:en.loc, date:en.date, stock:en.stock, qty: Math.min(en.stock>0?en.stock:left, left) });
-    }
+    if(idx>=0){ row.lines.splice(idx,1); fillZero(row); }
+    else chooseLoc(row, en);
     markEdited(row); recalcStatus(row); save(); renderTable(); return;
   }
   if(act==='unit'){
@@ -21182,7 +21196,7 @@ $('pk-table-wrap').addEventListener('click', e=>{
     row.lines.push(e2 ? { loc:e2.loc, date:e2.date, stock:e2.stock, qty:left } : { loc:'', date:'', stock:0, qty:left||row.qty });
     markEdited(row);
   } else if(act==='del'){
-    row.lines.splice(+t.dataset.l,1); markEdited(row);
+    row.lines.splice(+t.dataset.l,1); fillZero(row); markEdited(row);
   } else if(act==='reset'){
     applyAuto(row); save(); renderTable(); return;
   }
