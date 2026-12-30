@@ -938,6 +938,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <div id="pk-slot-rules" style="margin-top:12px;overflow-x:auto;"></div>
         <p class="pk-tip">
           <b>자동 지정 규칙</b> (위에서부터 차례로 적용)<br>
+          <b>작업현장 상품</b>(KS5770 · KS5771): 현장(1층바닥) 재고에서 주문수량을 뺀 나머지가 <b>1박스보다 적으면</b> 4·5층 → B동에서 <b>박스 단위</b>로 가져와 출고하고 남는 수량은 현장에 채움. <b>1박스 이상 남으면 1층바닥</b>에서 출고(시간대와 상관없이 가장 먼저 적용)<br>
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
           ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(오전·1시·3시 모두 적용, 위 체크로 끌 수 있음)<br>
           ⓪-2 <b>시간대별 기준</b>(위 표)에 해당하면 3층에 재고가 있어도 <b>4·5층에서 박스로</b> 출고하고, 남는 수량은 3층에 보충. 4·5층 재고가 1박스 미만이고 3층에 주문수량만큼 있으면 3층에서 출고<br>
@@ -2220,13 +2221,13 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
   <div id="sb-tools-menu">
     <div class="sb-card sb-card-tools">
     <div class="sb-section">LOGISTICS</div>
-    <div class="sb-item" data-page="barcode" onclick="openBarcodePage()">
+    <div id="sb-barcode-item" class="sb-item" data-page="barcode" onclick="openBarcodePage()">
       <span class="sb-item-icon">🏷️</span>바코드 생성 및 관리
     </div>
-    <div class="sb-item" data-page="picking" onclick="openPickingPage()">
+    <div id="sb-picking-item" class="sb-item" data-page="picking" onclick="openPickingPage()">
       <span class="sb-item-icon">📦</span>피킹리스트 출고
     </div>
-    <div class="sb-item" data-page="wmap" onclick="openWmapPage()">
+    <div id="sb-wmap-item" class="sb-item" data-page="wmap" onclick="openWmapPage()">
       <span class="sb-item-icon">🏭</span>창고 도면
     </div>
     </div>
@@ -3293,10 +3294,12 @@ async function _registerUser() {
 }
 
 // ── 권한 로드 ──
-const _ALL_PERM_KEYS = ['main_upload','main_extract','session_view','data_export','data_import','outgoing_mkt','delivery_view','delivery_sales','delivery_returnerr','settlement_view','product_list_edit','data_upload','sales_upload','lotte_upload','lotte_product_edit'];
+const _ALL_PERM_KEYS = ['main_upload','main_extract','session_view','data_export','data_import','outgoing_mkt','delivery_view','delivery_sales','delivery_returnerr','settlement_view','product_list_edit','data_upload','sales_upload','lotte_upload','lotte_product_edit','logis_barcode','logis_picking','logis_wmap','logis_wmap_edit'];
+// 물류관리는 원래 모든 계정이 쓰던 메뉴라, 권한관리에서 끈 적이 없으면 켜진 것으로 봄 (끈 계정만 막힘)
+const _PERM_DEFAULT_ON = ['logis_barcode','logis_picking','logis_wmap','logis_wmap_edit'];
 
 async function _loadPermissions() {
-  const defaultPerms = () => Object.fromEntries(_ALL_PERM_KEYS.map(k => [k, false]));
+  const defaultPerms = () => Object.fromEntries(_ALL_PERM_KEYS.map(k => [k, _PERM_DEFAULT_ON.includes(k)]));
   if (_isAdmin) {
     _userPerms = Object.fromEntries(_ALL_PERM_KEYS.map(k => [k, true]));
     return;
@@ -3315,7 +3318,7 @@ async function _loadPermissions() {
 }
 
 function canEdit(page) {
-  return _isAdmin || (_userPerms[page] === true);
+  return _isAdmin || (_userPerms[page] === undefined ? _PERM_DEFAULT_ON.includes(page) : _userPerms[page] === true);
 }
 
 // ── 권한에 따른 UI 적용 ──
@@ -3336,6 +3339,9 @@ function _applyPermissionsUI() {
     'sales-upload-btn':   'delivery_sales',
     'return-err-upload-btn': 'delivery_returnerr',
     'sb-settlement-item': 'settlement_view',
+    'sb-barcode-item':    'logis_barcode',
+    'sb-picking-item':    'logis_picking',
+    'sb-wmap-item':       'logis_wmap',
   };
   Object.entries(idPermMap).forEach(([id, key]) => {
     const el = document.getElementById(id);
@@ -3346,6 +3352,12 @@ function _applyPermissionsUI() {
   // 전체 데이터 관리 (내보내기+가져오기 통합): 둘 중 하나라도 권한 있으면 메뉴 노출
   const dm = document.getElementById('sb-datamgmt-item');
   if (dm) dm.style.display = (canEdit('data_export') || canEdit('data_import')) ? '' : 'none';
+
+  // LOGISTICS: 쓸 수 있는 메뉴가 하나도 없으면 묶음 제목까지 숨김 (자리는 남겨 아래 테마·로그아웃 위치 유지)
+  const lg = document.querySelector('#sb-tools-menu .sb-card-tools');
+  if (lg) lg.style.display = ['logis_barcode','logis_picking','logis_wmap'].some(canEdit) ? '' : 'none';
+  // 로그아웃 후 다른 계정으로 로그인했을 때, 권한 없는 물류 화면이 열린 채 남아 있으면 닫음
+  if ([['barcode-page','logis_barcode'],['picking-page','logis_picking'],['wmap-page','logis_wmap']].some(([id, k]) => { const e = document.getElementById(id); return e && e.style.display === 'block' && !canEdit(k); })) closeAllSubPages();
 }
 
 function _applyOutgoingPerms() {
@@ -3426,6 +3438,12 @@ const _PERM_GROUPS = [
   { label:'🏬 롯데마트', perms:[
     { key:'lotte_upload',       label:'데이터 업로드(기본데이터/센터별 발주)', type:'사용/미사용' },
     { key:'lotte_product_edit', label:'상품 추가/수정/삭제', type:'수정/미수정' },
+  ]},
+  { label:'🚚 물류관리 (LOGISTICS)', perms:[
+    { key:'logis_barcode',   label:'바코드 생성 및 관리', type:'사용/미사용' },
+    { key:'logis_picking',   label:'피킹리스트 출고',     type:'사용/미사용' },
+    { key:'logis_wmap',      label:'창고 도면 열람',      type:'열람/미열람' },
+    { key:'logis_wmap_edit', label:'창고 도면 위치 수정', type:'수정/미수정' },
   ]},
 ];
 
@@ -3522,7 +3540,7 @@ function _renderPermDetail() {
     html += `<div style="margin-bottom:18px;">
       <div style="font-size:12px;font-weight:700;color:#1B2559;margin-bottom:8px;">${g.label}</div>`;
     g.perms.forEach(p => {
-      const checked = u.is_admin || _permMapCache[u.user_id]?.[p.key] || false;
+      const checked = u.is_admin || (_permMapCache[u.user_id]?.[p.key] ?? _PERM_DEFAULT_ON.includes(p.key));
       html += `<div class="pm-row">
         <span class="pm-label">${p.label} <span class="pm-type">(${p.type})</span></span>
         <label class="pm-switch"><input type="checkbox" ${checked?'checked':''} ${u.is_admin?'disabled title="관리자는 모든 권한 자동 보유"':''} onchange="setPermission('${u.user_id}','${u.email}','${p.key}',this.checked)"><span class="pm-slider"></span></label>
@@ -20411,6 +20429,7 @@ $('bc-reset').addEventListener('click', ()=>{
 
 /* ---------- 페이지 열기/닫기 (사이드바 공통 메뉴) ---------- */
 window.openBarcodePage = function(){
+  if(!canEdit('logis_barcode')){ alert('바코드 생성 및 관리 사용 권한이 없습니다.'); return; }
   closeAllSubPages();
   $('barcode-page').style.display = 'block';
   setSidebarActive('barcode');
@@ -20641,6 +20660,22 @@ function renderSlotRules(){
     }</tbody></table>
     <div style="font-size:11.5px;color:#8A94A6;margin-top:5px;line-height:1.6;">· 1층 재고 우선, 박스 단위 주문은 4·5층 박스 우선, 낱개 출고 상품은 주문수량만 — 이 세 가지는 시간대와 상관없이 같습니다.<br>· 처음에는 현재 시각에 맞춰 선택됩니다(12시 전 오전, 12~14시 1시, 14시 이후 3시). 버튼을 바꾸면 바로 다시 지정되고, 직접 고친 품목은 그대로 둡니다.</div>`;
 }
+/* 작업현장(1층바닥)에 두고 바로 쓰는 상품: 현장 재고에서 주문수량을 뺀 나머지가 1박스보다 적으면
+   4·5층(입고일순) → B동에서 박스째 가져와 출고하고 남는 수량은 현장에 채움. 1박스 이상 남으면 현장에서 출고 */
+const PK_SITE_SPECS = ['KS5770','KS5771'];
+const isSiteSpec = spec => PK_SITE_SPECS.includes(String(spec||'').trim().toUpperCase());
+function siteAssign(row, live, need, box){
+  const site = live.filter(e=>isFirstFloor(e.loc)).sort(byDate), left = sumStock(site)-need;
+  if(left>=box) return { lines:takeFrom(site,need), status:'pick', notes:[`출고 후 현장 재고 ${left}개`] };
+  const etc = live.filter(e=>!isFirstFloor(e.loc)), isUp = e=>/^[45]층/.test(floorOf(e.loc));
+  const other = [...etc.filter(isUp).sort(byDate), ...etc.filter(e=>e.grp==='B동').sort(byDate), ...etc.filter(e=>!isUp(e) && e.grp!=='B동').sort(byDate)];
+  const lines = takeFrom(other, Math.ceil(need/box)*box), got = sumQty(lines);
+  const notes = [got ? `현장 재고 ${sumStock(site)}개 → 박스로 가져와 현장 보충` : '다른 창고 재고 없음 — 현장 재고로 출고'];
+  if(got<need) lines.push(...takeFrom(site, need-got));
+  const tot = sumQty(lines);
+  if(tot<need) notes.push(`재고 부족 ${need-tot}개`);
+  return { lines, status: tot<need ? 'short' : got ? 'site' : 'pick', notes };
+}
 function slotRule(cfg){ return PK_SLOTS[cfg && cfg.slot] || PK_SLOTS.p1; }
 function autoAssign(row, cfg){
   const unitShip = isUnitShip(row.spec);
@@ -20665,6 +20700,8 @@ function autoAssign(row, cfg){
   let comfortable = pickEnough && (!box || (pickStock - need) >= box*k || (pickStock - need) >= need);
 
   if(need<=0) return { lines:[], status:'pick', notes:['주문수량 0'] };
+  const siteBox = isSiteSpec(row.spec) ? Number(row.box)||0 : 0;
+  if(siteBox) return siteAssign(row, live, need, siteBox);
   // 1층(1F · 1FS 등, 같은 1층의 다른 구역)에 재고가 있으면 1층을 먼저 출고 — 입고일 빠른 순
   const f1 = live.filter(e=>isFirstFloor(e.loc)).sort(byDate);
   if(f1.length){
@@ -20831,6 +20868,7 @@ const STATUS = {
   pick:   ['b-pick','피킹층 출고'],
   reserve:['b-rsv','4·5층 박스 출고'],
   bdong:  ['b-bdong','B동 검토'],
+  site:   ['b-rsv','박스 출고 · 현장 보충'],
   manual: ['b-manual','수기 작성'],
   short:  ['b-short','재고 부족'],
   none:   ['b-warn','출고 안 함']
@@ -20925,7 +20963,7 @@ function renderTable(){
     const short = !r.noShip && tot < r.qty;
     const cls = [r.edited?'edited':'', short?'ng':''].join(' ').trim();
     const extra = tot - r.qty;
-    const totHtml = `<span class="pk-tot">출고 <b class="${sumCls}">${tot}</b> / 주문 ${r.qty}${extra>0?` <span class="pk-tot-up" title="주문보다 더 꺼내 3층(피킹층)에 보충하는 수량">3층 보충 +${extra}</span>`:''}${short?` <span class="pk-tot-ng">부족 ${r.qty-tot}</span>`:''}</span>`;
+    const totHtml = `<span class="pk-tot">출고 <b class="${sumCls}">${tot}</b> / 주문 ${r.qty}${extra>0?` <span class="pk-tot-up" title="주문보다 더 꺼내 ${isSiteSpec(r.spec)?'작업현장(1층바닥)':'3층(피킹층)'}에 보충하는 수량">${isSiteSpec(r.spec)?'1층바닥':'3층'} 보충 +${extra}</span>`:''}${short?` <span class="pk-tot-ng">부족 ${r.qty-tot}</span>`:''}</span>`;
     return `<tbody class="${cls}"><tr class="m">
       <td class="no" rowspan="2">${r.no}</td>
       <td class="wh">${esc(r.pickLoc||'')}</td>
@@ -21310,6 +21348,7 @@ $('pk-export').addEventListener('click', ()=>{
 
 /* ---------- 페이지 열기/닫기 ---------- */
 window.openPickingPage = function(){
+  if(!canEdit('logis_picking')){ alert('피킹리스트 출고 사용 권한이 없습니다.'); return; }
   closeAllSubPages();
   $('picking-page').style.display = 'block';
   setSidebarActive('picking');
@@ -21609,7 +21648,7 @@ const setSel = (k,idx) => { ST.sel=k; ED.keys=new Set(k?[k]:[]); ED.idx=idx||nul
 function joinPart(t,sl,nw){ if(!t.idx) return nw; if(nw.length===t.idx.length) return sl.map((r,i)=>{ const n = t.idx.indexOf(i); return n<0?r:nw[n]; }); const rest = sl.filter((_,i)=>!t.idx.includes(i)); ED.idx=range(rest.length,nw.length); return rest.concat(nw); }
 const eachPart = fn => new Map(tg().map(t=>{ const sl = curOf(t.k); return [t.k,joinPart(t,sl,fn(partOf(t,sl),t))]; }));
 function edBar(){
-  const on = !!ED; $('wm-ed').style.display=on?'flex':'none'; $('wm-edit').style.display=on||!ST.f?'none':'';
+  const on = !!ED; $('wm-ed').style.display=on?'flex':'none'; $('wm-edit').style.display=on||!ST.f||!canEdit('logis_wmap_edit')?'none':'';
   $('wm-stage').classList.toggle('ed',on&&ST.view==='2d'); if(!on){ $('wm-pop').style.display='none'; return; }
   $('wm-edt').textContent = ED.floor+' 위치 수정 중'; $('wm-ed').querySelector('[data-e=undo]').disabled=!ED.hist.length;
   $('wm-okw').style.display = FLOORS[ED.floor].draft?'':'none'; $('wm-ok').checked = ED.ok; edTool();
@@ -21637,6 +21676,7 @@ function edPut(ch,tag,msg){
 const edSet = (k,sl) => edPut(new Map([[k,sl]]));
 function edUndo(){ popClose(); if(!ED.hist.length) return; ED.secs=ED.hist.pop(); ED.pv=ED.mv=null; ED.tag=''; if(!ED.secs.has(ST.sel)) ST.sel=''; edDraw(); edMsg('한 단계 되돌렸습니다.'); }
 async function edStart(){
+  if(!canEdit('logis_wmap_edit')){ alert('창고 도면 위치 수정 권한이 없습니다.'); return; }
   $('wm-edit').disabled=true; const v = await layRead(); $('wm-edit').disabled=false;
   if(!v){ alert('서버에 연결되지 않아 위치를 수정할 수 없습니다. 로그인 상태를 확인해 주세요.'); return; }
   layKeep(v); const m = secsOf(ST.floor); ED = {floor:ST.floor, secs:m, orig:new Map(m), hist:[], pv:null, mv:null, keys:new Set(), idx:null, ok:!isDraft(ST.floor)}; ED.ok0=ED.ok;
@@ -21878,6 +21918,7 @@ $('wm-stage').addEventListener('click',e=>{ if(ST.view!=='2d'||ED||pnMoved) retu
 let timer = 0;
 function tick(){ if($('wmap-page').style.display!=='block'){ clearInterval(timer); timer=0; return; } if(!ED && !document.hidden && rawVer()!==ST.ver){ load(); if(ST.q) search(); render(); } }
 window.openWmapPage = function(){
+  if(!canEdit('logis_wmap')){ alert('창고 도면 열람 권한이 없습니다.'); return; }
   closeAllSubPages(); $('wmap-page').style.display='block'; setSidebarActive('wmap');
   load(); render(); if(!timer) timer=setInterval(tick,3000);
 };
