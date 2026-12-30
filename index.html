@@ -326,7 +326,7 @@ body:not([data-theme="classic"]) .sb-divider{
 .sb-theme-row{display:flex;gap:4px;margin-bottom:8px;}
 .sb-theme-btn{flex:1;font-size:10.5px;padding:5px 2px;border-radius:6px;border:1px solid var(--sb-border);background:transparent;color:var(--sb-status-color);cursor:pointer;font-weight:700;transition:all .15s;white-space:nowrap;}
 .sb-theme-btn.active{background:var(--sb-item-active-bg);color:#fff;border-color:transparent;}
-/* ── TOOLS(바코드 생성 및 관리): 쿠팡/롯데마트 공통 메뉴, 테마선택 바로 위에 고정 ── */
+/* ── LOGISTICS(물류관리: 바코드 생성 및 관리 등): 쿠팡/롯데마트 공통 메뉴, 테마선택 바로 위에 고정 ── */
 #sb-tools-menu{margin-top:auto;padding-top:6px;}
 #sb-tools-menu ~ .sb-bottom{margin-top:0;}
 body:not([data-theme="classic"]) .sb-card-tools{background:#F1FBF4;}
@@ -2202,10 +2202,10 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 
   </div>
 
-  <!-- ── TOOLS (공통 — 쿠팡/롯데마트 전환과 무관하게 항상 표시) ── -->
+  <!-- ── LOGISTICS 물류관리 (공통 — 쿠팡/롯데마트 전환과 무관하게 항상 표시) ── -->
   <div id="sb-tools-menu">
     <div class="sb-card sb-card-tools">
-    <div class="sb-section">TOOLS</div>
+    <div class="sb-section">LOGISTICS</div>
     <div class="sb-item" data-page="barcode" onclick="openBarcodePage()">
       <span class="sb-item-icon">🏷️</span>바코드 생성 및 관리
     </div>
@@ -21427,10 +21427,12 @@ function init3D(){
   const T = THREE, r = new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(devicePixelRatio||1,2)); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
   G = {r, cam:new T.PerspectiveCamera(42,1,.1,400), ray:new T.Raycaster(), c:{th:.35,ph:.8,d:42,x:0,z:0}, raf:0, floor:''};
   G.mat = {
-    box:new T.MeshStandardMaterial({roughness:.85, map:tex(128,128,x=>{ x.fillStyle='#fff'; x.fillRect(0,0,128,128); for(let i=0;i<700;i++){ x.fillStyle='rgba(90,60,20,'+(rnd()*.07)+')'; x.fillRect(rnd()*128,rnd()*128,rnd()*18,1); } x.strokeStyle='rgba(80,50,15,.5)'; x.lineWidth=2; x.strokeRect(1,1,126,126); x.beginPath(); x.moveTo(64,0); x.lineTo(64,128); x.moveTo(0,64); x.lineTo(128,64); x.stroke(); x.fillStyle='rgba(255,250,225,.55)'; x.fillRect(27,0,10,128); x.fillRect(91,0,10,128); })}),
-    pal:new T.MeshStandardMaterial({roughness:.95, map:tex(64,64,x=>{ x.fillStyle='#6F4F2C'; x.fillRect(0,0,64,64); x.fillStyle='#C39A63'; for(let i=0;i<6;i++) x.fillRect(0,i*11,64,8); })}),
+    // 상자: 투명도 80%의 밝은 하늘색. 선택·검색된 상자(hi)만 진하게 겹쳐 그림
+    box:new T.MeshStandardMaterial({roughness:.6,transparent:true,opacity:.2,depthWrite:false}), hi:new T.MeshStandardMaterial({roughness:.6,transparent:true,opacity:.8}),
+    line:new T.LineBasicMaterial({color:0x3E9BDC,transparent:true,opacity:.55}),
+    pal:new T.MeshStandardMaterial({roughness:.95, map:tex(64,64,x=>{ x.fillStyle='#B4C3D0'; x.fillRect(0,0,64,64); x.fillStyle='#E6EEF5'; for(let i=0;i<6;i++) x.fillRect(0,i*11,64,8); })}),
     floor:new T.MeshStandardMaterial({roughness:.9, map:(()=>{ const t=tex(256,256,x=>{ x.fillStyle='#C9CED4'; x.fillRect(0,0,256,256); for(let i=0;i<2600;i++){ x.fillStyle='rgba('+(rnd()>.5?'255,255,255':'70,80,95')+','+(rnd()*.09)+')'; const q=rnd()*5; x.fillRect(rnd()*256,rnd()*256,q,q); } x.strokeStyle='rgba(90,100,115,.28)'; x.strokeRect(0,0,256,256); }); t.wrapS=t.wrapT=T.RepeatWrapping; return t; })()}),
-    wall:new T.MeshStandardMaterial({color:0xF3F5F8,roughness:.9}), edge:new T.MeshBasicMaterial({color:0x1B2559}), room:new T.MeshStandardMaterial({color:0xD5DBE5,roughness:.9}), beam:new T.MeshStandardMaterial({color:0xA33A2C,roughness:.55,metalness:.3})
+    wall:new T.MeshStandardMaterial({color:0xF3F5F8,roughness:.9}), edge:new T.MeshBasicMaterial({color:0x1B2559}), room:new T.MeshStandardMaterial({color:0xD5DBE5,roughness:.9}), beam:new T.MeshStandardMaterial({color:0x5A6069,roughness:.8})
   };
   const el = r.domElement; let ptr = new Map(), moved = 0, pinch = 0;
   el.addEventListener('contextmenu',e=>e.preventDefault());
@@ -21479,7 +21481,11 @@ function build3D(){
   const lots = []; ST.secs.forEach(s=>{ const top = s.slots.map(()=>0); s.lots.forEach((o,i)=>{ const n=i%s.slots.length, [x,y,w,h]=s.slots[n], bh=.38+Math.min(.62,Math.log10(o.qty+1)*.17); lots.push({o,sec:s.k,x:m(x+w/2),z:m(y+h/2),y:top[n],bh}); top[n]+=bh+.15; }); s.top=Math.max(.2,...top); });
   G.lots = lots; const bx = G.box = new T.InstancedMesh(new T.BoxGeometry(1,1,1),G.mat.box,Math.max(1,lots.length)), pl = new T.InstancedMesh(new T.BoxGeometry(1.1,.13,1.1),G.mat.pal,Math.max(1,lots.length)), M = new T.Matrix4();
   bx.count=pl.count=lots.length; lots.forEach((l,i)=>{ pl.setMatrixAt(i,M.makeTranslation(l.x,l.y+.065,l.z)); M.makeScale(1.03,l.bh,1.03); M.setPosition(l.x,l.y+.14+l.bh/2,l.z); bx.setMatrixAt(i,M); });
-  [bx,pl].forEach(q=>{ q.castShadow=q.receiveShadow=true; S.add(q); });
+  pl.castShadow=pl.receiveShadow=true; bx.renderOrder=1; S.add(pl,bx);
+  const hi = G.hi = new T.InstancedMesh(bx.geometry,G.mat.hi,Math.max(1,lots.length)); hi.count=0; hi.frustumCulled=false; hi.renderOrder=2; S.add(hi);
+  const ln = new Float32Array(lots.length*72); let n = 0; // 상자 모서리 선
+  lots.forEach(l=>{ const a=l.x-.515,b=l.x+.515,c=l.y+.14,d=c+l.bh,e=l.z-.515,f=l.z+.515; [[a,c,e,b,c,e],[b,c,e,b,c,f],[b,c,f,a,c,f],[a,c,f,a,c,e],[a,d,e,b,d,e],[b,d,e,b,d,f],[b,d,f,a,d,f],[a,d,f,a,d,e],[a,c,e,a,d,e],[b,c,e,b,d,e],[b,c,f,b,d,f],[a,c,f,a,d,f]].forEach(q=>{ ln.set(q,n); n+=6; }); });
+  const bl = new T.BufferGeometry(); bl.setAttribute('position',new T.BufferAttribute(ln,3)); const be = new T.LineSegments(bl,G.mat.line); be.renderOrder=1; S.add(be);
   // 구역 이름표
   ST.secs.forEach(s=>{ const [ax,ay]=anchor(s.slots); s.pos=[m(ax),m(ay)]; });
   if(G.floor!==ST.floor){ G.used=0; G.floor=ST.floor; }
@@ -21487,7 +21493,10 @@ function build3D(){
 }
 function paint3D(){
   const T = THREE, C = new T.Color(), dim = !!ST.hits;
-  G.lots.forEach((l,i)=>{ const h = dim&&ST.hits.has(l.o.spec), on = l.sec===ST.sel; const t = (l.o.spec.charCodeAt(l.o.spec.length-1)%5)*.02; C.set(h?'#FF7A00':on?'#F2C27B':dim||ST.sel?'#C9C4BB':'#D2A56B'); if(!h) C.offsetHSL(0,0,t-.04); G.box.setColorAt(i,C); });
+  const M = new T.Matrix4(); let n = 0;
+  G.lots.forEach((l,i)=>{ const h = dim&&ST.hits.has(l.o.spec), on = l.sec===ST.sel; C.set(dim||ST.sel?'#B9C6D3':'#38B6FF'); G.box.setColorAt(i,C);
+    if(h||on){ M.makeScale(1.04,l.bh+.01,1.04); M.setPosition(l.x,l.y+.14+l.bh/2,l.z); G.hi.setMatrixAt(n,M); G.hi.setColorAt(n++,C.set(h?'#FF7A00':'#4DB8FF')); } });
+  G.hi.count = n; G.hi.instanceMatrix.needsUpdate = true; if(G.hi.instanceColor) G.hi.instanceColor.needsUpdate = true;
   if(G.box.instanceColor) G.box.instanceColor.needsUpdate=true;
   G.pads.forEach(p=>{ const on = p.userData.sec===ST.sel, h = dim&&hot(ST.secs.get(p.userData.sec)); p.material.color.set(on?0x4318FF:h?0xFF7A00:0xF4C430); p.material.opacity=on?.45:h?.4:.1; });
   (G.tags||[]).forEach(s=>{ G.scene.remove(s); s.material.map.dispose(); s.material.dispose(); });
