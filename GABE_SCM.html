@@ -21714,18 +21714,34 @@ const FLOORS = {
    건물 외곽·기둥은 5층과 같다고 봄(엑셀의 H빔 칸 = 5층 기둥 자리). 렉 1개 112×60cm 와 통로 폭은 추정 */
 const rackX = (r,a,b,x,y) => Array.from({length:b-a+1},(_,i)=>[r,String(a+i),[[x+i*112,y,112,60]]]);
 const rackY = (r,a,b,x,y) => Array.from({length:a-b+1},(_,i)=>[r,String(a-i),[[x,y+i*112,60,112]]]);
+const rackR = (r,b,a,x,y) => Array.from({length:b-a+1},(_,i)=>[r,String(b-i),[[x+i*112,y,112,60]]]); // 번호가 오른쪽에서 왼쪽으로 커지는 줄
+/* A1-1 은 렉이 아니라 검정박스를 쌓은 자리(5단): D1 앞 11칸(전체 너비 = 렉 8칸) + 계단실·일반승강기 옆 2줄. ERP 위치는 A1-1-1 하나뿐 */
+const BX = 878, CX = 1914, DX = 3068, binX = (n,x,y,w) => Array.from({length:n},(_,i)=>[+(x+i*w/n).toFixed(1),y,+(w/n).toFixed(1),60]);
 FLOORS['3층'] = {...FLOORS['5층'], cell:[112,60], rack:4, main:[2,3], keep:{1:2,4:3}, zones:{'샘플존':['A1-5','A1-6','A1-7','A1-8','A1-9','A1-10']},
-  draft:'3층 A라인의 렉 순서와 개수는 조사한 엑셀대로이고, 렉 크기와 통로 폭은 추정입니다.',
+  bins:{'A1-1':{n:5, side:11, a:'검정박스', b:'주사위', rx:/주사위/}}, // slots 앞 side 칸 = a, 나머지 = b (상품명이 rx 에 맞는 재고)
+  draft:'3층 렉의 순서와 개수는 조사한 엑셀대로이고, 렉 크기와 통로 폭은 추정입니다.',
+  rooms:[['계단실',3304,0,560,176],['승강기 및 출입문',3864,0,448,236,'glass'],['화물용 승강기',3864,236,448,844,'lift']],
+  beams:[[1438,1218,62,55],[2250,1218,62,55],[DX,1218,62,55],[CX,2148,62,55],[DX,2148,62,55],[2224,3187,62,55],[3070,3187,62,55]],
+  marks:[['비상용 창',1888,3184,112,60]],
   secs:[...rackX('A1',13,41,0,0), ...rackY('A1',12,11,0,195), ...rackY('A1',10,5,0,450),
     ...[['A2',195],['A3',255],['A4',450],['A5',510],['A6',705],['A7',765],['A8',960],['A9',1020]].flatMap(([r,y])=>rackX(r,1,22,448,y)),
-    ...rackX('A10',8,10,1904,1216), ...rackX('A10',11,15,2314,1216), ...rackX('A11',9,15,2128,1276)]};
+    ...rackX('A10',8,10,CX,1216), ...rackX('A10',11,15,2312,1216), ...rackX('A11',9,17,CX,1276),
+    ['A1','1',[...binX(11,DX+112,1216,896), ...binX(2,3701,176,163)]],
+    ...rackX('B1',1,5,BX,1216), ...rackX('B1',6,7,1500,1216), ...rackR('B1',15,8,BX,1276), ...rackX('B1',16,23,BX,1506), ...rackR('B1',31,24,BX,1566),
+    ...rackX('B2',1,8,BX,1796), ...rackX('B2',9,16,BX,1856), ...rackX('B2',17,24,BX,2086), ...rackX('B2',25,31,BX+112,2146),
+    ...rackX('B3',1,8,BX,2376), ...rackX('B3',9,16,BX,2436), ...rackX('B3',17,21,BX+336,2666), ...rackX('B3',22,26,BX+336,2726), ...rackR('B3',29,27,BX+560,2956),
+    ...[['C1',1,1506],['C1',10,1566],['C2',1,1796],['C2',10,1856],['C2',19,2086],['C3',1,2376],['C3',10,2436],['C3',19,2666],['C3',28,2726],['C3',37,2956]].flatMap(([r,a,y])=>rackX(r,a,a+8,CX,y)), ...rackX('C2',28,35,CX+112,2146),
+    ...[['D1',1,1276],['D1',10,1506],['D1',19,1566],['D2',1,1796],['D2',10,1856],['D2',19,2086],['D3',1,2376],['D3',10,2436],['D3',19,2666],['D3',28,2726],['D3',37,2956]].flatMap(([r,a,y])=>rackX(r,a,a+8,DX,y)), ...rackX('D2',28,35,DX+112,2146),
+    ...rackX('E1',1,3,1552,3184), ...rackX('E1',6,7,2000,3184), ...rackX('E1',8,14,2286,3184), ...rackX('E1',15,24,3132,3184), ...Array.from({length:19},(_,i)=>['E1',String(25+i),[[4252,1116+i*112,60,112]]])]};
+const binOf = k => (FLOORS[ST.floor].bins||{})[k];
+const binB = (b,o) => b.rx.test(nameOf(o.spec)); // 이 재고가 b 자리(주사위) 것인지
 const isRack = () => !!FLOORS[ST.floor].rack;
 const danOf = o => Math.max(1,Math.min(4,+o.dan||2));
 const zoneOf = k => Object.keys(FLOORS[ST.floor].zones||{}).find(z=>FLOORS[ST.floor].zones[z].includes(k))||'';
 /* 렉 라인을 이어진 줄마다 묶음 (이름표·라인 전체 고르기) */
 function rackLines(){
   const m = new Map(); ST.secs.forEach(s=>s.slots.forEach(r=>{ if(!m.has(s.line)) m.set(s.line,[]); m.get(s.line).push({k:s.k,r}); }));
-  const all = [...m].flatMap(([ln,a])=>chunksOf(a.map(q=>q.r)).map(c=>{ const g = c.map(i=>a[i]), ks = [...new Set(g.map(q=>q.k))]; return {ln, ks, b:bbox(g.map(q=>q.r)), z:ks.every(k=>zoneOf(k))?zoneOf(ks[0]):''}; }));
+  const all = [...m].flatMap(([ln,a])=>chunksOf(a.map(q=>q.r)).map(c=>{ const g = c.map(i=>a[i]), ks = [...new Set(g.map(q=>q.k))], bn = binOf(ln); return {ln, ks, bin:bn?ln+' '+(ST.secs.get(ln).slots.indexOf(g[0].r)<bn.side?bn.a:bn.b):'', b:bbox(g.map(q=>q.r)), z:ks.every(k=>zoneOf(k))?zoneOf(ks[0]):''}; }));
   // 기둥 때문에 끊긴 뒷부분은 이름표를 또 달지 않고(sub), 등을 맞댄 뒷줄은 3D 이름표를 반대쪽 끝에(alt)
   all.forEach(q=>{ const b = q.b; q.sub=all.some(o=>o!==q&&o.ln===q.ln&&Math.abs(o.b.y-b.y)<6&&b.x>o.b.x&&b.x-o.b.x-o.b.w<200); q.alt=b.w>b.h&&all.some(o=>o.ln!==q.ln&&Math.abs(o.b.y+o.b.h-b.y)<6&&o.b.x<b.x+b.w&&b.x<o.b.x+o.b.w); });
   return all;
@@ -21750,7 +21766,7 @@ function build(){
   m.forEach((sl,k) => ST.secs.set(k, {k, slots:sl, lots:[]}));
   ST.all.forEach(o => { if(o.wh!==ST.floor) return; const s = ST.secs.get(key(o.rack,o.col)); if(s) s.lots.push(o); else ST.lost.push(o); });
   ST.secs.forEach(s => { s.lots.sort((a,b)=>a.spec<b.spec?-1:a.spec>b.spec?1:a.date<b.date?-1:1); s.kinds = new Set(s.lots.map(o=>o.spec)).size; s.qty = s.lots.reduce((n,o)=>n+o.qty,0);
-    const dn = [...new Set(s.lots.map(o=>o.dan))]; s.nm = isRack()?s.k:s.k+(dn.length>1?'':'-'+(dn[0]||'1')); s.line = s.k.split('-')[0]; });
+    const dn = [...new Set(s.lots.map(o=>o.dan))]; s.nm = isRack()?s.k:s.k+(dn.length>1?'':'-'+(dn[0]||'1')); s.line = binOf(s.k)?s.k:s.k.split('-')[0]; });
   if(!ST.secs.has(ST.sel)) ST.sel='';
 }
 /* 색: 자리 수에 비해 상품 줄이 많을수록 진하게 */
@@ -21769,6 +21785,16 @@ const hot = s => ST.hits && s.lots.some(o=>ST.hits.has(o.spec));
 /* ---------- 오른쪽 목록 ---------- */
 const locTxt = o => [o.rack,o.col,o.dan].filter(Boolean).join('-');
 function group(lots){ const m = new Map(); lots.forEach(o => { if(!m.has(o.spec)) m.set(o.spec,[]); m.get(o.spec).push(o); }); return m; }
+const itemsHtml = g => [...g].map(([sp,l])=>'<div class="wm-it"'+(ST.hits&&ST.hits.has(sp)?' style="background:#FFF7EB;"':'')+'><span class="q">'+_fmtN(l.reduce((n,o)=>n+o.qty,0))+'</span><b>'+esc(sp)+'</b><div>'+esc(nameOf(sp)||'품명 없음')+'</div><div class="d">'+l.map(o=>(o.date?o.date+' ':'')+_fmtN(o.qty)+'개').map(esc).join(' · ')+'</div></div>').join('');
+/* 검정박스 자리(A1-1): 도도비즈는 벌크라 ERP에 재고를 잡지 않으므로 칸은 비워 두고, A1-1로 등록된 상품은 따로 알려줌 */
+function binSide(s,b){
+  const d = s.lots.filter(o=>binB(b,o)), e = s.lots.filter(o=>!binB(b,o)), gd = group(d), ge = group(e), n = s.slots.length;
+  return '<button type="button" class="wm-back" data-back="1">← '+(ST.hits?'검색 결과':'전체 위치')+'</button><div class="wm-h">'+esc(ST.floor)+' '+esc(s.k)+' · 검정박스</div><div class="wm-sub">'+b.n+'단 검정박스 '+n+'칸 · 상품 '+_fmtN(s.kinds)+'종 · '+_fmtN(s.qty)+'개</div>'
+    + (ED?'<div style="display:flex;gap:7px;margin-bottom:10px;"><button type="button" class="wm-btn p" data-ed="pop">입력해서 옮기기</button><button type="button" class="wm-btn r" data-ed="del">도면에서 삭제</button></div>':'')
+    + '<div class="wm-dan"><div class="t"><b>D1 앞 '+Math.min(b.side,n)+'칸</b><span>도도비즈</span></div><div class="n">벌크 상품이라 ERP에 재고를 잡지 않는 자리입니다.</div></div>'
+    + '<div class="wm-dan"><div class="t"><b>계단실·승강기 옆 '+Math.max(0,n-b.side)+'줄</b><span>'+esc(b.b)+' '+gd.size+'종</span></div>'+(itemsHtml(gd)||'<div class="n">등록된 상품 없음</div>')+'</div>'
+    + (ge.size?'<div class="wm-dan"><div class="t"><b>그 밖에 '+esc(s.k)+'로 등록된 상품</b><span>'+ge.size+'종</span></div><div class="n">ERP에 '+esc(s.k)+'-1 한 곳으로만 등록되어 있어 어느 칸인지는 알 수 없습니다.</div>'+itemsHtml(ge)+'</div>':'');
+}
 /* 렉 1개: 실제 모습처럼 위(4단)에서 아래(1단)로. 1·4단은 2·3단 상품의 여유분을 두는 칸 */
 function rackSide(s,kinds){
   const L = FLOORS[ST.floor], z = zoneOf(s.k), by = {}; s.lots.forEach(o=>(by[danOf(o)]=by[danOf(o)]||[]).push(o));
@@ -21776,7 +21802,7 @@ function rackSide(s,kinds){
     + (ED?'<div style="display:flex;gap:7px;margin-bottom:10px;"><button type="button" class="wm-btn p" data-ed="pop">입력해서 옮기기</button><button type="button" class="wm-btn r" data-ed="del">도면에서 삭제</button></div>':'')
     + range(1,L.rack).reverse().map(d=>{ const a = by[d]||[], k = L.keep[d], g = group(a);
       return '<div class="wm-dan'+(k?' keep':'')+(String(d)===ST.dan?' on':'')+'"><div class="t"><b>'+d+'단</b><span>'+esc(ST.floor[0]+'F-'+s.k+'-'+d)+'</span>'+(k?'<em>'+k+'단 여유분 두는 칸</em>':'')+'</div>'
-        + ([...g].map(([sp,l])=>'<div class="wm-it"'+(ST.hits&&ST.hits.has(sp)?' style="background:#FFF7EB;"':'')+'><span class="q">'+_fmtN(l.reduce((n,o)=>n+o.qty,0))+'</span><b>'+esc(sp)+'</b><div>'+esc(nameOf(sp)||'품명 없음')+'</div><div class="d">'+l.map(o=>(o.date?o.date+' ':'')+_fmtN(o.qty)+'개').map(esc).join(' · ')+'</div></div>').join('')
+        + (itemsHtml(g)
           || '<div class="n">'+(k?(by[k]?'따로 등록된 상품 없음 · 여유분은 '+k+'단 재고에 포함':'등록된 상품 없음'):'등록된 상품 없음')+'</div>')+'</div>'; }).join('');
 }
 function renderSide(){
@@ -21785,7 +21811,7 @@ function renderSide(){
   if(ST.sel){
     const s = ST.secs.get(ST.sel), g = group(s.lots), t = tg(), idx = t.length===1&&t[0].idx, pinned = new Set(pinsOf(s).flat()), cells = idx?idx.map(i=>s.slots[i]):[], has = q => cells.every(r=>(r[4]||[]).includes(q));
     if(t.length>1){ el.innerHTML = '<div class="wm-h">'+t.length+'곳을 골랐습니다</div><div class="wm-sub">'+t.map(q=>esc(nmOf(q.k))).join(', ')+'<br>끌거나 방향키로 함께 옮길 수 있습니다.</div>'; return; }
-    if(isRack()){ el.innerHTML = rackSide(s,g.size); return; }
+    if(isRack()){ const bn = binOf(s.k); el.innerHTML = bn?binSide(s,bn):rackSide(s,g.size); return; }
     el.innerHTML = '<button type="button" class="wm-back" data-back="1">← '+(ST.hits?'검색 결과':'전체 위치')+'</button><div class="wm-h">'+esc(ST.floor)+' '+esc(s.nm)+'</div><div class="wm-sub">상품 '+_fmtN(g.size)+'종 · '+_fmtN(s.qty)+'개 · 파렛트 자리 '+s.slots.length+'칸</div>'
       + (ED?'<div style="display:flex;gap:7px;margin-bottom:10px;"><button type="button" class="wm-btn p" data-ed="pop">입력해서 옮기기</button><button type="button" class="wm-btn r" data-ed="del">도면에서 삭제</button></div>'
         + (idx?'<div class="wm-warn" style="background:#F5F3FF;border-color:#C3CBFF;color:#1B2559;"><b>고른 '+idx.length+'칸에 있는 상품을 체크하세요</b><br>도면 표시만 바뀌고 ERP 창고위치는 그대로입니다. 목록에 없는 상품은 ERP에서 먼저 이 위치로 옮겨야 합니다.</div>':g.size?'<button type="button" class="wm-back" data-ed="cells">칸마다 상품 정하기</button>':''):'')
@@ -21803,10 +21829,10 @@ function renderSide(){
   if(isRack()){
     const lines = [...secs.reduce((m,s)=>m.set(s.line,(m.get(s.line)||[]).concat(s)),new Map())].sort((a,b)=>a[0].localeCompare(b[0],'ko',{numeric:true})), have = new Set(lines.map(q=>q[0]));
     const near = ST.lost.filter(o=>have.has(o.rack)), far = ST.lost.filter(o=>!have.has(o.rack)), uniq = a => [...new Set(a)].sort((x,y)=>x.localeCompare(y,'ko',{numeric:true}));
-    el.innerHTML = '<div class="wm-h">'+esc(ST.floor)+' 전체</div><div class="wm-sub">상품 '+_fmtN(new Set(all.map(o=>o.spec)).size)+'종 · '+_fmtN(all.reduce((n,o)=>n+o.qty,0))+'개 · 렉 '+secs.length+'개<br>렉 번호를 누르면 단별로 들어 있는 상품이 나옵니다.</div>'
+    el.innerHTML = '<div class="wm-h">'+esc(ST.floor)+' 전체</div><div class="wm-sub">상품 '+_fmtN(new Set(all.map(o=>o.spec)).size)+'종 · '+_fmtN(all.reduce((n,o)=>n+o.qty,0))+'개 · 렉 '+_fmtN(secs.filter(q=>!binOf(q.k)).length)+'개<br>렉 번호를 누르면 단별로 들어 있는 상품이 나옵니다.</div>'
       + (near.length?'<div class="wm-warn"><b>도면에 없는 렉 '+uniq(near.map(o=>key(o.rack,o.col))).length+'곳 (재고 '+near.length+'줄)</b><br>'+uniq(near.map(o=>key(o.rack,o.col))).slice(0,12).map(esc).join(', ')+' — ERP에는 재고가 있지만 조사한 렉에는 없는 자리입니다.'+(ED?'<br>'+uniq(near.map(o=>key(o.rack,o.col))).slice(0,12).map(k=>'<button type="button" class="wm-chip" data-ed="add" data-n="'+esc(k)+'">＋ '+esc(k)+' 도면에 추가</button>').join(''):'')+'</div>':'')
       + (far.length?'<div class="wm-warn"><b>아직 그리지 않은 라인</b><br>'+uniq(far.map(o=>o.rack)).map(esc).join(', ')+' (재고 '+_fmtN(far.length)+'줄)</div>':'')
-      + lines.map(([ln,a])=>'<div class="wm-line">'+esc(ln)+' 라인<span>렉 '+a.length+'개 · '+_fmtN(new Set(a.flatMap(s=>s.lots.map(o=>o.spec))).size)+'종 · '+_fmtN(a.reduce((n,s)=>n+s.qty,0))+'개</span></div><div class="wm-bays">'+a.sort((x,y)=>x.k.localeCompare(y.k,'ko',{numeric:true})).map(s=>{ const l = lvl(s), z = zoneOf(s.k); return '<button type="button" data-k="'+esc(s.k)+'" title="'+esc(s.k+' · '+(z?z+' · ':'')+s.kinds+'종 · '+LVR[l])+'" style="background:'+(z&&!l?'#FFF1A8':COL[l])+(l>=3?';color:#fff':'')+'">'+esc(s.k.split('-')[1])+'</button>'; }).join('')+'</div>').join('');
+      + lines.map(([ln,a])=>binOf(ln)?'<div class="wm-line">'+esc(ln)+' 검정박스<span>'+a[0].kinds+'종 · '+_fmtN(a[0].qty)+'개</span></div><button type="button" class="wm-sec" data-k="'+esc(ln)+'"><i style="background:#2F3640"></i><b>'+esc(ln)+'</b><span>'+binOf(ln).n+'단</span><span>'+a[0].slots.length+'칸</span></button>':'<div class="wm-line">'+esc(ln)+' 라인<span>렉 '+a.length+'개 · '+_fmtN(new Set(a.flatMap(s=>s.lots.map(o=>o.spec))).size)+'종 · '+_fmtN(a.reduce((n,s)=>n+s.qty,0))+'개</span></div><div class="wm-bays">'+a.sort((x,y)=>x.k.localeCompare(y.k,'ko',{numeric:true})).map(s=>{ const l = lvl(s), z = zoneOf(s.k); return '<button type="button" data-k="'+esc(s.k)+'" title="'+esc(s.k+' · '+(z?z+' · ':'')+s.kinds+'종 · '+LVR[l])+'" style="background:'+(z&&!l?'#FFF1A8':COL[l])+(l>=3?';color:#fff':'')+'">'+esc(s.k.split('-')[1])+'</button>'; }).join('')+'</div>').join('');
     return;
   }
   el.innerHTML = '<div class="wm-h">'+esc(ST.floor)+' 전체</div><div class="wm-sub">상품 '+_fmtN(new Set(all.map(o=>o.spec)).size)+'종 · '+_fmtN(all.reduce((n,o)=>n+o.qty,0))+'개 · 위치 '+secs.length+'곳<br>위치를 누르면 들어 있는 상품이 나옵니다.</div>'
@@ -21842,6 +21868,16 @@ function pinTxt(s,pins,dark){
   return pins.map((a,i)=>{ if(!a.length) return ''; const r = s.slots[i], t = a.length>2?[...a.slice(0,1),'외 '+(a.length-1)+'종']:a, f = Math.min(30,...t.map(q=>r[2]*1.5/q.length)), u = perPx(); if(f<6.5*u) return '<circle cx="'+(r[0]+r[2]/2)+'" cy="'+(r[1]+r[3]-5*u)+'" r="'+2.4*u+'" fill="#F6C945" stroke="#7B4B00" stroke-width="'+.6*u+'"/>'; // 작게 보일 때는 점으로만
     return t.map((q,n)=>'<text x="'+(r[0]+r[2]/2)+'" y="'+(r[1]+r[3]-f*.75-(t.length-1-n)*f*1.1)+'" font-size="'+f+'" font-weight="700" fill="'+(dark?'#FFF3C4':'#9C4A00')+'" text-anchor="middle" dominant-baseline="central">'+esc(q)+'</text>').join(''); }).join('');
 }
+/* 검정박스 칸마다 찾는 상품이 있는 쪽인지 */
+const binHot = (s,b) => { const h = ST.hits?s.lots.filter(o=>ST.hits.has(o.spec)):[], y = h.some(o=>binB(b,o)), x = h.some(o=>!binB(b,o)); return i => i<b.side?x:y; };
+/* 검정박스 자리에서 화면이 볼 곳: 찾는 상품이 계단실 옆에만 있으면 그쪽, 아니면 가장 큰 덩어리 */
+const binAt = s => { const b = binOf(s.k), h = b&&ST.hits&&s.slots.length>b.side?binHot(s,b):null; return h&&h(b.side)&&!h(0)?b.side:0; };
+const posOf = s => { const i = binAt(s); if(!i) return s.pos; const b = bbox(s.slots.slice(i)); return [(b.x+b.w/2)/100,(b.y+b.h/2)/100]; };
+function binG(s,b,on,bad,dim,u){
+  const ht = binHot(s,b), any = hot(s), sel = i => on&&(!ED||!ED.idx||ED.idx.includes(i));
+  return '<g data-k="'+esc(s.k)+'" style="cursor:pointer;opacity:'+(dim&&!any&&!on?.35:1)+'"><title>'+esc(s.k+' 검정박스 · '+s.kinds+'종 · '+_fmtN(s.qty)+'개')+'</title>'+s.slots.map((r,i)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+(ht(i)?'#ED8936':'#2F3640')+'" stroke="'+(bad?'#E53E3E':sel(i)?'#4318FF':'#fff')+'" stroke-width="'+(sel(i)||bad?Math.min(14,3.2*u):4)+'"/>').join('')
+    + chunksOf(s.slots).map(c=>{ const q = bbox(c.map(i=>s.slots[i])), t = u<2.2?s.k+' '+(Math.min(...c)<b.side?b.a:b.b):s.k, f = Math.min(q.h*.7,q.w/t.length*1.5); return '<text x="'+(q.x+q.w/2)+'" y="'+(q.y+q.h/2)+'" font-size="'+f+'" font-weight="800" fill="#fff" stroke="#2F3640" stroke-width="'+f*.3+'" paint-order="stroke" stroke-linejoin="round" text-anchor="middle" dominant-baseline="central" pointer-events="none">'+esc(t)+'</text>'; }).join('')+'</g>';
+}
 /* 렉 1개 그리기: 멀리서는 열 번호만, 확대하면 위치 이름과 상품 수 */
 function rackG(s,on,bad,dim,u){
   const h = hot(s), l = lvl(s), z = zoneOf(s.k), f = h?'#ED8936':z&&!l?'#FFF1A8':COL[l], dark = h||l>=3, big = u<2.2, c = dark?'#fff':'#1B2559';
@@ -21849,16 +21885,18 @@ function rackG(s,on,bad,dim,u){
     return '<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+f+'" stroke="'+(bad?'#E53E3E':on?'#4318FF':'#1B2559')+'" stroke-width="'+(on||bad?Math.min(14,3.2*u):Math.min(5,1.2*u))+'"/><g transform="translate('+cx+' '+cy+')'+(v?' rotate(-90)':'')+'" text-anchor="middle" dominant-baseline="central" fill="'+c+'" font-weight="800">'
       +(big?'<text y="'+(-d*.2)+'" font-size="'+z1+'">'+esc(s.k)+'</text><text y="'+d*.24+'" font-size="'+z1*.8+'" font-weight="600">'+(z&&!l?esc(z):s.kinds+'종')+'</text>':'<text font-size="'+z1+'">'+esc(s.k.split('-')[1])+'</text>')+'</g>'; }).join('')+'</g>';
 }
-const rackNames = () => rackLines().filter(q=>!q.sub).map(({ln,b,z})=>{ const v = b.h>b.w, f = 62, [x,y,a] = v?[b.x+b.w+16,b.y+b.h/2,'start']:b.x<120?[b.x+110,b.y+b.h+48,'start']:[b.x-18,b.y+b.h/2,'end']; return '<text x="'+x+'" y="'+y+'" font-size="'+f+'" font-weight="800" fill="'+(z?'#8A6100':'#4318FF')+'" text-anchor="'+a+'" dominant-baseline="central" pointer-events="none">'+esc(z||ln)+'</text>'; }).join('');
+const rackNames = () => rackLines().filter(q=>!q.sub&&!q.bin).map(({ln,b,z})=>{ const v = b.h>b.w, f = 62, [x,y,a] = v&&b.x+b.w>FLOORS[ST.floor].w-120?[b.x+b.w-76,b.y+b.h/2,'end']:v?[b.x+b.w+16,b.y+b.h/2,'start']:b.x<120?[b.x+110,b.y+b.h+48,'start']:!inFloor(b.x-100,b.y+b.h/2)?[b.x,b.y-36,'start']: /* 벽에 걸리면 줄 위에 */ [b.x-18,b.y+b.h/2,'end']; return '<text x="'+x+'" y="'+y+'" font-size="'+f+'" font-weight="800" fill="'+(z?'#8A6100':'#4318FF')+'" text-anchor="'+a+'" dominant-baseline="central" pointer-events="none">'+esc(z||ln)+'</text>'; }).join('');
+const DOOR = {lift:340, glass:150}; // 문 너비(cm): 화물용 승강기 철문, 유리 출입문 — 둘 다 왼쪽(통로 쪽) 벽
 function render2D(){
   const L = FLOORS[ST.floor], dim = !!ST.hits, bad = new Set(ED?[...ST.secs.values()].filter(s=>clash(s.k,s.slots).length).map(s=>s.k):[]);
   const u = perPx(), t = tg(), sub = t.length===1&&t[0].idx, zf = Math.min(70,21*u), ks = ED?ED.keys:new Set([ST.sel]), show = [...ST.secs.values()].sort((a,b)=>ks.has(a.k)-ks.has(b.k));
   $('wm-stage').innerHTML = '<svg viewBox="'+vbTxt()+'" preserveAspectRatio="xMidYMid meet" font-family="Malgun Gothic,sans-serif"><rect x="0" y="0" width="'+L.w+'" height="'+L.h+'" fill="none"/><polygon points="'+L.floor.map(q=>q.join(',')).join(' ')+'" fill="#fff"/>'
     + L.walls.map(w=>'<polyline points="'+w.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#2D3748" stroke-width="14" stroke-linejoin="round"/>').join('')
     + (L.gates||[]).map(([t,x,y,w])=>'<path d="M'+x+' '+y+'h'+w+'" stroke="#3182CE" stroke-width="12" stroke-dasharray="40 26"/><rect x="'+(x-16)+'" y="'+(y-16)+'" width="32" height="32" fill="#2B6CB0"/><rect x="'+(x+w-16)+'" y="'+(y-16)+'" width="32" height="32" fill="#2B6CB0"/><path d="M'+(x+w/2)+' '+(y-150)+'l75 80h-42v60h-66v-60h-42z" fill="#3182CE"/><text x="'+(x+w/2)+'" y="'+(y-205)+'" font-size="70" font-weight="700" fill="#2B6CB0" text-anchor="middle" dominant-baseline="central">'+esc(t)+'</text>').join('')
-    + L.rooms.map(([t,x,y,w,h])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#E2E8F0" stroke="#2D3748" stroke-width="8"/><text x="'+(x+w/2)+'" y="'+(y+h/2)+'" font-size="62" fill="#4A5568" text-anchor="middle" dominant-baseline="central">'+esc(t)+'</text>').join('')
+    + L.rooms.map(([t,x,y,w,h,o])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(o==='lift'?'#D5E3F3':'#E2E8F0')+'" stroke="#2D3748" stroke-width="8"/>'+(o?'<rect x="'+(x-10)+'" y="'+(y+h/2-DOOR[o]/2)+'" width="20" height="'+DOOR[o]+'" fill="'+(o==='lift'?'#718096':'#3182CE')+'"/>':'')+'<text x="'+(x+w/2)+'" y="'+(y+h/2)+'" font-size="'+Math.min(62,(w-24)/Math.max(1,t.length)/.86)+'" fill="#4A5568" text-anchor="middle" dominant-baseline="central">'+esc(t)+'</text>').join('')
     + L.beams.map(([x,y,w,h])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#1A202C"/>').join('')
-    + (L.rack?rackNames():'') + show.map(s => { if(L.rack) return rackG(s,ks.has(s.k),bad.has(s.k),dim,u); const on = ks.has(s.k), pins = pinsOf(s), sh = sub&&on?sub.map(i=>s.slots[i]):null, h = hot(s), l = lvl(s), [ax,ay] = anchor(s.slots), b = bbox(s.slots), v = b.h>b.w*1.4, dark = h||l>=3;
+    + (L.marks||[]).map(([t,x,y,w,h])=>'<rect x="'+(x+5)+'" y="'+(y+5)+'" width="'+(w-10)+'" height="'+(h-10)+'" fill="#EBF8FF" stroke="#3182CE" stroke-width="5" stroke-dasharray="14 9"/><text x="'+(x+w/2)+'" y="'+(y+h/2)+'" font-size="'+(w-18)/t.length/.9+'" font-weight="700" fill="#2B6CB0" text-anchor="middle" dominant-baseline="central">'+esc(t)+'</text>').join('')
+    + (L.rack?rackNames():'') + show.map(s => { const bn = L.rack&&binOf(s.k); if(bn) return binG(s,bn,ks.has(s.k),bad.has(s.k),dim,u); if(L.rack) return rackG(s,ks.has(s.k),bad.has(s.k),dim,u); const on = ks.has(s.k), pins = pinsOf(s), sh = sub&&on?sub.map(i=>s.slots[i]):null, h = hot(s), l = lvl(s), [ax,ay] = anchor(s.slots), b = bbox(s.slots), v = b.h>b.w*1.4, dark = h||l>=3;
         return '<g data-k="'+esc(s.k)+'" style="cursor:pointer;opacity:'+(dim&&!h&&!on?.35:1)+'">'+s.slots.map((r,i)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+(h?(pins[i]||[]).some(q=>ST.hits.has(q))?'#C05621':'#ED8936':COL[l])+'" stroke="'+(l?'rgba(255,255,255,.75)':'#C3CBD9')+'" stroke-width="4"/>').join('')
           +'<path d="'+edges(s.slots).map(q=>'M'+q[0]+' '+q[1]+'L'+q[2]+' '+q[3]).join('')+'" fill="none" stroke="'+(bad.has(s.k)?'#E53E3E':on?'#4318FF':'#1B2559')+'" stroke-width="'+(sh?Math.min(10,2.4*u):on||bad.has(s.k)?Math.min(20,4.5*u):Math.min(10,2.4*u))+'" stroke-linecap="square"/>'
           +(sh?sh.map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="#4318FF" fill-opacity=".3"/>').join('')+'<path d="'+edges(sh).map(q=>'M'+q[0]+' '+q[1]+'L'+q[2]+' '+q[3]).join('')+'" fill="none" stroke="#4318FF" stroke-width="'+Math.min(20,4*u)+'" stroke-linecap="square"/>':'')
@@ -21889,7 +21927,7 @@ function init3D(){
     pal:new T.MeshStandardMaterial({roughness:.95, map:tex(64,64,x=>{ x.fillStyle='#6F4F2C'; x.fillRect(0,0,64,64); x.fillStyle='#C39A63'; for(let i=0;i<6;i++) x.fillRect(0,i*11,64,8); })}),
     floor:new T.MeshStandardMaterial({roughness:.9, map:(()=>{ const t=tex(256,256,x=>{ x.fillStyle='#C9CED4'; x.fillRect(0,0,256,256); for(let i=0;i<2600;i++){ x.fillStyle='rgba('+(rnd()>.5?'255,255,255':'70,80,95')+','+(rnd()*.09)+')'; const q=rnd()*5; x.fillRect(rnd()*256,rnd()*256,q,q); } x.strokeStyle='rgba(90,100,115,.28)'; x.strokeRect(0,0,256,256); }); t.wrapS=t.wrapT=T.RepeatWrapping; return t; })()}),
     wall:new T.MeshStandardMaterial({color:0xF3F5F8,roughness:.9}), edge:new T.MeshBasicMaterial({color:0x1B2559}), room:new T.MeshStandardMaterial({color:0xD5DBE5,roughness:.9}), beam:new T.MeshStandardMaterial({color:0xA33A2C,roughness:.55,metalness:.3}),
-    rack:new T.MeshStandardMaterial({color:0xffffff,roughness:.6}), post:new T.MeshStandardMaterial({color:0xF4F6FA,roughness:.5,metalness:.15}),
+    rack:new T.MeshStandardMaterial({color:0xffffff,roughness:.6}), glass:new T.MeshStandardMaterial({color:0x8FB8DE,roughness:.15,metalness:.2}), steel:new T.MeshStandardMaterial({color:0xB9C2CD,roughness:.35,metalness:.45}), post:new T.MeshStandardMaterial({color:0xF4F6FA,roughness:.5,metalness:.15}),
     gate:new T.MeshStandardMaterial({color:0x2B6CB0,roughness:.6}), shut:new T.MeshStandardMaterial({color:0x8E9BAE,roughness:.5,metalness:.4}),
     haz:new T.MeshStandardMaterial({roughness:.9, map:tex(512,64,x=>{ x.fillStyle='#F6C945'; x.fillRect(0,0,512,64); x.fillStyle='#2D3748'; for(let i=-64;i<512;i+=64){ x.beginPath(); x.moveTo(i,64); x.lineTo(i+32,64); x.lineTo(i+96,0); x.lineTo(i+64,0); x.fill(); } })}),
     way:new T.MeshStandardMaterial({roughness:.95, map:tex(256,192,x=>{ x.fillStyle='#A9B1BC'; x.fillRect(0,0,256,192); x.fillStyle='#fff'; x.fillRect(6,0,7,192); x.fillRect(243,0,7,192); x.beginPath(); x.moveTo(128,24); x.lineTo(176,84); x.lineTo(146,84); x.lineTo(146,160); x.lineTo(110,160); x.lineTo(110,84); x.lineTo(80,84); x.fill(); })})
@@ -21915,7 +21953,7 @@ const zoom = k => { G.c.d = Math.max(4,Math.min(90,G.c.d*k)); };
 function pan(dx,dy){ const c = G.c, L = FLOORS[ST.floor], k = c.d*2*Math.tan(G.cam.fov*Math.PI/360)/Math.max(1,$('wm-view').clientHeight), s = Math.sin(c.th), o = Math.cos(c.th); dy /= Math.max(.4,Math.cos(c.ph));
   c.x = Math.max(-3,Math.min(L.w/100+3,c.x-(dx*o+dy*s)*k)); c.z = Math.max(-3,Math.min(L.h/100+3,c.z-(-dx*s+dy*o)*k)); }
 function size(){ if(!G||ST.view!=='3d') return; const v = $('wm-view'), w = v.clientWidth, h = v.clientHeight; if(!w||!h) return; G.r.setSize(w,h); G.cam.aspect=w/h; G.cam.updateProjectionMatrix(); if(!G.used) Object.assign(G.c,home()); draw(); }
-function draw(){ if(G.raf) return; G.raf = requestAnimationFrame(()=>{ G.raf=0; const c=G.c; G.cam.position.set(c.x+c.d*Math.sin(c.ph)*Math.sin(c.th), c.d*Math.cos(c.ph), c.z+c.d*Math.sin(c.ph)*Math.cos(c.th)); G.cam.lookAt(c.x,G.shelf?1:.4,c.z); const k=Math.max(.38,Math.min(1.15,c.d/34)); G.tags.forEach(t=>t.scale.set(t.userData.w*k,t.userData.h*k,1)); if(G.nums) G.nums.visible=c.d<17; G.r.render(G.scene,G.cam); }); }
+function draw(){ if(G.raf) return; G.raf = requestAnimationFrame(()=>{ G.raf=0; const c=G.c; G.cam.position.set(c.x+c.d*Math.sin(c.ph)*Math.sin(c.th), c.d*Math.cos(c.ph), c.z+c.d*Math.sin(c.ph)*Math.cos(c.th)); G.cam.lookAt(c.x,G.shelf?1:.4,c.z); const k=Math.max(.38,Math.min(1.15,c.d/34)); G.tags.forEach(t=>t.scale.set(t.userData.w*k,t.userData.h*k,1)); if(G.nums&&(G.nums.visible=c.d<17)) G.numAt.forEach(q=>{ if(q.t||Math.abs(q.x-c.x)>13||Math.abs(q.z-c.z)>13) return; const t = q.t = label(q.k,{bg:'#FFFFFF',fg:'#1B2559',h:.19}); t.material.depthTest=true; t.position.set(q.x,RACK_H+.12,q.z); G.nums.add(t); }); G.r.render(G.scene,G.cam); }); }
 let fly = 0;
 function go(to){ G.used=1; const a = {...G.c}, t0 = performance.now(), id = ++fly; const st = t => { if(id!==fly) return; const k = Math.min(1,(t-t0)/450), e = k*k*(3-2*k); Object.keys(to).forEach(q=>G.c[q]=a[q]+(to[q]-a[q])*e); draw(); if(k<1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
 function home(top){ const L = FLOORS[ST.floor], v = $('wm-view'), asp = v.clientWidth/Math.max(1,v.clientHeight), W = L.w/100, H = L.h/100, t = Math.tan(G.cam.fov*Math.PI/360);
@@ -21935,10 +21973,13 @@ function build3D(){
   (L.gates||[]).forEach(([t,x,y,w])=>{ const a=m(x), z=m(y), c=m(w);
     block(a-.3,z-.2,.3,.4,3.3,G.mat.gate); block(a+c,z-.2,.3,.4,3.3,G.mat.gate); block(a-.3,z-.25,c+.6,.5,.55,G.mat.shut).position.y=3.5;
     flat(a,z-.3,c,.6,.03,G.mat.haz); flat(a-.3,z+.3,c+.6,3.6,.01,G.mat.way); const s = label(t,{bg:'#2B6CB0',h:1}); s.position.set(a+c/2,4.5,z); S.add(s); });
-  L.rooms.forEach(([t,x,y,w,h])=>{ block(m(x)+.05,m(y)+.05,m(w)-.1,m(h)-.1,2.2,G.mat.room); if(!t) return; const s = label(t,{bg:'#4A5568',h:.75}); s.position.set(m(x+w/2),2.9,m(y+h/2)); S.add(s); });
+  L.rooms.forEach(([t,x,y,w,h,o])=>{ block(m(x)+.05,m(y)+.05,m(w)-.1,m(h)-.1,2.2,G.mat.room);
+    if(o){ const q = m(DOOR[o]), z = m(y+h/2)-q/2; if(o==='lift'){ block(m(x)-.06,z-.12,.12,q+.24,2.12,G.mat.shut); [0,1,2].forEach(i=>{ block(m(x)-.1,z,.1,q,.64,G.mat.steel).position.y=.34+i*.67; }); } else { block(m(x)-.06,z-.06,.12,q+.12,1.95,G.mat.shut); [0,1].forEach(i=>block(m(x)-.1,z+i*q/2+.03,.1,q/2-.06,1.85,G.mat.glass)); } }
+    if(!t) return; const s = label(t,{bg:'#4A5568',h:.75}); s.position.set(m(x+w/2),2.9,m(y+h/2)); S.add(s); });
+  (L.marks||[]).forEach(([t,x,y,w,h])=>{ flat(m(x)+.05,m(y)+.05,m(w)-.1,m(h)-.1,.02,G.mat.glass); const s = label(t,{bg:'#2B6CB0',h:.5}); s.position.set(m(x+w/2),.6,m(y+h/2)); S.add(s); });
   L.beams.forEach(([x,y,w,h])=>{ const a=m(x),b=m(y),c=m(w),d=m(h); block(a,b,c,.09,3,G.mat.beam); block(a,b+d-.09,c,.09,3,G.mat.beam); block(a+c/2-.05,b,.1,d,3,G.mat.beam); });
   // 파렛트 자리 표시선 + 구역 바닥
-  G.pads = []; G.shelf = G.nums = null; const pts = [], rack = L.rack; if(rack) buildRack(S);
+  G.pads = []; G.shelf = G.nums = G.bins = null; const pts = [], rack = L.rack; if(rack) buildRack(S);
   if(!rack) ST.secs.forEach(s=>s.slots.forEach(([x,y,w,h])=>{ const a=m(x)+.04,b=m(y)+.1,c=m(x+w)-.04,d=m(y+h)-.1; [[a,b,c,b],[c,b,c,d],[c,d,a,d],[a,d,a,b]].forEach(q=>pts.push(q[0],.012,q[1],q[2],.012,q[3]));
     const p = new T.Mesh(new T.PlaneGeometry(c-a,d-b),new T.MeshBasicMaterial({color:0xF4C430,transparent:true,opacity:.1,depthWrite:false})); p.rotation.x=-Math.PI/2; p.position.set((a+c)/2,.008,(b+d)/2); p.userData.sec=s.k; S.add(p); G.pads.push(p); }));
   const lg = new T.BufferGeometry(); lg.setAttribute('position',new T.Float32BufferAttribute(pts,3)); S.add(new T.LineSegments(lg,new T.LineBasicMaterial({color:0xE0A800})));
@@ -21956,26 +21997,41 @@ function build3D(){
 /* 렉 뼈대: 기둥 4개 + 선반 4단. 단 높이는 모습만 나타낸 값 */
 const DECK = d => .1+(d-1)*.56, RACK_H = 2.25;
 function buildRack(S){
-  const T = THREE, m = v => v/100, n = [...ST.secs.values()].flatMap(s=>s.slots.map(r=>({s,r}))), M = new T.Matrix4(), g = new T.BoxGeometry(1,1,1), N = FLOORS[ST.floor].rack;
+  const T = THREE, m = v => v/100, n = [...ST.secs.values()].filter(s=>!binOf(s.k)).flatMap(s=>s.slots.map(r=>({s,r}))), M = new T.Matrix4(), g = new T.BoxGeometry(1,1,1), N = FLOORS[ST.floor].rack;
   const sf = G.shelf = new T.InstancedMesh(g,G.mat.rack,Math.max(1,n.length*N)), ps = new T.InstancedMesh(new T.BoxGeometry(1,1,1),G.mat.post,Math.max(1,n.length*4)); G.shelfAt = []; let a = 0, b = 0;
-  sf.count = n.length*N; ps.count = n.length*4; G.nums = new T.Group();
+  sf.count = n.length*N; ps.count = n.length*4; G.nums = new T.Group(); G.numAt = []; // 렉 번호표는 가까이 볼 때 그 주변만 만듦(draw)
   n.forEach(({s,r:[x,y,w,h]})=>{
     range(1,N).forEach(d=>{ M.makeScale(m(w)-.03,.045,m(h)-.03); M.setPosition(m(x+w/2),DECK(d),m(y+h/2)); sf.setMatrixAt(a++,M); G.shelfAt.push({k:s.k,d}); });
     [[x+3,y+3],[x+w-3,y+3],[x+3,y+h-3],[x+w-3,y+h-3]].forEach(([p,q])=>{ M.makeScale(.045,RACK_H,.045); M.setPosition(m(p),RACK_H/2,m(q)); ps.setMatrixAt(b++,M); });
-    const t = label(s.k,{bg:'#FFFFFF',fg:'#1B2559',h:.19}); t.material.depthTest=true; t.position.set(m(x+w/2),RACK_H+.12,m(y+h/2)); G.nums.add(t); });
-  [sf,ps].forEach(q=>{ q.castShadow=q.receiveShadow=true; S.add(q); }); S.add(G.nums);
+    G.numAt.push({k:s.k,x:m(x+w/2),z:m(y+h/2)}); });
+  [sf,ps].forEach(q=>{ q.castShadow=q.receiveShadow=true; S.add(q); }); S.add(G.nums); buildBins(S);
+}
+/* 검정박스: 앞쪽 위가 트인 상자를 n단으로 쌓음. 앞면은 D1 앞 = 화물용 승강기 쪽, 계단실 옆 = 통로 쪽 */
+const BIN_H = .43;
+function buildBins(S){
+  const T = THREE, m = v => v/100, M = new T.Matrix4(), a = []; ST.secs.forEach(s=>{ const b = binOf(s.k); if(!b) return;
+    s.slots.forEach(([x,y,w,h],i)=>{ const f = i<b.side?-1:1, X = m(x+w/2), Z = m(y+h/2), W = m(w)-.015, D = m(h)-.03, put = (dx,dy,dz,sx,sy,sz)=>a.push({k:s.k,i,p:[X+dx,dy,Z+dz],s:[sx,sy,sz]});
+      range(1,b.n).forEach(d=>{ const o = .03+(d-1)*BIN_H; put(0,o+.015,0,W,.03,D); put(0,o+BIN_H/2,-f*(D/2-.012),W,BIN_H-.01,.024); [-1,1].forEach(q=>put(q*(W/2-.02),o+BIN_H/2,0,.04,BIN_H-.01,D)); put(0,o+.1,f*(D/2-.014),W,.2,.028); put(0,o+BIN_H-.025,f*(D/2-.014),W,.04,.028); });
+      put(0,.03+b.n*BIN_H,0,W,.02,D); }); });
+  if(!a.length) return; const q = G.bins = new T.InstancedMesh(new T.BoxGeometry(1,1,1),G.mat.rack,a.length); G.binAt = a;
+  a.forEach((o,i)=>{ M.makeScale(...o.s); M.setPosition(...o.p); q.setMatrixAt(i,M); }); q.castShadow=q.receiveShadow=true; S.add(q);
 }
 /* 렉 상자: 재고 1줄 = 상자 1개, 그 단의 선반 위에 옆으로 나란히 */
 function rackLots(){
-  const out = [], m = v => v/100; ST.secs.forEach(s=>{ const at = placeOf(s), g = {}; s.top=RACK_H; s.lots.forEach((o,i)=>{ const k = at[i]+'|'+danOf(o); (g[k]=g[k]||[]).push(o); });
+  const out = [], m = v => v/100; ST.secs.forEach(s=>{ const bn = binOf(s.k); s.top=RACK_H;
+    if(bn){ // 주사위 자리만 상품마다 한 칸씩 (D1 앞 칸은 비워 둠)
+      const n = s.slots.length-bn.side; if(n>0) [...group(s.lots.filter(o=>binB(bn,o)))].forEach(([,l],j)=>{ const [x,y,w,h] = s.slots[bn.side+j%n], d = bn.n-Math.floor(j/n)%bn.n; out.push({o:l[0],sec:s.k,x:m(x+w/2),z:m(y+h/2),y:.06+(d-1)*BIN_H-.14,bh:.24,w:m(w)-.16,d:m(h)-.14}); });
+      return; }
+    const at = placeOf(s), g = {}; s.lots.forEach((o,i)=>{ const k = at[i]+'|'+danOf(o); (g[k]=g[k]||[]).push(o); });
     Object.entries(g).forEach(([k,a])=>{ const [i,d] = k.split('|').map(Number), [x,y,w,h] = s.slots[i], v = h>w, st = (m(v?h:w)-.12)/a.length, dp = m(v?w:h)-.1;
       a.forEach((o,j)=>{ const c = .06+st*(j+.5), bw = Math.min(st,.62), bh = .16+Math.min(.3,Math.log10(o.qty+1)*.1); out.push({o,sec:s.k,x:v?m(x+w/2):m(x)+c,z:v?m(y)+c:m(y+h/2),y:DECK(d)+.023-.14,bh,w:v?dp:bw,d:v?bw:dp}); }); }); });
   return out;
 }
 /* 렉을 바라보는 방향: 등을 맞댄 렉은 반대쪽 통로에서, 왼쪽 벽 렉은 오른쪽에서 */
 function rackView(s){
-  const [x,y,w,h] = s.slots[0], at = (px,py) => [...ST.secs.values()].some(q=>q.slots.some(r=>px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3]));
-  let th = h>w?(at(x+w+8,y+h/2)?-Math.PI/2:Math.PI/2):at(x+w/2,y+h+8)?Math.PI:0; th += .2; while(th-G.c.th>Math.PI) th-=2*Math.PI; while(G.c.th-th>Math.PI) th+=2*Math.PI; return {th,ph:.84,d:7.5};
+  const wide = binOf(s.k)&&!binAt(s)?12.5:7.5;
+  const [x,y,w,h] = s.slots[binAt(s)], at = (px,py) => [...ST.secs.values()].some(q=>q.slots.some(r=>px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3]));
+  let th = h>w?(at(x+w+8,y+h/2)?-Math.PI/2:Math.PI/2):at(x+w/2,y+h+8)?Math.PI:0; th += binAt(s)?-.45:.2; while(th-G.c.th>Math.PI) th-=2*Math.PI; while(G.c.th-th>Math.PI) th+=2*Math.PI; return {th,ph:.84,d:wide};
 }
 function paint3D(){
   const T = THREE, C = new T.Color(), dim = !!ST.hits;
@@ -21983,16 +22039,17 @@ function paint3D(){
   if(G.box.instanceColor) G.box.instanceColor.needsUpdate=true;
   G.pads.forEach(p=>{ const on = p.userData.sec===ST.sel, h = dim&&hot(ST.secs.get(p.userData.sec)); p.material.color.set(on?0x4318FF:h?0xFF7A00:0xF4C430); p.material.opacity=on?.45:h?.4:.1; });
   if(G.shelf){ const L = FLOORS[ST.floor]; G.shelfAt.forEach((q,i)=>{ C.set(q.k===ST.sel?(ST.dan&&ST.dan!==String(q.d)?'#A99BFF':'#4318FF'):dim&&hot(ST.secs.get(q.k))?'#FF9A3D':zoneOf(q.k)?'#F6D95E':L.keep[q.d]?'#A3AFC0':'#FFFFFF'); G.shelf.setColorAt(i,C); }); G.shelf.instanceColor.needsUpdate=true; }
+  if(G.bins){ const hs = {}; G.binAt.forEach((q,i)=>{ const s = ST.secs.get(q.k), f = hs[q.k]=hs[q.k]||binHot(s,binOf(q.k)); C.set(q.k===ST.sel?'#3325B0':dim&&f(q.i)?'#FF9A3D':'#2F3640'); G.bins.setColorAt(i,C); }); G.bins.instanceColor.needsUpdate=true; }
   (G.tags||[]).forEach(s=>{ G.scene.remove(s); s.material.map.dispose(); s.material.dispose(); });
   const hs = G.shelf&&dim?[...ST.secs.values()].filter(hot).length:0; // 렉은 많아서 고른 렉·찾은 렉만 이름표
-  G.tags = [...ST.secs.values()].filter(s=>!G.shelf||s.k===ST.sel||hs<=40&&hot(s)).map(s=>{ const on = s.k===ST.sel, h = hot(s), t = label(s.nm,{bg:on?'#4318FF':h?'#E05F00':dim||ST.sel?'rgba(27,37,89,.45)':'#1B2559',h:on||h?.85:.64}); t.position.set(s.pos[0],s.top+(G.shelf?.4:.75),s.pos[1]); Object.assign(t.userData,{sec:s.k,w:t.scale.x,h:t.scale.y}); G.scene.add(t); return t; });
-  if(G.shelf) rackLines().filter(q=>!q.sub||q.alt).forEach(({ln,b,z,alt})=>{ const t = label(z||ln,{bg:z?'#B7791F':dim||ST.sel?'rgba(27,37,89,.55)':'#1B2559',h:.8}), v = b.h>b.w; t.position.set((v?b.x+b.w/2:alt?b.x+b.w-60:b.x+60)/100,RACK_H+.75,(v?b.y+b.h/2:b.y+b.h/2)/100); Object.assign(t.userData,{w:t.scale.x,h:t.scale.y}); G.scene.add(t); G.tags.push(t); });
+  G.tags = [...ST.secs.values()].filter(s=>!G.shelf||s.k===ST.sel||hs<=40&&hot(s)).map(s=>{ const on = s.k===ST.sel, h = hot(s), t = label(s.nm,{bg:on?'#4318FF':h?'#E05F00':dim||ST.sel?'rgba(27,37,89,.45)':'#1B2559',h:on||h?.85:.64}); const p = posOf(s); t.position.set(p[0],s.top+(G.shelf?.4:.75),p[1]); Object.assign(t.userData,{sec:s.k,w:t.scale.x,h:t.scale.y}); G.scene.add(t); return t; });
+  if(G.shelf) rackLines().filter(q=>!q.sub||q.alt).forEach(({ln,b,z,alt,bin})=>{ if(bin&&ln===ST.sel) return; const t = label(bin||z||ln,{bg:z?'#B7791F':dim||ST.sel?'rgba(27,37,89,.55)':'#1B2559',h:.8}), v = b.h>b.w; t.position.set((bin?b.x+b.w/2:v?(b.x+b.w>FLOORS[ST.floor].w-120?b.x+b.w-30:b.x+b.w/2):alt?b.x+b.w-60:b.x+60)/100,RACK_H+.75,(v?b.y+b.h/2:b.y+b.h/2)/100); Object.assign(t.userData,{w:t.scale.x,h:t.scale.y}); G.scene.add(t); G.tags.push(t); });
   draw();
 }
 function pick(e){
   const b = G.r.domElement.getBoundingClientRect(); G.ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),G.cam);
   const tag = G.ray.intersectObjects(G.tags.filter(t=>t.userData.sec))[0]; if(tag) return {sec:tag.object.userData.sec};
-  const h = G.ray.intersectObjects([G.box,...G.pads,...(G.shelf?[G.shelf]:[])])[0]; if(!h) return null; if(h.object===G.shelf){ const q = G.shelfAt[h.instanceId]; return {sec:q.k,dan:q.d}; }
+  const h = G.ray.intersectObjects([G.box,...G.pads,...(G.shelf?[G.shelf]:[]),...(G.bins?[G.bins]:[])])[0]; if(!h) return null; if(h.object===G.bins) return {sec:G.binAt[h.instanceId].k}; if(h.object===G.shelf){ const q = G.shelfAt[h.instanceId]; return {sec:q.k,dan:q.d}; }
   return h.object===G.box?{sec:G.lots[h.instanceId].sec,lot:G.lots[h.instanceId].o}:{sec:h.object.userData.sec};
 }
 function hover(e){
@@ -22127,6 +22184,7 @@ const svgPt = e => new DOMPoint(e.clientX,e.clientY).matrixTransform($('wm-stage
 const lim = (b,x,y) => { const L = FLOORS[ST.floor]; return [Math.max(0,Math.min(L.w-b.w,x)),Math.max(0,Math.min(L.h-b.h,y))]; };
 /* 누른 자리에서 고를 칸: 이어진 칸 · 한 줄 · 한 칸 */
 function pickIdx(k,p){
+  const bn = binOf(k); if(bn){ const a = ST.secs.get(k).slots, i = a.findIndex(r=>p.x>=r[0]&&p.x<=r[0]+r[2]&&p.y>=r[1]&&p.y<=r[1]+r[3]), n = Math.min(bn.side,a.length); return i<0||n===a.length?null:i<n?range(0,n):range(n,a.length-n); } // 검정박스는 떨어진 두 자리를 따로 옮김
   if(PR.mode==='all'||isRack()) return null; const sl = ST.secs.get(k).slots, far = r => Math.max(r[0]-p.x,p.x-r[0]-r[2],0)+Math.max(r[1]-p.y,p.y-r[1]-r[3],0);
   const i = sl.reduce((m,r,n)=>far(r)<far(sl[m])?n:m,0); if(PR.mode==='cell') return [i];
   const ch = chunksOf(sl).find(c=>c.includes(i)); if(PR.mode==='part') return ch;
@@ -22283,7 +22341,7 @@ window.addEventListener('beforeunload',e=>{ if(edDirty()){ e.preventDefault(); e
 /* ---------- 화면 ---------- */
 function choose(k, fromView, dan){
   ST.sel = k||''; ST.dan = dan||''; renderSide(); $('wm-side').scrollTop=0;
-  if(ST.view==='2d') render2D(); else if(G&&G.scene){ paint3D(); if(ST.sel&&!fromView){ const s = ST.secs.get(ST.sel); if(isRack()) go({x:s.pos[0],z:s.pos[1],...rackView(s)}); else go({x:s.pos[0],z:s.pos[1],d:Math.min(G.c.d,17),ph:Math.min(G.c.ph,.85)}); } }
+  if(ST.view==='2d') render2D(); else if(G&&G.scene){ paint3D(); if(ST.sel&&!fromView){ const s = ST.secs.get(ST.sel); if(isRack()){ const p = posOf(s); go({x:p[0],z:p[1],...rackView(s)}); } else go({x:s.pos[0],z:s.pos[1],d:Math.min(G.c.d,17),ph:Math.min(G.c.ph,.85)}); } }
 }
 const hasSec = (f,k) => !!FLOORS[f]&&secsOf(f).has(k);
 /* 다른 층의 위치면 그 층으로 옮겨서 보여줌 */
@@ -22298,7 +22356,7 @@ function search(){
   renderSide(); if(ST.view==='2d') render2D(); else if(G&&G.scene) paint3D();
 }
 function note(){
-  $('wm-note').innerHTML = isRack()&&!ED?(ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별), 단은 ERP 위치대로. <b>흰 선반 2·3단 = 위치로 쓰는 단, 회색 선반 1·4단 = 여유분 두는 단</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':'한 칸 = 4단 렉 1개, 숫자 = 열 번호. 파란색이 진할수록 상품이 많습니다. · 휠: 확대 · 끌기: 화면 이동'):ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별). 남색 테두리 = ERP 창고위치 1곳. <b>그 안에서의 자리는 실제와 다를 수 있습니다.</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':ED?'끌기: 옮기기 (Alt: 붙이기 끄기) · 방향키: 조금씩 (Shift: 한 칸씩) · Shift+누르기: 여러 개 고르기<br>빈 곳 끌기: 화면 이동 · 휠: 확대 · Delete: 삭제 · Ctrl+Z: 되돌리기 · 분홍색 숫자: 옆과의 간격':'남색 테두리 = ERP 창고위치 1곳. 파란색이 진할수록 자리에 비해 상품이 많습니다. · 휠: 확대 · 끌기: 화면 이동';
+  $('wm-note').innerHTML = isRack()&&!ED?(ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별), 단은 ERP 위치대로. <b>흰 선반 2·3단 = 위치로 쓰는 단, 회색 선반 1·4단 = 여유분 두는 단</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':'한 칸 = 4단 렉 1개, 숫자 = 열 번호. 파란색이 진할수록 상품이 많고, 검은 칸은 검정박스(A1-1)입니다. · 휠: 확대 · 끌기: 화면 이동'):ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별). 남색 테두리 = ERP 창고위치 1곳. <b>그 안에서의 자리는 실제와 다를 수 있습니다.</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':ED?'끌기: 옮기기 (Alt: 붙이기 끄기) · 방향키: 조금씩 (Shift: 한 칸씩) · Shift+누르기: 여러 개 고르기<br>빈 곳 끌기: 화면 이동 · 휠: 확대 · Delete: 삭제 · Ctrl+Z: 되돌리기 · 분홍색 숫자: 옆과의 간격':'남색 테두리 = ERP 창고위치 1곳. 파란색이 진할수록 자리에 비해 상품이 많습니다. · 휠: 확대 · 끌기: 화면 이동';
   const lo = lay().floors[ST.floor]; if(lo&&lo.at) $('wm-note').insertAdjacentHTML('beforeend','<br>위치 수정: '+esc(_fmtDT(lo.at)+(lo.by?' '+lo.by:'')));
   if(isDraft(ST.floor)) $('wm-note').insertAdjacentHTML('afterbegin','<b style="color:#C05621;">'+esc(typeof FLOORS[ST.floor].draft==='string'?FLOORS[ST.floor].draft:ST.floor+' 배치는 임의로 그린 것이라 실제 자리와 다릅니다.')+' (상품·수량은 ERP와 같음)</b><br>');
 }
