@@ -835,6 +835,17 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #wmap-page .wm-line span{float:right;font-weight:600;color:#4A5568;}
 #wmap-page .wm-sec i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.12);}
 #wmap-page .wm-sec span:last-child{margin-left:auto;font-weight:700;}
+#wmap-page .wm-bays{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px;padding:7px 0 2px;}
+#wmap-page .wm-bays button{height:27px;padding:0;border:1px solid #C3CBD9;border-radius:5px;font-size:11.5px;font-weight:700;color:#1B2559;cursor:pointer;font-family:inherit;}
+#wmap-page .wm-bays button:hover{border-color:#4318FF;}
+#wmap-page .wm-dan{border:1.5px solid #C3CBFF;border-radius:10px;padding:8px 10px;margin-bottom:8px;}
+#wmap-page .wm-dan.keep{border-color:#DDE2EA;background:#F7F8FA;}
+#wmap-page .wm-dan.on{border-color:#4318FF;box-shadow:0 0 0 2px rgba(67,24,255,.18);}
+#wmap-page .wm-dan .t{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#718096;margin-bottom:3px;}
+#wmap-page .wm-dan .t b{font-size:13.5px;color:#4318FF;}
+#wmap-page .wm-dan.keep .t b{color:#4A5568;}
+#wmap-page .wm-dan .t em{margin-left:auto;font-style:normal;}
+#wmap-page .wm-dan .n{font-size:12px;color:#8A94A6;padding:3px 0;}
 #wmap-page .wm-chip{display:inline-block;margin:4px 4px 0 0;padding:3px 9px;border-radius:7px;border:1px solid #E2E6EE;background:#F7F8FA;font-size:11.5px;color:#4A5568;font-family:inherit;}
 #wmap-page button.wm-chip{border-color:#F6AD55;background:#FFF7EB;color:#9C4A00;font-weight:700;cursor:pointer;}
 #wmap-page .wm-back{height:28px;padding:0 11px;border:1px solid #C3CBFF;border-radius:7px;background:#fff;color:#4318FF;font-size:11.5px;font-weight:700;cursor:pointer;margin-bottom:9px;font-family:inherit;}
@@ -21609,6 +21620,26 @@ const FLOORS = {
   // B동1층(2공장 1층): 1칸 = 파렛트 110cm(cell). 벽·기둥은 도면, C구역은 사용자 그림의 세 줄, A·B구역은 임의(draft)
   'B동1층': {"w":4730,"h":5280,"cell":[110,110],"draft":"B동1층은 벽·기둥만 도면대로이고 랙 자리는 임의로 놓은 것이라 실제와 다릅니다.","floor":[[0,0],[4730,0],[4730,1100],[4620,1100],[4620,2860],[4510,2860],[4510,5280],[3080,5280],[3080,3520],[1760,3520],[1760,1650],[0,1650]],"walls":[[[2345,3520],[1760,3520],[1760,1650],[0,1650],[0,0],[4730,0],[4730,1100],[4620,1100],[4620,2860],[4510,2860],[4510,5280],[4255,5280]],[[3775,5280],[3080,5280],[3080,3520],[2825,3520]],[[3850,3520],[4510,3520]]],"gates":[["입구",2345,3520,480],["입구",3775,5280,480]],"rooms":[["승강기",1760,1650,330,330],["계단실",1760,1980,330,550],["화장실",1760,2530,330,220],["화장실",1760,2750,330,330],["방",1760,3080,330,440],["계단실",4290,2860,220,660],["",3080,4840,110,440],["승강기",3190,4840,330,440]],"beams":[[4204,1677,62,55],[3764,1677,62,55],[3104,1677,62,55],[2444,1677,62,55],[3764,2557,62,55],[3104,2557,62,55],[2444,2557,62,55],[4424,4097,62,55],[4314,4867,62,55],[3104,4097,62,55]],"secs":[["C1","1",[[1705,1210,110,110],[1815,1210,110,110],[1925,1210,110,110],[2035,1210,110,110],[2145,1210,110,110],[1705,1320,110,110],[1815,1320,110,110],[1925,1320,110,110],[2035,1320,110,110],[2145,1320,110,110],[880,1210,110,110],[990,1210,110,110],[1100,1210,110,110],[1210,1210,110,110],[1320,1210,110,110],[1430,1210,110,110],[1540,1210,110,110],[880,1320,110,110],[990,1320,110,110],[1100,1320,110,110],[1210,1320,110,110],[1320,1320,110,110],[1430,1320,110,110],[1540,1320,110,110],[880,1430,110,110],[990,1430,110,110],[1100,1430,110,110],[1210,1430,110,110],[1320,1430,110,110],[1430,1430,110,110],[1540,1430,110,110],[880,1540,110,110],[990,1540,110,110],[1100,1540,110,110],[1210,1540,110,110],[1320,1540,110,110],[1430,1540,110,110],[1540,1540,110,110],[495,1210,110,110],[605,1210,110,110],[715,1210,110,110],[495,1320,110,110],[605,1320,110,110],[715,1320,110,110],[495,1430,110,110],[605,1430,110,110],[715,1430,110,110],[495,1540,110,110],[605,1540,110,110],[715,1540,110,110],[0,1210,110,110],[110,1210,110,110],[220,1210,110,110],[330,1210,110,110],[0,1320,110,110],[110,1320,110,110],[220,1320,110,110],[330,1320,110,110],[0,1430,110,110],[110,1430,110,110],[220,1430,110,110],[330,1430,110,110],[0,1540,110,110],[110,1540,110,110],[220,1540,110,110],[330,1540,110,110]]],["C4","1",[[715,660,110,110],[825,660,110,110],[935,660,110,110],[1045,660,110,110],[1155,660,110,110],[1265,660,110,110],[1375,660,110,110],[1485,660,110,110],[1595,660,110,110],[1705,660,110,110],[1815,660,110,110],[1925,660,110,110],[2035,660,110,110],[2145,660,110,110],[715,770,110,110],[825,770,110,110],[935,770,110,110],[1045,770,110,110],[1155,770,110,110],[1265,770,110,110],[1375,770,110,110],[1485,770,110,110],[1595,770,110,110],[1705,770,110,110],[1815,770,110,110],[1925,770,110,110],[2035,770,110,110],[2145,770,110,110],[715,880,110,110],[825,880,110,110],[935,880,110,110],[1045,880,110,110],[1155,880,110,110],[1265,880,110,110],[1375,880,110,110],[1485,880,110,110],[1595,880,110,110],[1705,880,110,110],[1815,880,110,110],[1925,880,110,110],[2035,880,110,110],[2145,880,110,110],[0,440,110,110],[110,440,110,110],[220,440,110,110],[330,440,110,110],[0,550,110,110],[110,550,110,110],[220,550,110,110],[330,550,110,110],[0,660,110,110],[110,660,110,110],[220,660,110,110],[330,660,110,110],[0,770,110,110],[110,770,110,110],[220,770,110,110],[330,770,110,110],[0,880,110,110],[110,880,110,110],[220,880,110,110],[330,880,110,110],[0,990,110,110],[110,990,110,110],[220,990,110,110],[330,990,110,110],[0,1100,110,110],[110,1100,110,110],[220,1100,110,110],[330,1100,110,110]]],["C6","1",[[1705,0,110,110],[1815,0,110,110],[1925,0,110,110],[2035,0,110,110],[2145,0,110,110],[1705,110,110,110],[1815,110,110,110],[1925,110,110,110],[2035,110,110,110],[2145,110,110,110],[1705,220,110,110],[1815,220,110,110],[1925,220,110,110],[2035,220,110,110],[2145,220,110,110],[1705,330,110,110],[1815,330,110,110],[1925,330,110,110],[2035,330,110,110],[2145,330,110,110],[880,0,110,110],[990,0,110,110],[1100,0,110,110],[1210,0,110,110],[1320,0,110,110],[1430,0,110,110],[1540,0,110,110],[880,110,110,110],[990,110,110,110],[1100,110,110,110],[1210,110,110,110],[1320,110,110,110],[1430,110,110,110],[1540,110,110,110],[880,220,110,110],[990,220,110,110],[1100,220,110,110],[1210,220,110,110],[1320,220,110,110],[1430,220,110,110],[1540,220,110,110],[880,330,110,110],[990,330,110,110],[1100,330,110,110],[1210,330,110,110],[1320,330,110,110],[1430,330,110,110],[1540,330,110,110],[495,0,110,110],[605,0,110,110],[715,0,110,110],[495,110,110,110],[605,110,110,110],[715,110,110,110],[495,220,110,110],[605,220,110,110],[715,220,110,110],[495,330,110,110],[605,330,110,110],[715,330,110,110],[0,0,110,110],[110,0,110,110],[220,0,110,110],[330,0,110,110],[0,110,110,110],[110,110,110,110],[220,110,110,110],[330,110,110,110],[0,220,110,110],[110,220,110,110],[220,220,110,110],[330,220,110,110],[0,330,110,110],[110,330,110,110],[220,330,110,110],[330,330,110,110]]],["B1","1",[[2530,0,110,110],[2640,0,110,110],[2750,0,110,110],[2860,0,110,110],[2970,0,110,110],[3080,0,110,110],[3190,0,110,110],[3300,0,110,110],[2530,110,110,110],[2640,110,110,110],[2750,110,110,110],[2860,110,110,110],[2970,110,110,110],[3080,110,110,110],[3190,110,110,110],[3300,110,110,110]]],["B2","1",[[2530,550,110,110],[2640,550,110,110],[2750,550,110,110],[2860,550,110,110],[2970,550,110,110],[3080,550,110,110],[3190,550,110,110],[3300,550,110,110],[2530,660,110,110],[2640,660,110,110],[2750,660,110,110],[2860,660,110,110],[2970,660,110,110],[3080,660,110,110],[3190,660,110,110],[3300,660,110,110]]],["B3","1",[[2530,770,110,110],[2640,770,110,110],[2750,770,110,110],[2860,770,110,110],[2970,770,110,110],[3080,770,110,110],[3190,770,110,110],[3300,770,110,110],[2530,880,110,110],[2640,880,110,110],[2750,880,110,110],[2860,880,110,110],[2970,880,110,110],[3080,880,110,110],[3190,880,110,110],[3300,880,110,110]]],["B4","1",[[2530,1430,110,110],[2640,1430,110,110],[2750,1430,110,110],[2860,1430,110,110],[2970,1430,110,110],[3080,1430,110,110],[3190,1430,110,110],[3300,1430,110,110],[2530,1540,110,110],[2640,1540,110,110],[2750,1540,110,110],[2860,1540,110,110],[2970,1540,110,110],[3080,1540,110,110],[3190,1540,110,110],[3300,1540,110,110]]],["B5","1",[[2530,1760,110,110],[2640,1760,110,110],[2750,1760,110,110],[2860,1760,110,110],[2970,1760,110,110],[3080,1760,110,110],[3190,1760,110,110],[3300,1760,110,110],[2530,1870,110,110],[2640,1870,110,110],[2750,1870,110,110],[2860,1870,110,110],[2970,1870,110,110],[3080,1870,110,110],[3190,1870,110,110],[3300,1870,110,110]]],["B6","1",[[2530,2310,110,110],[2640,2310,110,110],[2750,2310,110,110],[2860,2310,110,110],[2970,2310,110,110],[3080,2310,110,110],[3190,2310,110,110],[3300,2310,110,110],[2530,2420,110,110],[2640,2420,110,110],[2750,2420,110,110],[2860,2420,110,110],[2970,2420,110,110],[3080,2420,110,110],[3190,2420,110,110],[3300,2420,110,110]]],["A1","1",[[3740,0,110,110],[3850,0,110,110],[3960,0,110,110],[4070,0,110,110],[4180,0,110,110],[4290,0,110,110],[4400,0,110,110],[4510,0,110,110],[3740,110,110,110],[3850,110,110,110],[3960,110,110,110],[4070,110,110,110],[4180,110,110,110],[4290,110,110,110],[4400,110,110,110],[4510,110,110,110],[3740,220,110,110],[3850,220,110,110],[3960,220,110,110],[4070,220,110,110],[4180,220,110,110],[4290,220,110,110],[4400,220,110,110],[4510,220,110,110]]],["A2","1",[[3740,660,110,110],[3850,660,110,110],[3960,660,110,110],[4070,660,110,110],[4180,660,110,110],[4290,660,110,110],[4400,660,110,110],[4510,660,110,110],[3740,770,110,110],[3850,770,110,110],[3960,770,110,110],[4070,770,110,110],[4180,770,110,110],[4290,770,110,110],[4400,770,110,110],[4510,770,110,110]]],["A3","1",[[3740,1210,110,110],[3850,1210,110,110],[3960,1210,110,110],[4070,1210,110,110],[4180,1210,110,110],[4290,1210,110,110],[4400,1210,110,110],[4510,1210,110,110],[3740,1320,110,110],[3850,1320,110,110],[3960,1320,110,110],[4070,1320,110,110],[4180,1320,110,110],[4290,1320,110,110],[4400,1320,110,110],[4510,1320,110,110],[3740,1430,110,110],[3850,1430,110,110],[3960,1430,110,110],[4070,1430,110,110],[4180,1430,110,110],[4290,1430,110,110],[4400,1430,110,110],[4510,1430,110,110]]],["A5","1",[[3740,1870,110,110],[3850,1870,110,110],[3960,1870,110,110],[4070,1870,110,110],[4180,1870,110,110],[4290,1870,110,110],[4400,1870,110,110],[4510,1870,110,110],[3740,1980,110,110],[3850,1980,110,110],[3960,1980,110,110],[4070,1980,110,110],[4180,1980,110,110],[4290,1980,110,110],[4400,1980,110,110],[4510,1980,110,110]]]]}
 };
+/* 3층: 4단 스피드렉. 렉 1개 = 위치 1곳(랙-열), 단은 아래부터 1~4. 렉 순서·개수는 사용자가 조사한 「3층 위치.xlsx」 그대로,
+   건물 외곽·기둥은 5층과 같다고 봄(엑셀의 H빔 칸 = 5층 기둥 자리). 렉 1개 112×60cm 와 통로 폭은 추정 */
+const rackX = (r,a,b,x,y) => Array.from({length:b-a+1},(_,i)=>[r,String(a+i),[[x+i*112,y,112,60]]]);
+const rackY = (r,a,b,x,y) => Array.from({length:a-b+1},(_,i)=>[r,String(a-i),[[x,y+i*112,60,112]]]);
+FLOORS['3층'] = {...FLOORS['5층'], cell:[112,60], rack:4, main:[2,3], keep:{1:2,4:3}, zones:{'샘플존':['A1-5','A1-6','A1-7','A1-8','A1-9','A1-10']},
+  draft:'3층 A라인의 렉 순서와 개수는 조사한 엑셀대로이고, 렉 크기와 통로 폭은 추정입니다.',
+  secs:[...rackX('A1',13,41,0,0), ...rackY('A1',12,11,0,195), ...rackY('A1',10,5,0,450),
+    ...[['A2',195],['A3',255],['A4',450],['A5',510],['A6',705],['A7',765],['A8',960],['A9',1020]].flatMap(([r,y])=>rackX(r,1,22,448,y)),
+    ...rackX('A10',8,10,1904,1216), ...rackX('A10',11,15,2314,1216), ...rackX('A11',9,15,2128,1276)]};
+const isRack = () => !!FLOORS[ST.floor].rack;
+const danOf = o => Math.max(1,Math.min(4,+o.dan||2));
+const zoneOf = k => Object.keys(FLOORS[ST.floor].zones||{}).find(z=>FLOORS[ST.floor].zones[z].includes(k))||'';
+/* 렉 라인을 이어진 줄마다 묶음 (이름표·라인 전체 고르기) */
+function rackLines(){
+  const m = new Map(); ST.secs.forEach(s=>s.slots.forEach(r=>{ if(!m.has(s.line)) m.set(s.line,[]); m.get(s.line).push({k:s.k,r}); }));
+  const all = [...m].flatMap(([ln,a])=>chunksOf(a.map(q=>q.r)).map(c=>{ const g = c.map(i=>a[i]), ks = [...new Set(g.map(q=>q.k))]; return {ln, ks, b:bbox(g.map(q=>q.r)), z:ks.every(k=>zoneOf(k))?zoneOf(ks[0]):''}; }));
+  // 기둥 때문에 끊긴 뒷부분은 이름표를 또 달지 않고(sub), 등을 맞댄 뒷줄은 3D 이름표를 반대쪽 끝에(alt)
+  all.forEach(q=>{ const b = q.b; q.sub=all.some(o=>o!==q&&o.ln===q.ln&&Math.abs(o.b.y-b.y)<6&&b.x>o.b.x&&b.x-o.b.x-o.b.w<200); q.alt=b.w>b.h&&all.some(o=>o.ln!==q.ln&&Math.abs(o.b.y+o.b.h-b.y)<6&&o.b.x<b.x+b.w&&b.x<o.b.x+o.b.w); });
+  return all;
+}
 const TABS = ['5층','4층','3층','B동1층','B동2층','B동3층','B동4층'];
 const ST = {floor:'5층', view:'3d', sel:'', q:'', ver:'', f:null, secs:new Map(), lost:[], hits:null};
 const key = (r,c) => String(r).toUpperCase()+'-'+c;
@@ -21629,13 +21660,14 @@ function build(){
   m.forEach((sl,k) => ST.secs.set(k, {k, slots:sl, lots:[]}));
   ST.all.forEach(o => { if(o.wh!==ST.floor) return; const s = ST.secs.get(key(o.rack,o.col)); if(s) s.lots.push(o); else ST.lost.push(o); });
   ST.secs.forEach(s => { s.lots.sort((a,b)=>a.spec<b.spec?-1:a.spec>b.spec?1:a.date<b.date?-1:1); s.kinds = new Set(s.lots.map(o=>o.spec)).size; s.qty = s.lots.reduce((n,o)=>n+o.qty,0);
-    const dn = [...new Set(s.lots.map(o=>o.dan))]; s.nm = s.k+(dn.length>1?'':'-'+(dn[0]||'1')); s.line = s.k.split('-')[0]; });
+    const dn = [...new Set(s.lots.map(o=>o.dan))]; s.nm = isRack()?s.k:s.k+(dn.length>1?'':'-'+(dn[0]||'1')); s.line = s.k.split('-')[0]; });
   if(!ST.secs.has(ST.sel)) ST.sel='';
 }
 /* 색: 자리 수에 비해 상품 줄이 많을수록 진하게 */
 const COL = ['#EEF1F6','#CFE3F7','#94C3EE','#4C97DC','#1F62AE'];
 const LVL = ['비어 있음','여유 (자리의 절반 이하)','보통','많음 (자리보다 많음)','아주 많음 (자리의 2배 이상)'];
-const lvl = s => { const r = s.lots.length/s.slots.length; return !r?0:r<=.5?1:r<=1?2:r<2?3:4; };
+const LVR = ['비어 있음','여유 (1~2줄)','보통 (3~4줄)','많음 (5~7줄)','아주 많음 (8줄 이상)'];
+const lvl = s => { const r = s.lots.length/s.slots.length/(isRack()?4:1); return !r?0:r<=.5?1:r<=1?2:r<2?3:4; };
 /* 구간 바깥 테두리: 같은 구간의 옆 칸과 맞닿은 변은 뺌 */
 function edges(sl){
   const out = [], hit = (x,y) => sl.some(r=>x>r[0]&&x<r[0]+r[2]&&y>r[1]&&y<r[1]+r[3]);
@@ -21647,12 +21679,23 @@ const hot = s => ST.hits && s.lots.some(o=>ST.hits.has(o.spec));
 /* ---------- 오른쪽 목록 ---------- */
 const locTxt = o => [o.rack,o.col,o.dan].filter(Boolean).join('-');
 function group(lots){ const m = new Map(); lots.forEach(o => { if(!m.has(o.spec)) m.set(o.spec,[]); m.get(o.spec).push(o); }); return m; }
+/* 렉 1개: 실제 모습처럼 위(4단)에서 아래(1단)로. 1·4단은 2·3단 상품의 여유분을 두는 칸 */
+function rackSide(s,kinds){
+  const L = FLOORS[ST.floor], z = zoneOf(s.k), by = {}; s.lots.forEach(o=>(by[danOf(o)]=by[danOf(o)]||[]).push(o));
+  return '<button type="button" class="wm-back" data-back="1">← '+(ST.hits?'검색 결과':'전체 위치')+'</button><div class="wm-h">'+esc(ST.floor)+' '+esc(s.k)+(z?' · '+esc(z):'')+'</div><div class="wm-sub">상품 '+_fmtN(kinds)+'종 · '+_fmtN(s.qty)+'개 · '+L.rack+'단 렉</div>'
+    + (ED?'<div style="display:flex;gap:7px;margin-bottom:10px;"><button type="button" class="wm-btn p" data-ed="pop">입력해서 옮기기</button><button type="button" class="wm-btn r" data-ed="del">도면에서 삭제</button></div>':'')
+    + range(1,L.rack).reverse().map(d=>{ const a = by[d]||[], k = L.keep[d], g = group(a);
+      return '<div class="wm-dan'+(k?' keep':'')+(String(d)===ST.dan?' on':'')+'"><div class="t"><b>'+d+'단</b><span>'+esc(ST.floor[0]+'F-'+s.k+'-'+d)+'</span>'+(k?'<em>'+k+'단 여유분 두는 칸</em>':'')+'</div>'
+        + ([...g].map(([sp,l])=>'<div class="wm-it"'+(ST.hits&&ST.hits.has(sp)?' style="background:#FFF7EB;"':'')+'><span class="q">'+_fmtN(l.reduce((n,o)=>n+o.qty,0))+'</span><b>'+esc(sp)+'</b><div>'+esc(nameOf(sp)||'품명 없음')+'</div><div class="d">'+l.map(o=>(o.date?o.date+' ':'')+_fmtN(o.qty)+'개').map(esc).join(' · ')+'</div></div>').join('')
+          || '<div class="n">'+(k?(by[k]?'따로 등록된 상품 없음 · 여유분은 '+k+'단 재고에 포함':'등록된 상품 없음'):'등록된 상품 없음')+'</div>')+'</div>'; }).join('');
+}
 function renderSide(){
   const el = $('wm-side'), secs = [...ST.secs.values()];
   if(!ST.f){ el.innerHTML = '<div class="wm-h">전체 재고가 없습니다</div><div class="wm-sub">기초데이터 업로드 → 「3. 전체 재고·위치」를 먼저 등록하면 도면에 바로 표시됩니다.</div>'; return; }
   if(ST.sel){
     const s = ST.secs.get(ST.sel), g = group(s.lots), t = tg(), idx = t.length===1&&t[0].idx, pinned = new Set(pinsOf(s).flat()), cells = idx?idx.map(i=>s.slots[i]):[], has = q => cells.every(r=>(r[4]||[]).includes(q));
     if(t.length>1){ el.innerHTML = '<div class="wm-h">'+t.length+'곳을 골랐습니다</div><div class="wm-sub">'+t.map(q=>esc(nmOf(q.k))).join(', ')+'<br>끌거나 방향키로 함께 옮길 수 있습니다.</div>'; return; }
+    if(isRack()){ el.innerHTML = rackSide(s,g.size); return; }
     el.innerHTML = '<button type="button" class="wm-back" data-back="1">← '+(ST.hits?'검색 결과':'전체 위치')+'</button><div class="wm-h">'+esc(ST.floor)+' '+esc(s.nm)+'</div><div class="wm-sub">상품 '+_fmtN(g.size)+'종 · '+_fmtN(s.qty)+'개 · 파렛트 자리 '+s.slots.length+'칸</div>'
       + (ED?'<div style="display:flex;gap:7px;margin-bottom:10px;"><button type="button" class="wm-btn p" data-ed="pop">입력해서 옮기기</button><button type="button" class="wm-btn r" data-ed="del">도면에서 삭제</button></div>'
         + (idx?'<div class="wm-warn" style="background:#F5F3FF;border-color:#C3CBFF;color:#1B2559;"><b>고른 '+idx.length+'칸에 있는 상품을 체크하세요</b><br>도면 표시만 바뀌고 ERP 창고위치는 그대로입니다. 목록에 없는 상품은 ERP에서 먼저 이 위치로 옮겨야 합니다.</div>':g.size?'<button type="button" class="wm-back" data-ed="cells">칸마다 상품 정하기</button>':''):'')
@@ -21663,10 +21706,19 @@ function renderSide(){
     const g = group(ST.all.filter(o=>ST.hits.has(o.spec))), a = [...g].slice(0,60);
     el.innerHTML = '<div class="wm-h">검색 결과 '+_fmtN(g.size)+'종</div><div class="wm-sub">주황색 위치를 누르면 도면에서 보여줍니다.'+(g.size>60?' 앞의 60종만 표시합니다.':'')+'</div>'
       + (a.map(([sp,l]) => '<div class="wm-it"><span class="q">'+_fmtN(l.reduce((n,o)=>n+o.qty,0))+'</span><b>'+esc(sp)+'</b><div>'+esc(nameOf(sp)||'품명 없음')+'</div>'
-        + l.map(o => { const t = esc(o.wh+' '+locTxt(o)+' · '+_fmtN(o.qty)+'개'), k = key(o.rack,o.col); return hasSec(o.wh,k)?'<button type="button" class="wm-chip" data-f="'+esc(o.wh)+'" data-k="'+esc(k)+'">'+t+'</button>':'<span class="wm-chip">'+t+'</span>'; }).join('')+'</div>').join('')||'<div class="wm-sub">위치가 등록된 상품 중에 찾는 상품이 없습니다.</div>');
+        + l.map(o => { const t = esc(o.wh+' '+locTxt(o)+' · '+_fmtN(o.qty)+'개'), k = key(o.rack,o.col); return hasSec(o.wh,k)?'<button type="button" class="wm-chip" data-f="'+esc(o.wh)+'" data-k="'+esc(k)+'" data-d="'+esc(o.dan)+'">'+t+'</button>':'<span class="wm-chip">'+t+'</span>'; }).join('')+'</div>').join('')||'<div class="wm-sub">위치가 등록된 상품 중에 찾는 상품이 없습니다.</div>');
     return;
   }
   const all = secs.flatMap(s=>s.lots);
+  if(isRack()){
+    const lines = [...secs.reduce((m,s)=>m.set(s.line,(m.get(s.line)||[]).concat(s)),new Map())].sort((a,b)=>a[0].localeCompare(b[0],'ko',{numeric:true})), have = new Set(lines.map(q=>q[0]));
+    const near = ST.lost.filter(o=>have.has(o.rack)), far = ST.lost.filter(o=>!have.has(o.rack)), uniq = a => [...new Set(a)].sort((x,y)=>x.localeCompare(y,'ko',{numeric:true}));
+    el.innerHTML = '<div class="wm-h">'+esc(ST.floor)+' 전체</div><div class="wm-sub">상품 '+_fmtN(new Set(all.map(o=>o.spec)).size)+'종 · '+_fmtN(all.reduce((n,o)=>n+o.qty,0))+'개 · 렉 '+secs.length+'개<br>렉 번호를 누르면 단별로 들어 있는 상품이 나옵니다.</div>'
+      + (near.length?'<div class="wm-warn"><b>도면에 없는 렉 '+uniq(near.map(o=>key(o.rack,o.col))).length+'곳 (재고 '+near.length+'줄)</b><br>'+uniq(near.map(o=>key(o.rack,o.col))).slice(0,12).map(esc).join(', ')+' — ERP에는 재고가 있지만 조사한 렉에는 없는 자리입니다.'+(ED?'<br>'+uniq(near.map(o=>key(o.rack,o.col))).slice(0,12).map(k=>'<button type="button" class="wm-chip" data-ed="add" data-n="'+esc(k)+'">＋ '+esc(k)+' 도면에 추가</button>').join(''):'')+'</div>':'')
+      + (far.length?'<div class="wm-warn"><b>아직 그리지 않은 라인</b><br>'+uniq(far.map(o=>o.rack)).map(esc).join(', ')+' (재고 '+_fmtN(far.length)+'줄)</div>':'')
+      + lines.map(([ln,a])=>'<div class="wm-line">'+esc(ln)+' 라인<span>렉 '+a.length+'개 · '+_fmtN(new Set(a.flatMap(s=>s.lots.map(o=>o.spec))).size)+'종 · '+_fmtN(a.reduce((n,s)=>n+s.qty,0))+'개</span></div><div class="wm-bays">'+a.sort((x,y)=>x.k.localeCompare(y.k,'ko',{numeric:true})).map(s=>{ const l = lvl(s), z = zoneOf(s.k); return '<button type="button" data-k="'+esc(s.k)+'" title="'+esc(s.k+' · '+(z?z+' · ':'')+s.kinds+'종 · '+LVR[l])+'" style="background:'+(z&&!l?'#FFF1A8':COL[l])+(l>=3?';color:#fff':'')+'">'+esc(s.k.split('-')[1])+'</button>'; }).join('')+'</div>').join('');
+    return;
+  }
   el.innerHTML = '<div class="wm-h">'+esc(ST.floor)+' 전체</div><div class="wm-sub">상품 '+_fmtN(new Set(all.map(o=>o.spec)).size)+'종 · '+_fmtN(all.reduce((n,o)=>n+o.qty,0))+'개 · 위치 '+secs.length+'곳<br>위치를 누르면 들어 있는 상품이 나옵니다.</div>'
     + (ED&&secs.some(q=>!q.lots.length)?'<button type="button" class="wm-btn r" data-ed="clean" style="margin-bottom:10px;">재고 없는 위치 '+secs.filter(q=>!q.lots.length).length+'곳 삭제</button>':'')
     + (ST.lost.length?'<div class="wm-warn"><b>도면에 없는 위치 '+ST.lost.length+'건</b><br>'+[...new Set(ST.lost.map(locTxt))].slice(0,12).map(esc).join(', ')+' — ERP에는 있지만 도면에 그려지지 않은 자리입니다.'+(ED?'<br>'+[...new Set(ST.lost.map(o=>key(o.rack,o.col)))].slice(0,12).map(k=>'<button type="button" class="wm-chip" data-ed="add" data-n="'+esc(k)+'">＋ '+esc(k)+' 도면에 추가</button>').join(''):'')+'</div>':'')
@@ -21700,6 +21752,14 @@ function pinTxt(s,pins,dark){
   return pins.map((a,i)=>{ if(!a.length) return ''; const r = s.slots[i], t = a.length>2?[...a.slice(0,1),'외 '+(a.length-1)+'종']:a, f = Math.min(30,...t.map(q=>r[2]*1.5/q.length)), u = perPx(); if(f<6.5*u) return '<circle cx="'+(r[0]+r[2]/2)+'" cy="'+(r[1]+r[3]-5*u)+'" r="'+2.4*u+'" fill="#F6C945" stroke="#7B4B00" stroke-width="'+.6*u+'"/>'; // 작게 보일 때는 점으로만
     return t.map((q,n)=>'<text x="'+(r[0]+r[2]/2)+'" y="'+(r[1]+r[3]-f*.75-(t.length-1-n)*f*1.1)+'" font-size="'+f+'" font-weight="700" fill="'+(dark?'#FFF3C4':'#9C4A00')+'" text-anchor="middle" dominant-baseline="central">'+esc(q)+'</text>').join(''); }).join('');
 }
+/* 렉 1개 그리기: 멀리서는 열 번호만, 확대하면 위치 이름과 상품 수 */
+function rackG(s,on,bad,dim,u){
+  const h = hot(s), l = lvl(s), z = zoneOf(s.k), f = h?'#ED8936':z&&!l?'#FFF1A8':COL[l], dark = h||l>=3, big = u<2.2, c = dark?'#fff':'#1B2559';
+  return '<g data-k="'+esc(s.k)+'" style="cursor:pointer;opacity:'+(dim&&!h&&!on?.35:1)+'"><title>'+esc(s.k+' · '+s.kinds+'종 · '+_fmtN(s.qty)+'개')+'</title>'+s.slots.map(r=>{ const cx = r[0]+r[2]/2, cy = r[1]+r[3]/2, v = r[3]>r[2], w = Math.max(r[2],r[3]), d = Math.min(r[2],r[3]), z1 = big?Math.min(w*.25,d*.44):Math.min(d*.8,w*.45);
+    return '<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+f+'" stroke="'+(bad?'#E53E3E':on?'#4318FF':'#1B2559')+'" stroke-width="'+(on||bad?Math.min(14,3.2*u):Math.min(5,1.2*u))+'"/><g transform="translate('+cx+' '+cy+')'+(v?' rotate(-90)':'')+'" text-anchor="middle" dominant-baseline="central" fill="'+c+'" font-weight="800">'
+      +(big?'<text y="'+(-d*.2)+'" font-size="'+z1+'">'+esc(s.k)+'</text><text y="'+d*.24+'" font-size="'+z1*.8+'" font-weight="600">'+(z&&!l?esc(z):s.kinds+'종')+'</text>':'<text font-size="'+z1+'">'+esc(s.k.split('-')[1])+'</text>')+'</g>'; }).join('')+'</g>';
+}
+const rackNames = () => rackLines().filter(q=>!q.sub).map(({ln,b,z})=>{ const v = b.h>b.w, f = 62, [x,y,a] = v?[b.x+b.w+16,b.y+b.h/2,'start']:b.x<120?[b.x+110,b.y+b.h+48,'start']:[b.x-18,b.y+b.h/2,'end']; return '<text x="'+x+'" y="'+y+'" font-size="'+f+'" font-weight="800" fill="'+(z?'#8A6100':'#4318FF')+'" text-anchor="'+a+'" dominant-baseline="central" pointer-events="none">'+esc(z||ln)+'</text>'; }).join('');
 function render2D(){
   const L = FLOORS[ST.floor], dim = !!ST.hits, bad = new Set(ED?[...ST.secs.values()].filter(s=>clash(s.k,s.slots).length).map(s=>s.k):[]);
   const u = perPx(), t = tg(), sub = t.length===1&&t[0].idx, zf = Math.min(70,21*u), ks = ED?ED.keys:new Set([ST.sel]), show = [...ST.secs.values()].sort((a,b)=>ks.has(a.k)-ks.has(b.k));
@@ -21708,7 +21768,7 @@ function render2D(){
     + (L.gates||[]).map(([t,x,y,w])=>'<path d="M'+x+' '+y+'h'+w+'" stroke="#3182CE" stroke-width="12" stroke-dasharray="40 26"/><rect x="'+(x-16)+'" y="'+(y-16)+'" width="32" height="32" fill="#2B6CB0"/><rect x="'+(x+w-16)+'" y="'+(y-16)+'" width="32" height="32" fill="#2B6CB0"/><path d="M'+(x+w/2)+' '+(y-150)+'l75 80h-42v60h-66v-60h-42z" fill="#3182CE"/><text x="'+(x+w/2)+'" y="'+(y-205)+'" font-size="70" font-weight="700" fill="#2B6CB0" text-anchor="middle" dominant-baseline="central">'+esc(t)+'</text>').join('')
     + L.rooms.map(([t,x,y,w,h])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#E2E8F0" stroke="#2D3748" stroke-width="8"/><text x="'+(x+w/2)+'" y="'+(y+h/2)+'" font-size="62" fill="#4A5568" text-anchor="middle" dominant-baseline="central">'+esc(t)+'</text>').join('')
     + L.beams.map(([x,y,w,h])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#1A202C"/>').join('')
-    + show.map(s => { const on = ks.has(s.k), pins = pinsOf(s), sh = sub&&on?sub.map(i=>s.slots[i]):null, h = hot(s), l = lvl(s), [ax,ay] = anchor(s.slots), b = bbox(s.slots), v = b.h>b.w*1.4, dark = h||l>=3;
+    + (L.rack?rackNames():'') + show.map(s => { if(L.rack) return rackG(s,ks.has(s.k),bad.has(s.k),dim,u); const on = ks.has(s.k), pins = pinsOf(s), sh = sub&&on?sub.map(i=>s.slots[i]):null, h = hot(s), l = lvl(s), [ax,ay] = anchor(s.slots), b = bbox(s.slots), v = b.h>b.w*1.4, dark = h||l>=3;
         return '<g data-k="'+esc(s.k)+'" style="cursor:pointer;opacity:'+(dim&&!h&&!on?.35:1)+'">'+s.slots.map((r,i)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+(h?(pins[i]||[]).some(q=>ST.hits.has(q))?'#C05621':'#ED8936':COL[l])+'" stroke="'+(l?'rgba(255,255,255,.75)':'#C3CBD9')+'" stroke-width="4"/>').join('')
           +'<path d="'+edges(s.slots).map(q=>'M'+q[0]+' '+q[1]+'L'+q[2]+' '+q[3]).join('')+'" fill="none" stroke="'+(bad.has(s.k)?'#E53E3E':on?'#4318FF':'#1B2559')+'" stroke-width="'+(sh?Math.min(10,2.4*u):on||bad.has(s.k)?Math.min(20,4.5*u):Math.min(10,2.4*u))+'" stroke-linecap="square"/>'
           +(sh?sh.map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="#4318FF" fill-opacity=".3"/>').join('')+'<path d="'+edges(sh).map(q=>'M'+q[0]+' '+q[1]+'L'+q[2]+' '+q[3]).join('')+'" fill="none" stroke="#4318FF" stroke-width="'+Math.min(20,4*u)+'" stroke-linecap="square"/>':'')
@@ -21739,6 +21799,7 @@ function init3D(){
     pal:new T.MeshStandardMaterial({roughness:.95, map:tex(64,64,x=>{ x.fillStyle='#6F4F2C'; x.fillRect(0,0,64,64); x.fillStyle='#C39A63'; for(let i=0;i<6;i++) x.fillRect(0,i*11,64,8); })}),
     floor:new T.MeshStandardMaterial({roughness:.9, map:(()=>{ const t=tex(256,256,x=>{ x.fillStyle='#C9CED4'; x.fillRect(0,0,256,256); for(let i=0;i<2600;i++){ x.fillStyle='rgba('+(rnd()>.5?'255,255,255':'70,80,95')+','+(rnd()*.09)+')'; const q=rnd()*5; x.fillRect(rnd()*256,rnd()*256,q,q); } x.strokeStyle='rgba(90,100,115,.28)'; x.strokeRect(0,0,256,256); }); t.wrapS=t.wrapT=T.RepeatWrapping; return t; })()}),
     wall:new T.MeshStandardMaterial({color:0xF3F5F8,roughness:.9}), edge:new T.MeshBasicMaterial({color:0x1B2559}), room:new T.MeshStandardMaterial({color:0xD5DBE5,roughness:.9}), beam:new T.MeshStandardMaterial({color:0xA33A2C,roughness:.55,metalness:.3}),
+    rack:new T.MeshStandardMaterial({color:0xffffff,roughness:.6}), post:new T.MeshStandardMaterial({color:0xF4F6FA,roughness:.5,metalness:.15}),
     gate:new T.MeshStandardMaterial({color:0x2B6CB0,roughness:.6}), shut:new T.MeshStandardMaterial({color:0x8E9BAE,roughness:.5,metalness:.4}),
     haz:new T.MeshStandardMaterial({roughness:.9, map:tex(512,64,x=>{ x.fillStyle='#F6C945'; x.fillRect(0,0,512,64); x.fillStyle='#2D3748'; for(let i=-64;i<512;i+=64){ x.beginPath(); x.moveTo(i,64); x.lineTo(i+32,64); x.lineTo(i+96,0); x.lineTo(i+64,0); x.fill(); } })}),
     way:new T.MeshStandardMaterial({roughness:.95, map:tex(256,192,x=>{ x.fillStyle='#A9B1BC'; x.fillRect(0,0,256,192); x.fillStyle='#fff'; x.fillRect(6,0,7,192); x.fillRect(243,0,7,192); x.beginPath(); x.moveTo(128,24); x.lineTo(176,84); x.lineTo(146,84); x.lineTo(146,160); x.lineTo(110,160); x.lineTo(110,84); x.lineTo(80,84); x.fill(); })})
@@ -21764,7 +21825,7 @@ const zoom = k => { G.c.d = Math.max(4,Math.min(90,G.c.d*k)); };
 function pan(dx,dy){ const c = G.c, L = FLOORS[ST.floor], k = c.d*2*Math.tan(G.cam.fov*Math.PI/360)/Math.max(1,$('wm-view').clientHeight), s = Math.sin(c.th), o = Math.cos(c.th); dy /= Math.max(.4,Math.cos(c.ph));
   c.x = Math.max(-3,Math.min(L.w/100+3,c.x-(dx*o+dy*s)*k)); c.z = Math.max(-3,Math.min(L.h/100+3,c.z-(-dx*s+dy*o)*k)); }
 function size(){ if(!G||ST.view!=='3d') return; const v = $('wm-view'), w = v.clientWidth, h = v.clientHeight; if(!w||!h) return; G.r.setSize(w,h); G.cam.aspect=w/h; G.cam.updateProjectionMatrix(); if(!G.used) Object.assign(G.c,home()); draw(); }
-function draw(){ if(G.raf) return; G.raf = requestAnimationFrame(()=>{ G.raf=0; const c=G.c; G.cam.position.set(c.x+c.d*Math.sin(c.ph)*Math.sin(c.th), c.d*Math.cos(c.ph), c.z+c.d*Math.sin(c.ph)*Math.cos(c.th)); G.cam.lookAt(c.x,.4,c.z); const k=Math.max(.38,Math.min(1.15,c.d/34)); G.tags.forEach(t=>t.scale.set(t.userData.w*k,t.userData.h*k,1)); G.r.render(G.scene,G.cam); }); }
+function draw(){ if(G.raf) return; G.raf = requestAnimationFrame(()=>{ G.raf=0; const c=G.c; G.cam.position.set(c.x+c.d*Math.sin(c.ph)*Math.sin(c.th), c.d*Math.cos(c.ph), c.z+c.d*Math.sin(c.ph)*Math.cos(c.th)); G.cam.lookAt(c.x,G.shelf?1:.4,c.z); const k=Math.max(.38,Math.min(1.15,c.d/34)); G.tags.forEach(t=>t.scale.set(t.userData.w*k,t.userData.h*k,1)); if(G.nums) G.nums.visible=c.d<17; G.r.render(G.scene,G.cam); }); }
 let fly = 0;
 function go(to){ G.used=1; const a = {...G.c}, t0 = performance.now(), id = ++fly; const st = t => { if(id!==fly) return; const k = Math.min(1,(t-t0)/450), e = k*k*(3-2*k); Object.keys(to).forEach(q=>G.c[q]=a[q]+(to[q]-a[q])*e); draw(); if(k<1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
 function home(top){ const L = FLOORS[ST.floor], v = $('wm-view'), asp = v.clientWidth/Math.max(1,v.clientHeight), W = L.w/100, H = L.h/100, t = Math.tan(G.cam.fov*Math.PI/360);
@@ -21787,40 +21848,67 @@ function build3D(){
   L.rooms.forEach(([t,x,y,w,h])=>{ block(m(x)+.05,m(y)+.05,m(w)-.1,m(h)-.1,2.2,G.mat.room); if(!t) return; const s = label(t,{bg:'#4A5568',h:.75}); s.position.set(m(x+w/2),2.9,m(y+h/2)); S.add(s); });
   L.beams.forEach(([x,y,w,h])=>{ const a=m(x),b=m(y),c=m(w),d=m(h); block(a,b,c,.09,3,G.mat.beam); block(a,b+d-.09,c,.09,3,G.mat.beam); block(a+c/2-.05,b,.1,d,3,G.mat.beam); });
   // 파렛트 자리 표시선 + 구역 바닥
-  G.pads = []; const pts = [];
-  ST.secs.forEach(s=>s.slots.forEach(([x,y,w,h])=>{ const a=m(x)+.04,b=m(y)+.1,c=m(x+w)-.04,d=m(y+h)-.1; [[a,b,c,b],[c,b,c,d],[c,d,a,d],[a,d,a,b]].forEach(q=>pts.push(q[0],.012,q[1],q[2],.012,q[3]));
+  G.pads = []; G.shelf = G.nums = null; const pts = [], rack = L.rack; if(rack) buildRack(S);
+  if(!rack) ST.secs.forEach(s=>s.slots.forEach(([x,y,w,h])=>{ const a=m(x)+.04,b=m(y)+.1,c=m(x+w)-.04,d=m(y+h)-.1; [[a,b,c,b],[c,b,c,d],[c,d,a,d],[a,d,a,b]].forEach(q=>pts.push(q[0],.012,q[1],q[2],.012,q[3]));
     const p = new T.Mesh(new T.PlaneGeometry(c-a,d-b),new T.MeshBasicMaterial({color:0xF4C430,transparent:true,opacity:.1,depthWrite:false})); p.rotation.x=-Math.PI/2; p.position.set((a+c)/2,.008,(b+d)/2); p.userData.sec=s.k; S.add(p); G.pads.push(p); }));
   const lg = new T.BufferGeometry(); lg.setAttribute('position',new T.Float32BufferAttribute(pts,3)); S.add(new T.LineSegments(lg,new T.LineBasicMaterial({color:0xE0A800})));
-  ST.secs.forEach(s=>edges(s.slots).forEach(([a,b,c,d])=>{ const e = new T.Mesh(new T.BoxGeometry(m(c-a)+.07,.03,m(d-b)+.07),G.mat.edge); e.position.set(m(a+c)/2,.016,m(b+d)/2); S.add(e); }));
+  if(!rack) ST.secs.forEach(s=>edges(s.slots).forEach(([a,b,c,d])=>{ const e = new T.Mesh(new T.BoxGeometry(m(c-a)+.07,.03,m(d-b)+.07),G.mat.edge); e.position.set(m(a+c)/2,.016,m(b+d)/2); S.add(e); }));
   // 상자: 재고 1줄(입고일별) = 파렛트 1개. 자리가 모자라면 위로 쌓음
-  const lots = []; ST.secs.forEach(s=>{ const top = s.slots.map(()=>0); const at = placeOf(s); s.lots.forEach((o,i)=>{ const n=at[i], [x,y,w,h]=s.slots[n], bh=.38+Math.min(.62,Math.log10(o.qty+1)*.17); lots.push({o,sec:s.k,x:m(x+w/2),z:m(y+h/2),y:top[n],bh,w:Math.min(1.1,m(w)*.96),d:Math.min(1.1,m(h)*.96)}); top[n]+=bh+.15; }); s.top=Math.max(.2,...top); });
+  const lots = rack?rackLots():[]; if(!rack) ST.secs.forEach(s=>{ const top = s.slots.map(()=>0); const at = placeOf(s); s.lots.forEach((o,i)=>{ const n=at[i], [x,y,w,h]=s.slots[n], bh=.38+Math.min(.62,Math.log10(o.qty+1)*.17); lots.push({o,sec:s.k,x:m(x+w/2),z:m(y+h/2),y:top[n],bh,w:Math.min(1.1,m(w)*.96),d:Math.min(1.1,m(h)*.96)}); top[n]+=bh+.15; }); s.top=Math.max(.2,...top); });
   G.lots = lots; const bx = G.box = new T.InstancedMesh(new T.BoxGeometry(1,1,1),G.mat.box,Math.max(1,lots.length)), pl = new T.InstancedMesh(new T.BoxGeometry(1.1,.13,1.1),G.mat.pal,Math.max(1,lots.length)), M = new T.Matrix4();
-  bx.count=pl.count=lots.length; lots.forEach((l,i)=>{ M.makeScale(l.w/1.1,1,l.d/1.1); M.setPosition(l.x,l.y+.065,l.z); pl.setMatrixAt(i,M); M.makeScale(l.w*.936,l.bh,l.d*.936); M.setPosition(l.x,l.y+.14+l.bh/2,l.z); bx.setMatrixAt(i,M); });
+  bx.count=pl.count=lots.length; if(rack) pl.visible=false; lots.forEach((l,i)=>{ M.makeScale(l.w/1.1,1,l.d/1.1); M.setPosition(l.x,l.y+.065,l.z); pl.setMatrixAt(i,M); M.makeScale(l.w*.936,l.bh,l.d*.936); M.setPosition(l.x,l.y+.14+l.bh/2,l.z); bx.setMatrixAt(i,M); });
   [bx,pl].forEach(q=>{ q.castShadow=q.receiveShadow=true; S.add(q); });
   // 구역 이름표
   ST.secs.forEach(s=>{ const [ax,ay]=anchor(s.slots); s.pos=[m(ax),m(ay)]; });
   if(G.floor!==ST.floor){ G.used=0; G.floor=ST.floor; }
   paint3D();
 }
+/* 렉 뼈대: 기둥 4개 + 선반 4단. 단 높이는 모습만 나타낸 값 */
+const DECK = d => .1+(d-1)*.56, RACK_H = 2.25;
+function buildRack(S){
+  const T = THREE, m = v => v/100, n = [...ST.secs.values()].flatMap(s=>s.slots.map(r=>({s,r}))), M = new T.Matrix4(), g = new T.BoxGeometry(1,1,1), N = FLOORS[ST.floor].rack;
+  const sf = G.shelf = new T.InstancedMesh(g,G.mat.rack,Math.max(1,n.length*N)), ps = new T.InstancedMesh(new T.BoxGeometry(1,1,1),G.mat.post,Math.max(1,n.length*4)); G.shelfAt = []; let a = 0, b = 0;
+  sf.count = n.length*N; ps.count = n.length*4; G.nums = new T.Group();
+  n.forEach(({s,r:[x,y,w,h]})=>{
+    range(1,N).forEach(d=>{ M.makeScale(m(w)-.03,.045,m(h)-.03); M.setPosition(m(x+w/2),DECK(d),m(y+h/2)); sf.setMatrixAt(a++,M); G.shelfAt.push({k:s.k,d}); });
+    [[x+3,y+3],[x+w-3,y+3],[x+3,y+h-3],[x+w-3,y+h-3]].forEach(([p,q])=>{ M.makeScale(.045,RACK_H,.045); M.setPosition(m(p),RACK_H/2,m(q)); ps.setMatrixAt(b++,M); });
+    const t = label(s.k,{bg:'#FFFFFF',fg:'#1B2559',h:.19}); t.material.depthTest=true; t.position.set(m(x+w/2),RACK_H+.12,m(y+h/2)); G.nums.add(t); });
+  [sf,ps].forEach(q=>{ q.castShadow=q.receiveShadow=true; S.add(q); }); S.add(G.nums);
+}
+/* 렉 상자: 재고 1줄 = 상자 1개, 그 단의 선반 위에 옆으로 나란히 */
+function rackLots(){
+  const out = [], m = v => v/100; ST.secs.forEach(s=>{ const at = placeOf(s), g = {}; s.top=RACK_H; s.lots.forEach((o,i)=>{ const k = at[i]+'|'+danOf(o); (g[k]=g[k]||[]).push(o); });
+    Object.entries(g).forEach(([k,a])=>{ const [i,d] = k.split('|').map(Number), [x,y,w,h] = s.slots[i], v = h>w, st = (m(v?h:w)-.12)/a.length, dp = m(v?w:h)-.1;
+      a.forEach((o,j)=>{ const c = .06+st*(j+.5), bw = Math.min(st,.62), bh = .16+Math.min(.3,Math.log10(o.qty+1)*.1); out.push({o,sec:s.k,x:v?m(x+w/2):m(x)+c,z:v?m(y)+c:m(y+h/2),y:DECK(d)+.023-.14,bh,w:v?dp:bw,d:v?bw:dp}); }); }); });
+  return out;
+}
+/* 렉을 바라보는 방향: 등을 맞댄 렉은 반대쪽 통로에서, 왼쪽 벽 렉은 오른쪽에서 */
+function rackView(s){
+  const [x,y,w,h] = s.slots[0], at = (px,py) => [...ST.secs.values()].some(q=>q.slots.some(r=>px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3]));
+  let th = h>w?(at(x+w+8,y+h/2)?-Math.PI/2:Math.PI/2):at(x+w/2,y+h+8)?Math.PI:0; th += .2; while(th-G.c.th>Math.PI) th-=2*Math.PI; while(G.c.th-th>Math.PI) th+=2*Math.PI; return {th,ph:.84,d:7.5};
+}
 function paint3D(){
   const T = THREE, C = new T.Color(), dim = !!ST.hits;
   G.lots.forEach((l,i)=>{ const h = dim&&ST.hits.has(l.o.spec), on = l.sec===ST.sel; const t = (l.o.spec.charCodeAt(l.o.spec.length-1)%5)*.02; C.set(h?'#FF7A00':on?'#F2C27B':dim||ST.sel?'#C9C4BB':'#D2A56B'); if(!h) C.offsetHSL(0,0,t-.04); G.box.setColorAt(i,C); });
   if(G.box.instanceColor) G.box.instanceColor.needsUpdate=true;
   G.pads.forEach(p=>{ const on = p.userData.sec===ST.sel, h = dim&&hot(ST.secs.get(p.userData.sec)); p.material.color.set(on?0x4318FF:h?0xFF7A00:0xF4C430); p.material.opacity=on?.45:h?.4:.1; });
+  if(G.shelf){ const L = FLOORS[ST.floor]; G.shelfAt.forEach((q,i)=>{ C.set(q.k===ST.sel?(ST.dan&&ST.dan!==String(q.d)?'#A99BFF':'#4318FF'):dim&&hot(ST.secs.get(q.k))?'#FF9A3D':zoneOf(q.k)?'#F6D95E':L.keep[q.d]?'#A3AFC0':'#FFFFFF'); G.shelf.setColorAt(i,C); }); G.shelf.instanceColor.needsUpdate=true; }
   (G.tags||[]).forEach(s=>{ G.scene.remove(s); s.material.map.dispose(); s.material.dispose(); });
-  G.tags = [...ST.secs.values()].map(s=>{ const on = s.k===ST.sel, h = hot(s), t = label(s.nm,{bg:on?'#4318FF':h?'#E05F00':dim||ST.sel?'rgba(27,37,89,.45)':'#1B2559',h:on||h?.85:.64}); t.position.set(s.pos[0],s.top+.75,s.pos[1]); Object.assign(t.userData,{sec:s.k,w:t.scale.x,h:t.scale.y}); G.scene.add(t); return t; });
+  const hs = G.shelf&&dim?[...ST.secs.values()].filter(hot).length:0; // 렉은 많아서 고른 렉·찾은 렉만 이름표
+  G.tags = [...ST.secs.values()].filter(s=>!G.shelf||s.k===ST.sel||hs<=40&&hot(s)).map(s=>{ const on = s.k===ST.sel, h = hot(s), t = label(s.nm,{bg:on?'#4318FF':h?'#E05F00':dim||ST.sel?'rgba(27,37,89,.45)':'#1B2559',h:on||h?.85:.64}); t.position.set(s.pos[0],s.top+(G.shelf?.4:.75),s.pos[1]); Object.assign(t.userData,{sec:s.k,w:t.scale.x,h:t.scale.y}); G.scene.add(t); return t; });
+  if(G.shelf) rackLines().filter(q=>!q.sub||q.alt).forEach(({ln,b,z,alt})=>{ const t = label(z||ln,{bg:z?'#B7791F':dim||ST.sel?'rgba(27,37,89,.55)':'#1B2559',h:.8}), v = b.h>b.w; t.position.set((v?b.x+b.w/2:alt?b.x+b.w-60:b.x+60)/100,RACK_H+.75,(v?b.y+b.h/2:b.y+b.h/2)/100); Object.assign(t.userData,{w:t.scale.x,h:t.scale.y}); G.scene.add(t); G.tags.push(t); });
   draw();
 }
 function pick(e){
   const b = G.r.domElement.getBoundingClientRect(); G.ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),G.cam);
-  const tag = G.ray.intersectObjects(G.tags)[0]; if(tag) return {sec:tag.object.userData.sec};
-  const h = G.ray.intersectObjects([G.box,...G.pads])[0]; if(!h) return null;
+  const tag = G.ray.intersectObjects(G.tags.filter(t=>t.userData.sec))[0]; if(tag) return {sec:tag.object.userData.sec};
+  const h = G.ray.intersectObjects([G.box,...G.pads,...(G.shelf?[G.shelf]:[])])[0]; if(!h) return null; if(h.object===G.shelf){ const q = G.shelfAt[h.instanceId]; return {sec:q.k,dan:q.d}; }
   return h.object===G.box?{sec:G.lots[h.instanceId].sec,lot:G.lots[h.instanceId].o}:{sec:h.object.userData.sec};
 }
 function hover(e){
   const h = pick(e), t = $('wm-tip'), v = $('wm-view').getBoundingClientRect(); G.r.domElement.style.cursor=h?'pointer':ST.drag==='pan'?'move':'grab';
   if(!h){ t.style.display='none'; return; }
-  const s = ST.secs.get(h.sec); t.innerHTML = '<b>'+esc(s.nm)+'</b> '+(h.lot?'<br><b>'+esc(h.lot.spec)+'</b> · '+_fmtN(h.lot.qty)+'개<br>'+esc(nameOf(h.lot.spec)):'· 상품 '+s.kinds+'종');
+  const s = ST.secs.get(h.sec); t.innerHTML = '<b>'+esc(s.nm+(isRack()?h.lot?'-'+danOf(h.lot):h.dan?'-'+h.dan:'':''))+'</b> '+(h.lot?'<br><b>'+esc(h.lot.spec)+'</b> · '+_fmtN(h.lot.qty)+'개<br>'+esc(nameOf(h.lot.spec)):'· 상품 '+s.kinds+'종');
   t.style.display='block'; t.style.left=Math.min(e.clientX-v.left+14,v.width-t.offsetWidth-8)+'px'; t.style.top=Math.min(e.clientY-v.top+14,v.height-t.offsetHeight-8)+'px';
 }
 
@@ -21874,6 +21962,8 @@ function tg(){
 }
 const curOf = k => ED.secs.get(k)||ST.secs.get(k).slots;
 const partOf = (t,sl) => t.idx?t.idx.map(i=>sl[i]):sl;
+/* 렉: 「라인 전체」로 고르면 이어진 렉을 함께 고름 */
+const lineSel = k => { if(isRack()&&PR.mode==='row'){ const g = rackLines().find(q=>q.ks.includes(k)); if(g) ED.keys=new Set(g.ks); } };
 const setSel = (k,idx) => { ST.sel=k; ED.keys=new Set(k?[k]:[]); ED.idx=idx||null; };
 /* 고른 칸을 새 칸으로 바꿔 끼움 */
 function joinPart(t,sl,nw){ if(!t.idx) return nw; if(nw.length===t.idx.length) return sl.map((r,i)=>{ const n = t.idx.indexOf(i); return n<0?r:nw[n]; }); const rest = sl.filter((_,i)=>!t.idx.includes(i)); ED.idx=range(rest.length,nw.length); return rest.concat(nw); }
@@ -21887,8 +21977,10 @@ function edBar(){
 /* 세밀 조정 도구 줄 */
 function edTool(){
   const t = tg(), one = t.length===1, p = t.flatMap(q=>partOf(q,ST.secs.get(q.k).slots)), same = i => p.length&&p.every(r=>r[i]===p[0][i])?p[0][i]:'';
-  $('wm-tl').style.display = ST.view==='2d'?'flex':'none';
-  document.querySelectorAll('#wm-tl [data-md]').forEach(b=>b.classList.toggle('on',b.dataset.md===PR.mode)); document.querySelectorAll('#wm-tl [data-gr]').forEach(b=>b.classList.toggle('on',b.dataset.gr===PR.grip));
+  $('wm-tl').style.display = ST.view==='2d'?'flex':'none'; const rk = isRack();
+  document.querySelectorAll('#wm-tl [data-md]').forEach(b=>{ const d = b.dataset.md; b.style.display=rk&&(d==='part'||d==='cell')?'none':''; if(d==='all') b.textContent=rk?'렉 1개':'위치 전체'; if(d==='row') b.textContent=rk?'라인 전체':'한 줄'; });
+  document.querySelectorAll('#wm-tl [data-gr]').forEach(b=>{ b.parentNode.style.display=b.parentNode.previousElementSibling.style.display=rk?'none':''; }); document.querySelectorAll('#wm-tl [data-t=row],#wm-tl [data-t=col]').forEach(b=>b.style.display=rk?'none':'');
+  document.querySelectorAll('#wm-tl [data-md]').forEach(b=>b.classList.toggle('on',b.dataset.md===PR.mode||rk&&b.dataset.md==='all'&&PR.mode!=='row')); document.querySelectorAll('#wm-tl [data-gr]').forEach(b=>b.classList.toggle('on',b.dataset.gr===PR.grip));
   $('wm-un').value=PR.unit; $('wm-st').checked=PR.stick;
   [['wm-cw',2],['wm-ch',3]].forEach(([id,i])=>{ const e=$(id); e.disabled=!p.length; if(document.activeElement!==e||!p.length) e.value=same(i); });
   $('wm-tl').querySelectorAll('[data-t]').forEach(b=>{ b.disabled=b.dataset.t==='rot'||b.dataset.t==='del'?!t.length:!one; });
@@ -21945,7 +22037,7 @@ const svgPt = e => new DOMPoint(e.clientX,e.clientY).matrixTransform($('wm-stage
 const lim = (b,x,y) => { const L = FLOORS[ST.floor]; return [Math.max(0,Math.min(L.w-b.w,x)),Math.max(0,Math.min(L.h-b.h,y))]; };
 /* 누른 자리에서 고를 칸: 이어진 칸 · 한 줄 · 한 칸 */
 function pickIdx(k,p){
-  if(PR.mode==='all') return null; const sl = ST.secs.get(k).slots, far = r => Math.max(r[0]-p.x,p.x-r[0]-r[2],0)+Math.max(r[1]-p.y,p.y-r[1]-r[3],0);
+  if(PR.mode==='all'||isRack()) return null; const sl = ST.secs.get(k).slots, far = r => Math.max(r[0]-p.x,p.x-r[0]-r[2],0)+Math.max(r[1]-p.y,p.y-r[1]-r[3],0);
   const i = sl.reduce((m,r,n)=>far(r)<far(sl[m])?n:m,0); if(PR.mode==='cell') return [i];
   const ch = chunksOf(sl).find(c=>c.includes(i)); if(PR.mode==='part') return ch;
   const b = bbox(ch.map(n=>sl[n])), a = b.w>=b.h?1:0; return ch.filter(n=>Math.abs(sl[n][a]+sl[n][a+2]/2-sl[i][a]-sl[i][a+2]/2)<sl[i][a+2]/2);
@@ -21981,7 +22073,7 @@ $('wm-stage').addEventListener('pointerdown',e=>{
       if(k===ST.sel&&ED.idx&&idx) ED.idx = idx.every(i=>ED.idx.includes(i))?ED.idx.filter(i=>!idx.includes(i)):[...new Set([...ED.idx,...idx])];
       else if(!ST.sel) setSel(k,idx); else if(ED.keys.has(k)){ if(ED.keys.size>1){ ED.keys.delete(k); if(ST.sel===k) ST.sel=[...ED.keys][0]; } } else { ED.keys.add(k); ED.idx=null; }
       renderSide(); render2D(); edBar(); return; }
-    if(ED.keys.size>1&&ED.keys.has(k)||k===ST.sel&&ED.idx&&idx&&idx.every(i=>ED.idx.includes(i))) one={k,idx}; else setSel(k,idx);
+    if(ED.keys.size>1&&ED.keys.has(k)||k===ST.sel&&ED.idx&&idx&&idx.every(i=>ED.idx.includes(i))) one={k,idx}; else { setSel(k,idx); lineSel(k); }
   }
   const t = tg(), base = new Map(t.map(q=>[q.k,ST.secs.get(q.k).slots])), so = solids(t);
   dg = {hd:hd&&hd.dataset.h, k, one, t, base, idx:ED.idx, b:bbox(t.flatMap(q=>partOf(q,base.get(q.k)))), p, x0:e.clientX, y0:e.clientY, on:false,
@@ -22005,8 +22097,8 @@ const dgEnd = e => {
   if(!dg) return; const q = dg, open = $('wm-pop').style.display==='block'; dg=null;
   if(e.type==='pointercancel'){ ED.mv=null; ED.idx=q.idx; edDraw(); return; }
   if(q.on){ edPut(q.ch,'',q.hd?nmOf(q.t[0].k)+' 크기를 바꿨습니다.':''); if(open&&!q.hd) popOpen(q.k); return; }
-  if(q.hd) return; if(q.one) setSel(q.one.k,q.one.idx);
-  const dbl = lastTap.k===q.k&&Date.now()-lastTap.t<400; lastTap={k:q.k,t:Date.now()}; if(open||dbl&&PR.mode==='all') popOpen(q.k); else { choose(q.k,true); edBar(); }
+  if(q.hd) return; if(q.one){ setSel(q.one.k,q.one.idx); lineSel(q.one.k); }
+  const dbl = lastTap.k===q.k&&Date.now()-lastTap.t<400; lastTap={k:q.k,t:Date.now()}; if(open||dbl&&(PR.mode==='all'||isRack()&&PR.mode!=='row')) popOpen(q.k); else { choose(q.k,true); edBar(); }
 };
 $('wm-stage').addEventListener('pointerup',dgEnd); $('wm-stage').addEventListener('pointercancel',dgEnd);
 /* 고른 것 둘레의 빈 간격(m)과 크기 손잡이 */
@@ -22017,7 +22109,7 @@ function guides(){
     so.concat(ax?h:v).forEach(q=>{ const a = Math.max(lo,q[1-ax]), z = Math.min(hi,q[1-ax]+q[3-ax]); if(z-a<5) return; const g = d==='R'?q[0]-X:d==='L'?b.x-q[0]-q[2]:d==='D'?q[1]-Y:b.y-q[1]-q[3]; if(g>-4&&(!m||g<m.g)) m={g,c:(a+z)/2}; });
     if(!m||m.g<3) return; const e = d==='R'?X:d==='L'?b.x-m.g:d==='D'?Y:b.y-m.g, [x1,y1,x2,y2] = ax?[m.c,e,m.c,e+m.g]:[e,m.c,e+m.g,m.c];
     out += '<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="#D53F8C" stroke-width="'+1.6*u+'" stroke-dasharray="'+4*u+' '+3*u+'"/><text x="'+((x1+x2)/2+(ax&&m.g<44*u?32*u:0))+'" y="'+((y1+y2)/2-(!ax&&m.g<60*u?19*u:0))+'" font-size="'+12*u+'" font-weight="700" fill="#B83280" stroke="#fff" stroke-width="'+4*u+'" paint-order="stroke" text-anchor="middle" dominant-baseline="central">'+(m.g/100).toFixed(2)+'m</text>'; });
-  if(t.length===1&&shape(p)){ const cx = b.x+b.w/2, cy = b.y+b.h/2; [['L',b.x,cy],['R',X,cy],['U',cx,b.y],['D',cx,Y]].forEach(([d,x,y])=>{ const hor = d==='L'||d==='R', w = (hor?9:20)*u, z = (hor?20:9)*u; out += '<rect data-h="'+d+'" x="'+(x-w/2)+'" y="'+(y-z/2)+'" width="'+w+'" height="'+z+'" rx="'+3*u+'" fill="'+(PR.grip==='n'?'#4318FF':'#DD6B20')+'" stroke="#fff" stroke-width="'+1.6*u+'" style="cursor:'+(hor?'ew':'ns')+'-resize"/>'; }); }
+  if(t.length===1&&!L.rack&&shape(p)){ const cx = b.x+b.w/2, cy = b.y+b.h/2; [['L',b.x,cy],['R',X,cy],['U',cx,b.y],['D',cx,Y]].forEach(([d,x,y])=>{ const hor = d==='L'||d==='R', w = (hor?9:20)*u, z = (hor?20:9)*u; out += '<rect data-h="'+d+'" x="'+(x-w/2)+'" y="'+(y-z/2)+'" width="'+w+'" height="'+z+'" rx="'+3*u+'" fill="'+(PR.grip==='n'?'#4318FF':'#DD6B20')+'" stroke="#fff" stroke-width="'+1.6*u+'" style="cursor:'+(hor?'ew':'ns')+'-resize"/>'; }); }
   return '<g pointer-events="none">'+out.replace(/<rect data-h/g,'<rect pointer-events="all" data-h')+'</g>';
 }
 /* ---------- 도구: 방향키 · 줄/칸 추가 · 회전 · 삭제 · 칸 크기 · 상품 지정 ---------- */
@@ -22042,6 +22134,10 @@ const empties = () => [...ST.secs.values()].filter(s=>!s.lots.length);
 function edClean(){ const e = empties(); if(!e.length||!confirm('재고가 없는 위치 '+e.length+'곳을 도면에서 삭제할까요?\n'+e.map(s=>s.nm).join(', ')+'\n\n「저장」을 누르기 전까지는 되돌릴 수 있습니다.')) return; popClose(); ST.sel=''; edPut(new Map(e.map(s=>[s.k,null])),'','재고가 없는 위치 '+e.length+'곳을 삭제했습니다.'); }
 /* 칸 크기: 이어진 칸마다 왼쪽 위를 그대로 두고 늘리거나 줄임 */
 function cellSize(i,v){ v=Math.round(v); if(!tg().length||!(v>=30&&v<=400)){ edMsg('칸 크기는 30~400cm로 적어 주세요.',true); edTool(); return; }
+  if(isRack()){ // 이어진 렉은 간격이 벌어지거나 겹치지 않게 함께 다시 붙임
+    const a = tg().flatMap(t=>curOf(t.k).map((r,n)=>({k:t.k,n,r}))), ch = new Map(tg().map(t=>[t.k,curOf(t.k).slice()]));
+    chunksOf(a.map(q=>q.r)).forEach(c=>{ const b = bbox(c.map(n=>a[n].r)); c.forEach(n=>{ const {k,n:j,r} = a[n], w = i?r[2]:v, h = i?v:r[3]; ch.get(k)[j]=slotOf(b.x+(r[0]-b.x)*w/r[2],b.y+(r[1]-b.y)*h/r[3],w,h,r[4]); }); });
+    edPut(ch,'','렉 '+(i?'세로':'가로')+'를 '+v+'cm로 바꿨습니다.'); return; }
   edPut(eachPart(s=>{ const out = s.slice(); chunksOf(s).forEach(c=>{ const b = bbox(c.map(n=>s[n])); c.forEach(n=>{ const r = s[n], w = i?r[2]:v, h = i?v:r[3]; out[n]=slotOf(b.x+(r[0]-b.x)*w/r[2],b.y+(r[1]-b.y)*h/r[3],w,h,r[4]); }); }); return out; }),'','칸 '+(i?'깊이':'너비')+'를 '+v+'cm로 바꿨습니다.'); }
 /* 고른 칸에 있는 상품 지정 — 도면 표시만 바뀌고 ERP 창고위치는 그대로 */
 function edPin(spec,on){ const t = tg()[0]; if(!t||!t.idx) return; edPut(new Map([[t.k,curOf(t.k).map((r,i)=>{ if(!t.idx.includes(i)) return r; const a = new Set(r[4]||[]); if(on) a.add(spec); else a.delete(spec); return slotOf(r[0],r[1],r[2],r[3],[...a]); })]]),'',spec+(on?' 자리를 정했습니다.':' 자리 지정을 풀었습니다.')); }
@@ -22064,7 +22160,7 @@ function popOpen(k,sl){
   if(ED.pv&&ED.pv.k!==k) ED.pv=null; setSel(k); const cur = sl||ED.secs.get(k); ED.src = cur; if(sl) ED.pv={k,slots:sl}; edDraw();
   const L = FLOORS[ST.floor], o = [...ST.secs.values()].filter(s=>s.k!==k).sort((a,b)=>a.k.localeCompare(b.k,'ko',{numeric:true}));
   $('wm-pt').textContent = nmOf(k)+(sl?' 위치 추가':' 위치 옮기기'); $('wm-pn').innerHTML = '<option value="">위치 선택</option>'+L.rooms.map((r,i)=>r[0]?'<option value="#'+i+'">'+esc(r[0])+'</option>':'').join('')+o.map(s=>'<option value="'+esc(s.k)+'">'+esc(s.nm)+'</option>').join('');
-  $('wm-pg').textContent = sl?'추가':'옮기기'; popFill(cur); $('wm-pop').style.display='block'; popNote(cur);
+  $('wm-pg').textContent = sl?'추가':'옮기기'; const pr = $('wm-pc').parentNode; pr.style.display=pr.previousElementSibling.style.display=L.rack?'none':''; popFill(cur); $('wm-pop').style.display='block'; popNote(cur);
 }
 function popNote(sl){ const c = clash(ST.sel,sl), e = $('wm-pw'); e.textContent = c.length?'겹치는 곳: '+c.join(', '):'겹치는 곳이 없습니다.'; e.style.color = c.length?'#C53030':'#2F7A4D'; }
 function popCalc(attach){
@@ -22082,7 +22178,7 @@ $('wm-pop').addEventListener('click',e=>{ const a = e.target.dataset.p; if(a==='
 function edAdd(name){
   const m = String(name||'').trim().toUpperCase().match(/^([A-Z가-힣]+\d*)-(\d+)(-\d+)?$/); if(!m){ if(name) alert('위치 이름은 ERP와 같게 「A22-1-1」처럼 적어 주세요.'); return; }
   const k = key(m[1],m[2]); if(ED.secs.has(k)){ popClose(); choose(k,true); edMsg(nmOf(k)+' 위치는 이미 도면에 있습니다.',true); return; }
-  const L = FLOORS[ST.floor]; const [SW,SH] = cell(); popOpen(k,rectOf(L.w/2-SW*2,L.h/2-SH/2,4,1));
+  const L = FLOORS[ST.floor]; const [SW,SH] = cell(); popOpen(k,rectOf(L.w/2-SW*2,L.h/2-SH/2,L.rack?1:4,1));
 }
 $('wm-edit').addEventListener('click',edStart);
 $('wm-ok').addEventListener('change',e=>{ ED.ok=e.target.checked; });
@@ -22095,23 +22191,24 @@ $('wm-ed').addEventListener('click',e=>{ const a = e.target.dataset.e; if(!a||!E
 window.addEventListener('beforeunload',e=>{ if(edDirty()){ e.preventDefault(); e.returnValue=''; } });
 
 /* ---------- 화면 ---------- */
-function choose(k, fromView){
-  ST.sel = k||''; renderSide(); $('wm-side').scrollTop=0;
-  if(ST.view==='2d') render2D(); else if(G&&G.scene){ paint3D(); if(ST.sel&&!fromView){ const s = ST.secs.get(ST.sel); go({x:s.pos[0],z:s.pos[1],d:Math.min(G.c.d,17),ph:Math.min(G.c.ph,.85)}); } }
+function choose(k, fromView, dan){
+  ST.sel = k||''; ST.dan = dan||''; renderSide(); $('wm-side').scrollTop=0;
+  if(ST.view==='2d') render2D(); else if(G&&G.scene){ paint3D(); if(ST.sel&&!fromView){ const s = ST.secs.get(ST.sel); if(isRack()) go({x:s.pos[0],z:s.pos[1],...rackView(s)}); else go({x:s.pos[0],z:s.pos[1],d:Math.min(G.c.d,17),ph:Math.min(G.c.ph,.85)}); } }
 }
 const hasSec = (f,k) => !!FLOORS[f]&&secsOf(f).has(k);
 /* 다른 층의 위치면 그 층으로 옮겨서 보여줌 */
-function goLoc(f,k){ if(f===ST.floor){ choose(k); return; } if(ED){ edMsg('수정 중에는 다른 층으로 갈 수 없습니다. 먼저 저장하거나 취소해 주세요.',true); return; } ST.floor=f; ST.sel=''; build(); render().then(()=>{ if(ST.floor===f) choose(k); }); }
+function goLoc(f,k,dan){ if(f===ST.floor){ choose(k,false,dan); return; } if(ED){ edMsg('수정 중에는 다른 층으로 갈 수 없습니다. 먼저 저장하거나 취소해 주세요.',true); return; } ST.floor=f; ST.sel=''; build(); render().then(()=>{ if(ST.floor===f) choose(k,false,dan); }); }
 function search(){
-  const q = ST.q.trim().toUpperCase(), at = [...ST.secs.values()].find(s=>s.nm===q||s.k===q);
-  if(at){ ST.hits=null; choose(at.k); return; } // 위치(A1-2-1)로 찾기 — 지금 층에 없으면 다른 층에서
-  const k2 = (q.match(/^([A-Z]+\d*-\d+)(-\d+)?$/)||[])[1], f2 = k2&&!ST.all.some(o=>o.spec.toUpperCase().includes(q))&&Object.keys(FLOORS).find(f=>hasSec(f,k2));
-  if(f2){ ST.hits=null; goLoc(f2,k2); return; }
+  let q = ST.q.trim().toUpperCase(); const pf = (q.match(/^(\d)F-(?=[A-Z])/)||[])[1], ff = pf&&FLOORS[pf+'층']?pf+'층':''; if(ff) q=q.slice(3); // 렉 표시(3F-A1-41-2) 그대로 찾기
+  const kd = q.match(/^([A-Z]+\d*-\d+)-(\d+)$/), at = (!ff||ff===ST.floor)&&[...ST.secs.values()].find(s=>s.nm===q||s.k===q||isRack()&&kd&&s.k===kd[1]);
+  if(at){ ST.hits=null; choose(at.k,false,isRack()&&kd?kd[2]:''); return; } // 위치(A1-2-1)로 찾기 — 지금 층에 없으면 다른 층에서
+  const k2 = (q.match(/^([A-Z]+\d*-\d+)(-\d+)?$/)||[])[1], f2 = k2&&ff?hasSec(ff,k2)&&ff:k2&&!ST.all.some(o=>o.spec.toUpperCase().includes(q))&&Object.keys(FLOORS).find(f=>hasSec(f,k2));
+  if(f2){ ST.hits=null; goLoc(f2,k2,FLOORS[f2].rack&&kd?kd[2]:''); return; }
   ST.hits = q.length<2?null:new Set([...new Set(ST.all.map(o=>o.spec))].filter(s=>s.toUpperCase().includes(q)||nameOf(s).toUpperCase().includes(q))); ST.sel='';
   renderSide(); if(ST.view==='2d') render2D(); else if(G&&G.scene) paint3D();
 }
 function note(){
-  $('wm-note').innerHTML = ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별). 남색 테두리 = ERP 창고위치 1곳. <b>그 안에서의 자리는 실제와 다를 수 있습니다.</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':ED?'끌기: 옮기기 (Alt: 붙이기 끄기) · 방향키: 조금씩 (Shift: 한 칸씩) · Shift+누르기: 여러 개 고르기<br>빈 곳 끌기: 화면 이동 · 휠: 확대 · Delete: 삭제 · Ctrl+Z: 되돌리기 · 분홍색 숫자: 옆과의 간격':'남색 테두리 = ERP 창고위치 1곳. 파란색이 진할수록 자리에 비해 상품이 많습니다. · 휠: 확대 · 끌기: 화면 이동';
+  $('wm-note').innerHTML = isRack()&&!ED?(ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별), 단은 ERP 위치대로. <b>흰 선반 2·3단 = 위치로 쓰는 단, 회색 선반 1·4단 = 여유분 두는 단</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':'한 칸 = 4단 렉 1개, 숫자 = 열 번호. 파란색이 진할수록 상품이 많습니다. · 휠: 확대 · 끌기: 화면 이동'):ST.view==='3d'?'상자 1개 = 재고 1줄(상품·입고일별). 남색 테두리 = ERP 창고위치 1곳. <b>그 안에서의 자리는 실제와 다를 수 있습니다.</b><br>'+(ST.drag==='pan'?'끌기: 이동 · 오른쪽 버튼 끌기: 회전':'끌기: 회전 · 오른쪽 버튼 끌기: 이동')+' · 방향키: 이동 · 휠: 확대':ED?'끌기: 옮기기 (Alt: 붙이기 끄기) · 방향키: 조금씩 (Shift: 한 칸씩) · Shift+누르기: 여러 개 고르기<br>빈 곳 끌기: 화면 이동 · 휠: 확대 · Delete: 삭제 · Ctrl+Z: 되돌리기 · 분홍색 숫자: 옆과의 간격':'남색 테두리 = ERP 창고위치 1곳. 파란색이 진할수록 자리에 비해 상품이 많습니다. · 휠: 확대 · 끌기: 화면 이동';
   const lo = lay().floors[ST.floor]; if(lo&&lo.at) $('wm-note').insertAdjacentHTML('beforeend','<br>위치 수정: '+esc(_fmtDT(lo.at)+(lo.by?' '+lo.by:'')));
   if(isDraft(ST.floor)) $('wm-note').insertAdjacentHTML('afterbegin','<b style="color:#C05621;">'+esc(typeof FLOORS[ST.floor].draft==='string'?FLOORS[ST.floor].draft:ST.floor+' 배치는 임의로 그린 것이라 실제 자리와 다릅니다.')+' (상품·수량은 ERP와 같음)</b><br>');
 }
@@ -22141,7 +22238,7 @@ $('wm-q').addEventListener('input',e=>{ ST.q=e.target.value; clearTimeout(search
 $('wm-side').addEventListener('click',e=>{ const b = e.target.closest('[data-k],[data-back],[data-ed]'), a = b&&b.dataset.ed;
   if(a==='pop'){ popOpen(ST.sel); return; } if(a==='add'){ edAdd(b.dataset.n); return; }
   if(a==='del'){ edDel(true); return; } if(a==='clean'){ edClean(); return; } if(a==='cells'){ PR.mode='cell'; ED.idx=null; edBar(); edMsg('도면에서 칸을 누르세요. Shift를 누른 채 누르면 여러 칸을 고를 수 있습니다.'); return; }
-  if(b&&ED) popClose(); if(b) b.dataset.f?goLoc(b.dataset.f,b.dataset.k):choose(b.dataset.k||''); });
+  if(b&&ED) popClose(); if(b) b.dataset.f?goLoc(b.dataset.f,b.dataset.k,b.dataset.d):choose(b.dataset.k||''); });
 $('wm-side').addEventListener('change',e=>{ if(ED&&e.target.dataset.pin!==undefined) edPin(e.target.dataset.pin,e.target.checked); });
 $('wm-stage').addEventListener('click',e=>{ if(ST.view!=='2d'||ED||pnMoved) return; const g = e.target.closest('[data-k]'); choose(g?g.dataset.k:'',true); });
 
