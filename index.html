@@ -945,6 +945,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           · 랙이 <b id="pk-tip-excl"></b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
           · 같은 층에 입고일이 2개 이상이면 <b>빠른 날짜부터</b> 출고합니다(3층은 날짜가 같으면 엑셀의 지정 피킹 위치 먼저).<br>
           · <b>오전 남은 재고</b>: 오전 피킹리스트를 출력하면 박스로 가져와 남는 수량을 기억해, 같은 날 <b>1시 피킹리스트</b>의 품명 아래와 인쇄물에 표기합니다(출고 위치·수량은 바꾸지 않음, 이 PC에만 저장).<br>
+          · 인쇄물의 <b>박스수</b>는 실제로 가져올 박스 수입니다(입수 20에 44개면 3 BOX). 3층은 낱개로 가져오므로 표시하지 않고, 1층 재고와 낱개 출고 상품은 1박스 이상 꺼낼 때만 표시합니다.<br>
           · 인쇄물의 「→ 수량」은 <b>여러 위치에서 나눠 꺼낼 때만</b> 표시합니다(한 곳이면 「실출고수량」 칸과 같아서 생략).<br>
           · 박스 입수량은 <b>기초데이터 업로드 1-1 쿠팡 상품 파일의 「Box 내 총수량」</b>에서 가져옵니다(같은 화면의 「상품 등록 · 수정」에서 고친 값이 있으면 그 값, 롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
         </p>
@@ -21441,7 +21442,6 @@ td.qt{text-align:center;font-size:15px;}
 td.bc{position:relative;height:15mm;padding:0;border-bottom:1px solid #777;}
 td.bxc{text-align:center;padding:3px 2px;line-height:1.3;}
 .bx{font-size:12.5px;font-weight:800;white-space:nowrap;}
-.bx-r{font-size:11px;font-weight:700;}
 td.bc svg{position:absolute;left:0;top:1.2mm;width:100%;height:calc(100% - 2.4mm);display:block;}
 td.ex{font-size:10px;color:#222;padding:1px 4px 3px;border-top:1px dashed #bbb;}
 td.ex span{display:inline-block;margin-right:14px;white-space:nowrap;}
@@ -21480,11 +21480,19 @@ function theadHtml(withBc){
     <thead><tr><th>No</th><th>창고명<br>랙-열-단</th><th>SPEC<br>품명</th><th>주문<br>수량</th><th>박스수</th><th>실출고<br>수량</th><th>메모란</th>${withBc?'<th>바코드</th>':''}</tr></thead>`;
 }
 /* 품목 1건 = 원래 양식처럼 2줄(본문 + 기타위치), 실출고수량·메모란·바코드는 2줄 병합 */
-function boxCntHtml(qty, box){
-  if(!box) return '<span class="dt">입수 -</span>';
-  const n = Math.floor(qty/box), rem = qty - n*box;
-  const main = `${n} box${rem?`<br><span class="bx-r">+${rem}개</span>`:''}`;
-  return `<div class="bx">${main}</div><div class="dt">입수 ${box}</div>`;
+/* 박스수 = 실제로 가져올 박스 수(위치마다 올림). 3층은 낱개로 가져오므로 뺌.
+   1층 재고와 낱개 출고 상품은 주문수량만 꺼내므로 1박스 이상 꺼낼 때만 */
+function boxCount(r, lines){
+  const box = Number(r.box)||0, unit = isUnitShip(r.spec); if(!box) return 0;
+  return lines.reduce((n,l)=>{
+    const q = Number(l.qty)||0; if(q<=0 || floorOf(l.loc)==='3층' || ((unit || isFirstFloor(l.loc)) && q<box)) return n;
+    return n + Math.ceil(q/box);
+  }, 0);
+}
+function boxCntHtml(r, lines){
+  if(!Number(r.box)) return '<span class="dt">입수 -</span>';
+  const n = boxCount(r, lines);
+  return `${n?`<div class="bx">${n} BOX</div>`:''}<div class="dt">입수 ${r.box}</div>`;
 }
 /* 출고 위치 형광펜: 위치 구분 색(3층 녹색·4층 빨강·5층 노랑·B동 주황)을 옅게 깔아 형광펜으로 그은 것처럼 */
 function hlBg(loc){
@@ -21513,7 +21521,7 @@ function itemHtml(r, lines, withBc, notes){
   }).join('') + lines.filter(l=>{ const k = key(l.loc,l.date); return !shown.has(k) && (shown.add(k),true); }).map(l=>
     `<span class="hl" style="${hlBg(l.loc)}">${shapeSvg(grpOf(l.loc),11)}[${esc(l.loc)}]${esc(l.date||'')}${arrow(byKey.get(key(l.loc,l.date)))}</span>`).join('');
   const whHl = r.pickLoc && lines.some(l=>l.loc===r.pickLoc);
-  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp"><span class="spc">${esc(r.spec)}</span><br>${esc(r.name)}${carryOf(r)?`<br><span class="cr">${carryText(carryOf(r))}</span>`:''}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td><td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td>${withBc?`<td class="bc" rowspan="2">${barcodeSvg(r.spec)}</td>`:''}</tr>
+  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp"><span class="spc">${esc(r.spec)}</span><br>${esc(r.name)}${carryOf(r)?`<br><span class="cr">${carryText(carryOf(r))}</span>`:''}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r, lines)}</td><td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td>${withBc?`<td class="bc" rowspan="2">${barcodeSvg(r.spec)}</td>`:''}</tr>
     <tr class="e"><td class="ex" colspan="4">${ex||'&nbsp;'}</td></tr></tbody>`;
 }
 $('pk-print-all').addEventListener('click', ()=>{
