@@ -21138,11 +21138,7 @@ function calcCarry(){
   return { files, map, own:all.length>files.length };
 }
 function carryOf(r){ return CARRY ? CARRY.map.get(specKey(r.spec)) : null; }
-function carryText(c){
-  if(!c.need) return `오전 남은 재고 ${c.q}개 → 3층에 보충`;
-  if(c.q>=c.need) return `오전 남은 재고 ${c.q}개로 출고` + (c.q>c.need ? ` → ${c.q-c.need}개 3층에 보충` : '');
-  return `오전 남은 재고 ${c.q}개 먼저 사용 · ${c.need-c.q}개 더 필요`;
-}
+function carryText(c){ return `오전 남은 재고 ${c.q}개`; }
 function renderCarry(){
   const el = $('pk-carry'); if(!el) return;
   el.style.display = CARRY ? '' : 'none'; if(!CARRY){ el.innerHTML = ''; return; }
