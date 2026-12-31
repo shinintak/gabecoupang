@@ -1507,7 +1507,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 <div id="picking-center-modal" style="display:none;position:fixed;inset:0;z-index:3200;background:rgba(27,37,89,.5);align-items:center;justify-content:center;">
   <div style="background:#fff;border-radius:16px;width:420px;max-width:94vw;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(27,37,89,0.22);">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #E0E5FF;">
-      <div style="font-size:15px;font-weight:800;color:#1B2559;">피킹리스트 센터별 추출</div>
+      <div style="font-size:15px;font-weight:800;color:#1B2559;">피킹리스트 센터별 추출<span id="pcm-scope" style="margin-left:6px;font-size:12px;color:#7a4b00;"></span></div>
       <button onclick="closePickingCenterModal()" style="width:28px;height:28px;border-radius:50%;border:none;background:#F4F6F9;cursor:pointer;font-size:13px;">✕</button>
     </div>
     <div style="padding:14px 20px 4px;">
@@ -1544,6 +1544,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
       <div style="font-size:12px;font-weight:800;color:#1B2559;">피킹리스트 추출</div>
       <button onclick="closePickingListModal()" style="width:20px;height:20px;border-radius:50%;border:none;background:#F4F6F9;cursor:pointer;font-size:10px;">✕</button>
     </div>
+    <div id="pick-scope" style="display:none;padding:8px 8px 0;"></div>
     <div style="padding:8px;display:flex;flex-direction:column;gap:6px;">
       <button onclick="closePickingListModal();downloadPickingList()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(erp용)</button>
       <button onclick="closePickingListModal();openPickingCenterModal()" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #E0E5FF;background:#fff;color:#1B2559;font-size:13px;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;">피킹리스트(센터별)</button>
@@ -3926,7 +3927,10 @@ let manualReasonMap={}; // withNo 전역 인덱스 → 수동 지정 미출고�
 let colFilters={}; // colIdx → 필터 문자열 (부분 일치)
 let outAmtOverrides={}; // globalIdx → 출고매입가 수동 오버라이드
 let lastFileBuf=null, lastFileObj=null; // 마지막 업로드 파일 (재로드용)
-let extraPoRowKeys=new Set(); // "추가 발주서 등록"으로 더해진 행 식별용 (발주번호_SKU ID)
+let extraPoRowKeys=new Map(); // "추가 발주서 등록"으로 더해진 행 식별용: 발주번호_SKU ID → 추가 차수(1,2,…)
+let extraPoBatches=[];        // 추가 등록 1회 = {n:차수, name:파일명, at:등록시각, (이번 화면에서 등록한 것만) rows·del·base}
+let extraPoBase=null;         // 지금 발주리스트의 바탕 파일 — 🔄 새로고침 때 추가분을 다시 붙여도 되는지 판단용
+function _extraKey(po, sku){ return String(po||'').trim()+'_'+normId(sku); }
 
 // SKU ID 정규화: 숫자/문자 모두 정수 문자열로 통일
 function normId(v){
@@ -3997,6 +4001,43 @@ function addExtraPurchaseOrder(buf, file){
     return;
   }
 
+  const batch={n:Math.max(0,...extraPoBatches.map(b=>b.n))+1, name:file.name, at:Date.now(), rows:dedup.map(r=>r.slice()), del:{}, base:extraPoBase};
+  dedup.forEach(r=>{ const po=String(r[COL_KEY.ponum]).trim(); if(poDeliveryMap[po]) batch.del[po]=poDeliveryMap[po]; });
+  extraPoBatches.push(batch);
+  _extraPoInsert(dedup, batch.n);
+
+  const poCount=new Set(dedup.map(r=>String(r[COL_KEY.ponum]||'').trim()).filter(v=>v)).size;
+  _extraPoStatus('✓ 발주 '+dedup.length.toLocaleString('ko-KR')+'행 · 발주번호 '+poCount+'건 추가 완료'+(dupCount?(' (중복 제외 '+dupCount+'건)'):'')+' — '+file.name, batch.n);
+  document.getElementById('fi-extra-po').value='';
+}
+// 등록 결과 + 이번에 추가한 것만 피킹리스트로 뽑는 버튼
+function _extraPoStatus(text, n){
+  const el=document.getElementById('extra-po-status'); if(!el) return;
+  el.style.display='block'; el.textContent=text;
+  const b=document.createElement('button');
+  b.type='button'; b.textContent=n==='extra'?'📋 추가분만 피킹리스트 출력':'📋 이번 추가분만 피킹리스트 출력';
+  b.style.cssText='display:block;width:100%;height:32px;margin-top:6px;border-radius:8px;border:none;background:#065F46;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;';
+  b.onclick=()=>openPickingListModal(b, n);
+  el.appendChild(b);
+}
+// 🔄 새로고침은 바탕 파일을 다시 읽으므로, 그 위에 추가했던 발주를 기억했다가 다시 붙임 (삭제한 발주는 제외)
+function _extraPoCapture(){
+  const has=new Set(withNo.map(r=>_extraKey(r[1],r[3])));
+  return extraPoBatches.filter(b=>b.rows&&b.base&&b.base===lastFileBuf)
+    .map(b=>Object.assign({},b,{rows:b.rows.filter(r=>has.has(_extraKey(r[COL_KEY.ponum],r[COL_KEY.skuid])))})).filter(b=>b.rows.length);
+}
+function _extraPoRestore(list){
+  if(!list.length) return;
+  list.forEach(b=>{
+    Object.entries(b.del).forEach(([po,d])=>{ if(!poDeliveryMap[po]) poDeliveryMap[po]=d; });
+    extraPoBatches.push(b);
+    _extraPoInsert(b.rows.map(r=>r.slice()), b.n);
+  });
+  _extraPoStatus('✓ 새로고침 후에도 추가 발주 '+list.reduce((s,b)=>s+b.rows.length,0).toLocaleString('ko-KR')+'행을 유지했습니다', 'extra');
+}
+
+// 추가 발주 행을 발주리스트에 끼워 넣고 판정·화면을 다시 계산
+function _extraPoInsert(dedup, batchNo){
   // 같은 물류센터의 기존 발주서 묶음 마지막에 삽입 (전체 재정렬 없이, 해당 센터 블록 뒤에만 끼워넣음)
   // → 기존 행이 이동하는 경우를 oldToNew로 추적해 manualReasonMap/outAmtOverrides를 안전하게 재매핑
   const byCenter={};
@@ -4031,7 +4072,7 @@ function addExtraPurchaseOrder(buf, file){
   for(let i=0;i<=processed.length;i++){
     while(ii<insertions.length && insertions[ii].pos===i){
       insertions[ii].rows.forEach(r=>{
-        extraPoRowKeys.add(String(r[COL_KEY.ponum]).trim()+'_'+normId(r[COL_KEY.skuid]));
+        extraPoRowKeys.set(_extraKey(r[COL_KEY.ponum],r[COL_KEY.skuid]), batchNo);
         newProcessed.push(r);
       });
       ii++;
@@ -4098,14 +4139,6 @@ function addExtraPurchaseOrder(buf, file){
   document.getElementById('total-cnt').textContent=processed.length.toLocaleString('ko-KR');
   renderTable();
   renderSummaryTable();
-
-  const poCount=new Set(dedup.map(r=>String(r[COL_KEY.ponum]||'').trim()).filter(v=>v)).size;
-  const el=document.getElementById('extra-po-status');
-  if(el){
-    el.style.display='block';
-    el.textContent='✓ 발주 '+dedup.length.toLocaleString('ko-KR')+'행 · 발주번호 '+poCount+'건 추가 완료'+(dupCount?(' (중복 제외 '+dupCount+'건)'):'')+' — '+file.name;
-  }
-  document.getElementById('fi-extra-po').value='';
 }
 
 
@@ -4120,7 +4153,7 @@ function parseAllInOne(buf, file){
   skuTotalQtyMap={}; skuIdSetComponents={};
   milkRunCenterSet=new Set(); autoMilkRunCenterSet=new Set(); milkRunCenterOverrides={}; poDeliveryMap={}; manualReasonMap={}; colFilters={};
   outAmtOverrides={}; sortStack=[]; undoStack=[]; printSkuSet=new Set();
-  processed=[]; withNo=[]; extraPoRowKeys=new Set();
+  processed=[]; withNo=[]; extraPoRowKeys=new Map(); extraPoBatches=[]; extraPoBase=null;
   applyBaseDataToMaps(); // 「초기화」나 과거 저장본 불러오기로 비거나 옛 값이 된 SPEC 연결·세트·바코드·마진율을 최신 기초데이터로 다시 채움
 
   const wb=XLSX.read(buf,{type:'array',cellNF:true});
@@ -4469,7 +4502,7 @@ function parseAllInOne(buf, file){
   renderSessionList();
   document.getElementById('result-card').scrollIntoView({behavior:'smooth',block:'start'});
   // 파일 저장 + input 리셋 (동일 파일 재업로드 가능하게)
-  lastFileBuf=buf; lastFileObj=file;
+  lastFileBuf=buf; lastFileObj=file; extraPoBase=buf;
   document.getElementById('fi-margin').value='';
   _updateExtraPoVisibility();
 }
@@ -4494,6 +4527,8 @@ function _renderStockBasisNote(){
 function _updateExtraPoVisibility(){
   const el=document.getElementById('extra-po-section');
   if(el) el.style.display=withNo.length?'block':'none';
+  const st=document.getElementById('extra-po-status'); // 다른 발주리스트로 바뀌면 이전 등록 안내는 지움
+  if(st) st.style.display='none';
 }
 
 // ══ 발주서 변경: 발주서(발주번호) 단위 선택 → 삭제 / 물류센터명 변경 ══
@@ -4616,7 +4651,7 @@ function _poApplyOrder(order, prevSessionKey){
   manualReasonMap=remap(manualReasonMap);
   outAmtOverrides=remap(outAmtOverrides);
   const keep=new Set(withNo.map(r=>String(r[1]).trim()+'_'+normId(r[3])));
-  extraPoRowKeys=new Set([...extraPoRowKeys].filter(k=>keep.has(k)));
+  extraPoRowKeys=new Map([...extraPoRowKeys].filter(([k])=>keep.has(k)));
   undoStack=[]; updateUndoBtn();
   // SKU별 전체 발주수량 재계산 → 재고부족 판정 갱신
   skuTotalQtyMap={};
@@ -5062,6 +5097,7 @@ function saveCurrentSession(){
     poDeliveryMap: poDeliveryMap,
     setComponentMap: setComponentMap,
     milkRunCenterOverrides: milkRunCenterOverrides,
+    extraPo: extraPoRowKeys.size?{keys:Object.fromEntries(extraPoRowKeys), batches:extraPoBatches.map(b=>({n:b.n,name:b.name,at:b.at}))}:undefined, // 추가 발주 표시(추가분만 피킹리스트 출력용)
     // 제외(로딩 시 재빌드): eprNameMap, skuTotalQtyMap, skuIdSetComponents, milkRunCenterSet
   };
   if(!ssSave(store)) return;
@@ -5122,7 +5158,8 @@ function loadSession(dateKey){
   processed        = withNo.map(r=>r.slice(1));
   manualReasonMap  = rec.manualReasonMap||{};
   outAmtOverrides  = rec.outAmtOverrides||{};
-  extraPoRowKeys   = new Set();
+  extraPoRowKeys   = new Map(Object.entries((rec.extraPo||{}).keys||{}));
+  extraPoBatches   = ((rec.extraPo||{}).batches||[]).slice(); extraPoBase=null;
   marginMap        = rec.marginMap||{};
   discontinuedSet  = new Set(rec.discontinuedSet||[]); _bdDiscApplied=new Set(); _bdMarginApplied=new Set(); // 저장 당시 단종·마진율 유지
   discontinuedStatusMap = rec.discontinuedStatusMap||{};
@@ -6834,7 +6871,9 @@ function deleteUpdateLog(id){
 function reloadLastFile(){
   if(!lastFileBuf||!lastFileObj){ alert('로드된 파일이 없습니다.'); return; }
   const keep=_shipCapture(); // 지정해 둔 출고수량은 새로고침 후에도 유지
+  const extra=_extraPoCapture(); // 추가 등록한 발주도 유지
   parseAllInOne(lastFileBuf, lastFileObj);
+  _extraPoRestore(extra);
   const n=_shipRestore(keep);
   if(n) showUndoToast('지정한 출고수량 '+n+'건을 유지했습니다');
 }
@@ -6842,7 +6881,7 @@ function reloadLastFile(){
 function clearAll(){
   if(!confirm('초기화할까요?')) return;
   marginMap={}; skuErpMap={}; skuNameMap={}; eprQtyMap={}; eprNameMap={}; eprSpecSet=new Set(); discontinuedSet=new Set(); discontinuedStatusMap={}; skuTotalQtyMap={}; setComponentMap={}; setComponentQtyMap={}; skuIdSetComponents={}; milkRunCenterSet=new Set(); autoMilkRunCenterSet=new Set(); milkRunCenterOverrides={}; poDeliveryMap={}; manualReasonMap={}; barcodeSheetRaw={}; skuBarcodeMap={}; barcodeAttachMap={}; specBoxQtyMap={}; colFilters={};
-  processed=[]; withNo=[]; extraPoRowKeys=new Set();
+  processed=[]; withNo=[]; extraPoRowKeys=new Map(); extraPoBatches=[]; extraPoBase=null;
   document.getElementById('margin-saved-bar').style.display='none';
   document.getElementById('file-ok').style.display='none';
   document.getElementById('dz-margin-text').textContent='클릭하여 파일 선택 — 업로드 즉시 자동 처리됩니다';
@@ -9545,9 +9584,15 @@ async function downloadPickingImageDirect(){
   if(!f||!f.stock||!f.map){ alert('전체 재고·위치 데이터가 없습니다.\n기초데이터 업로드 → 「3. 전체 재고·위치」에 ERP 전체 재고 엑셀을 먼저 등록해 주세요.'); return; }
   if(!await _pickMissingCheck()) return;
   const rows=buildPickingRows();
-  if(!rows.length){ alert('출고 가능한 항목이 없습니다.'); return; }
+  if(!rows.length){ alert(_pickNoRowsMsg()); return; }
   if(!_fullStockIsToday()&&!confirm('⚠ 전체 재고·위치가 오늘 파일이 아닙니다. ('+_fmtDT(f.at)+' 기준)\n\n그 뒤에 바뀐 위치와 수량은 피킹리스트에 반영되지 않습니다.\n그래도 이 데이터로 만들까요?')) return;
-  try{ await _renderPickingImages(_buildDirectPickingItems(rows,f), '', {direct:true}); }
+  const items=_buildDirectPickingItems(rows,f);
+  if(_pickScope!=='all'){ // 추가분만 출력: 같은 상품이 나머지 발주에도 있으면 그 수량을 적어 둠(같은 위치 재고를 나눠 쓰므로)
+    const etc={};
+    buildPickingRows(true).forEach(r=>{ const k=String(r.spec||'').trim().toUpperCase(); if(k) etc[k]=(etc[k]||0)+r.qty; });
+    items.forEach(it=>{ it.etcQty=etc[it.spec.toUpperCase()]||0; });
+  }
+  try{ await _renderPickingImages(items, '', {direct:true, label:_pickScopeLabel(), suffix:_pickScopeSuffix()}); }
   catch(err){ alert('피킹리스트 생성 오류: '+err.message); }
 }
 
@@ -10102,7 +10147,7 @@ async function _renderPickingImages(items, fileName, opts){
     ctx.fillStyle='#111';
     ctx.font='bold 35px "Malgun Gothic",Arial,sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('픽킹위치정보(수주)',PW/2,M+TITLE_H/2);
+    ctx.fillText('픽킹위치정보(수주)'+(opts&&opts.label?' - '+opts.label:''),PW/2,M+TITLE_H/2);
 
     // 헤더 정보
     ctx.font='21px "Malgun Gothic",Arial,sans-serif';
@@ -10175,6 +10220,11 @@ async function _renderPickingImages(items, fileName, opts){
         ctx.fillStyle='#111';
         ctx.font='bold 21px "Malgun Gothic",Arial,sans-serif';
         ctx.fillText(item.spec, cSpec.x+8, y+TOP*0.30);
+        if(item.etcQty){ // 추가분만 출력할 때: 먼저 뽑은 목록에도 있는 상품
+          const sw=ctx.measureText(item.spec).width;
+          ctx.fillStyle='#C62828'; ctx.font='bold 17px "Malgun Gothic",Arial,sans-serif';
+          ctx.fillText('※ 다른 발주 '+_fmtN(item.etcQty)+'개 별도', cSpec.x+8+sw+16, y+TOP*0.30);
+        }
         ctx.fillStyle='#333';
         ctx.font='21px "Malgun Gothic",Arial,sans-serif';
         ctx.fillText(_pickTruncate(ctx,item.name,cSpec.w-16), cSpec.x+8, y+TOP*0.72);
@@ -10356,14 +10406,51 @@ async function _renderPickingImages(items, fileName, opts){
   // PDF 저장 — 파일명은 생성일이 아닌 납품일 기준
   const _dkImg=getSessionDateKey();
   const ds=_dkImg?_dkImg.replace(/-/g,''):(()=>{const _n=new Date();return _n.getFullYear()+String(_n.getMonth()+1).padStart(2,'0')+String(_n.getDate()).padStart(2,'0');})();
-  pdf.save('픽킹위치정보_'+ds+(direct?'_바로':'')+'.pdf');
+  pdf.save('픽킹위치정보_'+ds+(direct?'_바로':'')+((opts&&opts.suffix)||'')+'.pdf');
   alert(totalPg+'페이지 PDF 다운로드 완료');
 }
 
-// 피킹리스트(ERP용) 대상 행 추출 — 미출고 항목 제외
-function buildPickingRows(){
+// ── 피킹리스트 출력 범위: 'all'=전체, 'extra'=추가 발주 전부, 숫자=그 차수에 추가한 것만 ──
+let _pickScope='all';
+function _inPickScope(row){
+  if(_pickScope==='all') return true;
+  const n=extraPoRowKeys.get(_extraKey(row[1],row[3]));
+  return n!==undefined&&(_pickScope==='extra'||n===_pickScope);
+}
+function _pickScopeSuffix(){ return _pickScope==='all'?'':_pickScope==='extra'?'_추가':'_추가'+_pickScope+'차'; }
+function _pickScopeLabel(){ return _pickScope==='all'?'':_pickScope==='extra'?'추가 발주분':'추가 발주 '+_pickScope+'차분'; }
+// 지금 발주리스트에 남아 있는 추가 발주 차수 → [{n, rows, name, at}]
+function _extraPoLive(){
+  const m=new Map();
+  withNo.forEach(r=>{ const n=extraPoRowKeys.get(_extraKey(r[1],r[3])); if(n!==undefined) m.set(n,(m.get(n)||0)+1); });
+  return [...m].sort((a,b)=>a[0]-b[0]).map(([n,rows])=>Object.assign({name:'',at:0},extraPoBatches.find(b=>b.n===n),{n,rows}));
+}
+// 출력 범위 안의 출고 행 수와 빠지는 사유별 행 수 → '출고 10행 · 제외 2행 (재고부족 2)'
+function _pickScopeStat(){
+  let ok=0, out=0; const why={};
+  withNo.forEach((r,i)=>{ if(!_inPickScope(r)) return; const s=_shipReason(i); if(s){ out++; why[s]=(why[s]||0)+1; } else ok++; });
+  return '출고 '+ok+'행'+(out?' · 제외 '+out+'행 ('+Object.entries(why).map(([k,v])=>k+' '+v).join(', ')+')':'');
+}
+function _pickNoRowsMsg(){ return _pickScope==='all'?'출고 가능한 항목이 없습니다.':_pickScopeLabel()+'에는 출고 가능한 항목이 없습니다.\n'+_pickScopeStat(); }
+function _setPickScope(v){ _pickScope=v; _renderPickScope(); _refreshPickMissingInfo(); }
+function _renderPickScope(){
+  const el=document.getElementById('pick-scope'), live=_extraPoLive();
+  el.style.display=live.length?'block':'none';
+  if(!live.length){ el.innerHTML=''; return; }
+  const tot=live.reduce((s,b)=>s+b.rows,0), hm=t=>{ const d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  const opts=[['all','전체',withNo.length,''],['extra',live.length>1?'추가분 모두':'추가분만',tot,live.length>1?'':live[0].name]];
+  if(live.length>1) live.forEach(b=>opts.push([b.n,'추가 '+b.n+'차'+(b.at?' '+hm(b.at):''),b.rows,b.name]));
+  el.innerHTML='<div style="font-size:11px;font-weight:700;color:#8A94A6;padding:0 2px 5px;">출력 범위</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">'
+    +opts.map(([v,t,n,name])=>{ const on=_pickScope===v;
+      return '<button type="button" data-scope="'+v+'" title="'+_bdEsc(name)+'" onclick="_setPickScope('+(typeof v==='number'?v:"'"+v+"'")+')" style="min-height:32px;padding:3px 4px;border-radius:8px;border:1.5px solid '+(on?'#1B2559':'#E0E5FF')+';background:'+(on?'#1B2559':'#fff')+';color:'+(on?'#fff':'#4A5568')+';font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;">'+t+' '+n+'행</button>'; }).join('')
+    +'</div>'+(_pickScope==='all'?'':'<div id="pick-scope-stat" style="font-size:11px;font-weight:700;color:#7a4b00;background:#FFF8E1;border-radius:6px;padding:4px 7px;margin-top:5px;">'+_bdEsc(_pickScopeStat())+'</div>');
+}
+
+// 피킹리스트(ERP용) 대상 행 추출 — 미출고 항목 제외. outside=true면 출력 범위 밖의 행
+function buildPickingRows(outside){
   const rows=[];
   withNo.forEach((row,i)=>{
+    if(_inPickScope(row)===!!outside) return;
     const skuId=normId(row[3]);
     const pct=getMarginPct(skuId);
     const isOrange=_isMarginLow(pct);
@@ -10391,6 +10478,7 @@ function buildPickingRows(){
 function _pickMissing(){
   const m=new Map(), cp=(basedataRefLoad()||{}).skuBarcodeMap||{};
   withNo.forEach((row,i)=>{
+    if(!_inPickScope(row)) return;
     const id=normId(row[3]), spec=String(skuErpMap[id]||'').trim();
     const reason=_shipReason(i);
     if(reason?reason!=='확인필요'&&reason!=='상품등록확인':spec) return;
@@ -10473,11 +10561,17 @@ function writePickingSheet(S, rows){
 }
 
 // ── 피킹리스트 선택 드롭다운 (erp용/센터별/인쇄용 통합 버튼) ──
-function openPickingListModal(btn){
+function openPickingListModal(btn, batchNo){
   if(!canEdit('main_extract')){ alert('파일 추출 권한이 없습니다.'); return; }
   if(!withNo.length){ alert('먼저 파일을 업로드해주세요.'); return; }
   const modal=document.getElementById('picking-list-modal');
   const pop=document.getElementById('picking-list-popover');
+  // 열 때마다 「전체」로 시작(지난번 선택이 남아 상품이 빠지는 일 방지). 추가 등록 안내의 버튼으로 열면 그 추가분
+  const _live=batchNo?_extraPoLive():[];
+  _pickScope=!batchNo?'all':_live.length>1&&_live.some(b=>b.n===batchNo)?batchNo:'extra';
+  _renderPickScope();
+  _refreshPickFullLocInfo();
+  _refreshPickMissingInfo();
   modal.style.display='block';
   if(btn){
     const r=btn.getBoundingClientRect();
@@ -10486,12 +10580,11 @@ function openPickingListModal(btn){
     if(left+popW>window.innerWidth-8) left=window.innerWidth-8-popW;
     if(left<8) left=8;
     let top=r.bottom+6;
-    if(top+322>window.innerHeight-8) top=Math.max(8,r.top-6-322);
+    const popH=pop.offsetHeight+30; // 범위를 바꾸면 안내 한 줄이 늘 수 있어 여유를 둠
+    if(top+popH>window.innerHeight-8) top=Math.max(8,r.top-6-popH);
     pop.style.left=left+'px';
     pop.style.top=top+'px';
   }
-  _refreshPickFullLocInfo();
-  _refreshPickMissingInfo();
 }
 
 function closePickingListModal(){
@@ -10505,14 +10598,14 @@ async function downloadPickingList(){
   const S=typeof XLSXStyle!=='undefined'?XLSXStyle:XLSX;
 
   const rows=buildPickingRows();
-  if(!rows.length){ alert('출고 가능한 항목이 없습니다.'); return; }
+  if(!rows.length){ alert(_pickNoRowsMsg()); return; }
 
   const ws=writePickingSheet(S, rows);
   const wb2=S.utils.book_new();
   S.utils.book_append_sheet(wb2,ws,'수주등록');
   const _dk1=getSessionDateKey();
   const _ds1=_dk1?_dk1.replace(/-/g,''):(()=>{const _n=new Date();return _n.getFullYear()+String(_n.getMonth()+1).padStart(2,'0')+String(_n.getDate()).padStart(2,'0');})();
-  S.writeFile(wb2,'쿠팡_수주등록_'+_ds1+'.xlsx');
+  S.writeFile(wb2,'쿠팡_수주등록_'+_ds1+_pickScopeSuffix()+'.xlsx');
 }
 
 // ── 피킹리스트 센터별 추출 팝업 ──
@@ -10524,7 +10617,7 @@ async function openPickingCenterModal(){
   if(!await _pickMissingCheck()) return;
 
   const rows=buildPickingRows();
-  if(!rows.length){ alert('출고 가능한 항목이 없습니다.'); return; }
+  if(!rows.length){ alert(_pickNoRowsMsg()); return; }
 
   _pcmCenterGroups={};
   rows.forEach(r=>{ if(!_pcmCenterGroups[r.center]) _pcmCenterGroups[r.center]=[]; _pcmCenterGroups[r.center].push(r); });
@@ -10549,6 +10642,7 @@ async function openPickingCenterModal(){
   document.getElementById('pcm-select-milk').checked=false;
   document.getElementById('pcm-select-nonmilk').checked=false;
 
+  document.getElementById('pcm-scope').textContent=_pickScopeLabel();
   document.getElementById('picking-center-modal').style.display='flex';
 }
 
@@ -10593,7 +10687,7 @@ function runPickingCenterExtract(mode){
 
   if(centers.length===1){
     const safeCenter=(centers[0].replace(/[\\/:*?"<>|]/g,'_'))||'미지정';
-    S.writeFile(makeCenterBook(centers[0]),'쿠팡_수주등록_'+safeCenter+'_'+_ds1+'.xlsx');
+    S.writeFile(makeCenterBook(centers[0]),'쿠팡_수주등록_'+safeCenter+'_'+_ds1+_pickScopeSuffix()+'.xlsx');
     closePickingCenterModal();
     return;
   }
@@ -10604,12 +10698,12 @@ function runPickingCenterExtract(mode){
     const wb2=makeCenterBook(center);
     const arr=S.write(wb2,{bookType:'xlsx',type:'array'});
     const safeCenter=(center.replace(/[\\/:*?"<>|]/g,'_'))||'미지정';
-    zip.file('쿠팡_수주등록_'+safeCenter+'_'+_ds1+'.xlsx', arr);
+    zip.file('쿠팡_수주등록_'+safeCenter+'_'+_ds1+_pickScopeSuffix()+'.xlsx', arr);
   });
   zip.generateAsync({type:'blob'}).then(blob=>{
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download='쿠팡_수주등록_센터별_'+_ds1+'.zip';
+    a.download='쿠팡_수주등록_센터별_'+_ds1+_pickScopeSuffix()+'.zip';
     a.click();
     URL.revokeObjectURL(a.href);
   });
