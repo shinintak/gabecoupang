@@ -9873,7 +9873,7 @@ async function _importFullStockLocFile(file, auto){
 const _ERP_AUTO_URL='http://localhost:18760';
 const _ERP_AUTO_KEY='gabe_erp_auto_job';
 const _ERP_AUTO={
-  stock:{st:'erp-auto-status', btn:'erp-auto-btn', name:'전체재고(자동).xlsx', ask:'ERP에서 전체 재고를 자동으로 받을까요?\n\n· 약 10분 걸리고, 그동안 이 PC의 ERP와 새로 열리는 엑셀은 만지지 마세요.\n· 완성되면 자동으로 등록되어 팀 전체에 반영됩니다.',
+  stock:{st:'erp-auto-status', btn:'erp-auto-btn', name:'전체재고(자동).xlsx', ask:'ERP에서 전체 재고를 자동으로 받을까요?\n\n· 보통 8~35분 걸립니다. 엑셀이 멈춘 것처럼 보여도 끄지 말고, 그동안 이 PC의 ERP와 엑셀은 만지지 마세요.\n· 완성되면 자동으로 등록되어 팀 전체에 반영됩니다.',
     put:(f,j)=>_importFullStockLocFile(f,{at:new Date(j.stockAt).getTime()})},
   set:{st:'erp-set-status', btn:'erp-set-btn', name:'세트구성(자동).xlsx', ask:'ERP에서 세트구성을 자동으로 받을까요?\n\n· 그동안 이 PC의 ERP와 새로 열리는 엑셀은 만지지 마세요.\n· 완성되면 자동으로 등록되어 팀 전체에 반영됩니다.',
     put:(f,j)=>importSetBom(f,{at:new Date(j.stockAt).getTime(),rows:Number(j.total)||0})}
