@@ -923,31 +923,24 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <button class="pk-btn sub" id="pk-unit-btn" title="입수량(박스)과 상관없이 주문수량만 출고할 상품 목록 (전 계정 공유)">📦 낱개 출고 상품</button>
         <button class="pk-btn sub" id="pk-clear" style="color:#E53E3E;border-color:#F3C4C4;">작업 초기화</button>
       </div>
+      <div id="pk-rule-old" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;background:#FFFAF0;border:1px solid #F6C177;font-size:12px;font-weight:600;color:#975A16;">지정 기준이 바뀌었습니다. 이 피킹리스트는 바뀌기 전 기준으로 지정되어 있습니다. <button class="pk-btn sub" id="pk-rule-now" style="margin-left:8px;">바뀐 기준으로 다시 지정</button></div>
       <details class="pk-rules">
         <summary>⚙ 지정 규칙 · 설정 보기</summary>
-        <div class="pk-row" style="margin-top:10px;">
-          <label class="pk-field" title="3층(피킹 위치)에서 출고하고 남는 재고가 이 박스 수보다 적으면 4·5층 재고를 박스 단위로 출고해 보충합니다. 단, 남는 재고가 이번 주문수량 이상이면 보충하지 않고 3층에서 출고합니다">보충 기준 (남는 3층 재고 &lt; N박스)
-            <input type="number" id="pk-k" min="0" step="0.5" value="1" style="width:90px;"></label>
-          <label class="pk-field">4·5층 박스 출고 방식
-            <select id="pk-mode">
-              <option value="ceil">박스로 올림 (예: 8개 → 12개)</option>
-              <option value="floor">박스 + 나머지는 3층 (예: 13개 → 4·5층 12 + 3층 1)</option>
-            </select></label>
-          <label class="pk-field chk" title="주문수량이 박스 입수량의 배수(예: 입수 12에 주문 24)이고 4·5층 재고가 충분하면 3층 재고와 상관없이 4·5층에서 박스로 출고합니다"><input type="checkbox" id="pk-boxfirst" checked>주문수량이 박스 단위면 4·5층 박스 우선</label>
-        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px;"><button class="pk-btn" id="pk-rule-edit">✏ 기준 수정</button><span id="pk-rule-info" style="font-size:11.5px;color:#8A94A6;"></span></div>
+        <div id="pk-rule-form" style="display:none;margin-top:10px;padding:14px;border:1.5px solid #C3CBFF;border-radius:10px;background:#F8F9FF;overflow-x:auto;"></div>
         <div id="pk-slot-rules" style="margin-top:12px;overflow-x:auto;"></div>
         <p class="pk-tip">
           <b>자동 지정 규칙</b> (위에서부터 차례로 적용)<br>
-          <b>작업현장 상품</b>(KS5770 · KS5771): 현장(1층바닥) 재고에서 주문수량을 뺀 나머지가 <b>1박스보다 적으면</b> 4·5층 → B동에서 <b>박스 단위</b>로 가져와 출고하고 남는 수량은 현장에 채움. <b>1박스 이상 남으면 1층바닥</b>에서 출고(시간대와 상관없이 가장 먼저 적용)<br>
+          <b>작업현장 상품</b>(<span id="pk-tip-site"></span>): 현장(1층바닥) 재고에서 주문수량을 뺀 나머지가 <b>1박스보다 적으면</b> 4·5층 → B동에서 <b>박스 단위</b>로 가져와 출고하고 남는 수량은 현장에 채움. <b>1박스 이상 남으면 1층바닥</b>에서 출고(시간대와 상관없이 가장 먼저 적용)<br>
           <b>1층 우선</b>: 1층(1F · 1FS)에 재고가 있으면 1층에서 먼저 출고(입고일 빠른 순), 모자라는 수량만 아래 규칙으로<br>
-          ⓪ 주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(오전·1시·3시 모두 적용, 위 체크로 끌 수 있음)<br>
+          ⓪ <span id="pk-tip-bf"></span><br>
           ⓪-2 <b>시간대별 기준</b>(위 표)에 해당하면 3층에 재고가 있어도 <b>4·5층에서 박스로</b> 출고하고, 남는 수량은 3층에 보충. 4·5층 재고가 1박스 미만이고 3층에 주문수량만큼 있으면 3층에서 출고<br>
-          ① 3층 재고가 넉넉하면(출고 후 <b>보충 기준 이상</b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
-          ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <b>박스 단위</b>로 출고 (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
+          ① 3층 재고가 넉넉하면(출고 후 <b id="pk-tip-k"></b> 남거나 <b>이번 주문수량 이상</b> 남으면) <b>3층</b>에서 출고<br>
+          ② 3층 재고가 부족하거나 거의 맞으면 <b>4층(<span style="color:#E53E3E">▲</span>)·5층(<span style="color:#E0B000">■</span>)</b> 중 입고일이 빠른 위치에서 <span id="pk-tip-mode"></span> (그 위치 재고가 1박스보다 적으면 남은 재고 전부)<br>
           ③ 4·5층 재고가 없으면 <b>B동 검토</b>(<span style="color:#F08C00">★</span>) 표시 — 작업자가 판단<br>
           ④ 위치 정보가 없으면(세트상품·위치 미지정) <b>수기 작성</b><br>
           · <b>낱개 출고 상품</b>(📦 버튼 또는 각 품목의 「낱개 출고」)은 입수량과 상관없이 <b>주문수량만</b> 출고합니다(박스 보충·박스 우선 안 함).<br>
-          · 랙이 <b>CP · LO · IQ</b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
+          · 랙이 <b id="pk-tip-excl"></b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
           · 같은 층에 입고일이 2개 이상이면 <b>빠른 날짜부터</b> 출고합니다(3층은 날짜가 같으면 엑셀의 지정 피킹 위치 먼저).<br>
           · 인쇄물의 「→ 수량」은 <b>여러 위치에서 나눠 꺼낼 때만</b> 표시합니다(한 곳이면 「실출고수량」 칸과 같아서 생략).<br>
           · 박스 입수량은 <b>기초데이터 업로드 1-1 쿠팡 상품 파일의 「Box 내 총수량」</b>에서 가져옵니다(같은 화면의 「상품 등록 · 수정」에서 고친 값이 있으면 그 값, 롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
@@ -2575,6 +2568,7 @@ const _SHARED_KEYS = [
   'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
   'gabe_pick_loc_full_v1',   // 기초데이터: 전체 재고위치(세트 구성품 피킹 위치용)
   'gabe_picking_unit_v1',    // 피킹리스트 출고: 낱개 출고 상품(입수량 무시, 주문수량만)
+  'gabe_picking_rule_v1',    // 피킹리스트 출고: 자동 지정 기준값
   'gabe_wmap_layout_v1',     // 창고 도면: 옮긴 위치(바꾼 것만)
 ];
 let _serverConnected = false;
@@ -2786,6 +2780,7 @@ async function _sharedSyncAll() {
         if (k === 'gabe_sales_v1' && typeof _ingestSyncedSales === 'function') _ingestSyncedSales(d);
         // 정산데이터: localStorage 용량 초과로 setItem이 실패해도 메모리(smtDB)는 서버 최신본으로 갱신
         if (k === 'gabe_settlement_v1' && typeof smtIngestSynced === 'function') smtIngestSynced(d);
+        if (k === 'gabe_picking_rule_v1' && typeof window._pkRuleSynced === 'function') window._pkRuleSynced();
       }
       meta[k] = remoteMeta[k];
     }
@@ -3301,9 +3296,9 @@ async function _registerUser() {
 }
 
 // ── 권한 로드 ──
-const _ALL_PERM_KEYS = ['main_upload','main_extract','session_view','data_export','data_import','outgoing_mkt','delivery_view','delivery_sales','delivery_returnerr','settlement_view','product_list_edit','data_upload','sales_upload','lotte_upload','lotte_product_edit','logis_barcode','logis_picking','logis_wmap','logis_wmap_edit'];
+const _ALL_PERM_KEYS = ['main_upload','main_extract','session_view','data_export','data_import','outgoing_mkt','delivery_view','delivery_sales','delivery_returnerr','settlement_view','product_list_edit','data_upload','sales_upload','lotte_upload','lotte_product_edit','logis_barcode','logis_picking','logis_picking_rule','logis_wmap','logis_wmap_edit'];
 // 물류관리는 원래 모든 계정이 쓰던 메뉴라, 권한관리에서 끈 적이 없으면 켜진 것으로 봄 (끈 계정만 막힘)
-const _PERM_DEFAULT_ON = ['logis_barcode','logis_picking','logis_wmap','logis_wmap_edit'];
+const _PERM_DEFAULT_ON = ['logis_barcode','logis_picking','logis_picking_rule','logis_wmap','logis_wmap_edit'];
 
 async function _loadPermissions() {
   const defaultPerms = () => Object.fromEntries(_ALL_PERM_KEYS.map(k => [k, _PERM_DEFAULT_ON.includes(k)]));
@@ -3449,6 +3444,7 @@ const _PERM_GROUPS = [
   { label:'🚚 물류관리 (LOGISTICS)', perms:[
     { key:'logis_barcode',   label:'바코드 생성 및 관리', type:'사용/미사용' },
     { key:'logis_picking',   label:'피킹리스트 출고',     type:'사용/미사용' },
+    { key:'logis_picking_rule', label:'피킹리스트 지정 기준 수정', type:'수정/미수정' },
     { key:'logis_wmap',      label:'창고 도면 열람',      type:'열람/미열람' },
     { key:'logis_wmap_edit', label:'창고 도면 위치 수정', type:'수정/미수정' },
   ]},
@@ -3628,6 +3624,7 @@ const _DATA_KEYS = [
   'gabe_barcode_db_v1',      // 바코드 생성 및 관리: 추가 업로드 바코드 DB
   'gabe_pick_loc_full_v1',   // 기초데이터: 전체 재고위치(세트 구성품 피킹 위치용)
   'gabe_picking_unit_v1',    // 피킹리스트 출고: 낱개 출고 상품(입수량 무시, 주문수량만)
+  'gabe_picking_rule_v1',    // 피킹리스트 출고: 자동 지정 기준값
   'gabe_wmap_layout_v1',     // 창고 도면: 옮긴 위치(바꾼 것만)
 ];
 
@@ -20672,11 +20669,36 @@ function takeFrom(list, qty){
   return lines;
 }
 function byDate(a,b){ return (a.date||'9999').localeCompare(b.date||'9999') || natCmp(a.loc,b.loc); }
-/* 자동 지정에서 빼는 재고 위치: 랙이 CP · LO · IQ 인 곳 (예: 4층-LO-1-1). 화면에서 직접 고르거나 현장 결과로 입력하는 건 가능 */
-const PK_EXCL_RACKS = ['CP','LO','IQ'];
+/* ---------- 지정 기준값: 「기준 수정」에서 고친 값(전 계정 공유). 저장한 적이 없으면 아래 기본값 ----------
+   slots  시간대별: pct 입수의 몇 % 이상 / low 3층 재고 몇 개 미만이면 4·5층 박스(0이면 안 씀). pickFirst 는 3층 위주(두 값 안 씀)
+   site   작업현장(1층바닥) 상품 SPEC,  excl 자동 지정에서 빼는 랙(예: 4층-LO-1-1). 직접 고르거나 현장 결과로 입력하는 건 가능
+   k·mode·boxFirst  보충 기준(N박스) · 4·5층 박스 출고 방식 · 박스 단위 주문은 4·5층 우선 */
+const PK_RULE_KEY = 'gabe_picking_rule_v1';
+const PK_SLOTS = { am:{label:'오전'}, p1:{label:'1시'}, p3:{label:'3시'} };
+const PK_RULE_DEFAULT = {
+  slots:{ am:{pct:40, low:15, pickFirst:false}, p1:{pct:50, low:10, pickFirst:false}, p3:{pct:50, low:10, pickFirst:true} },
+  p1At:'12:00', p3At:'14:00', site:['KS5770','KS5771'], excl:['CP','LO','IQ'], k:1, mode:'ceil', boxFirst:true, at:'', by:''
+};
+const cleanList = v => [...new Set((Array.isArray(v)?v:String(v||'').split(/[\s,;]+/)).map(x=>String(x||'').trim().toUpperCase()).filter(Boolean))];
+function normRule(v){
+  const D = PK_RULE_DEFAULT, num = (x,d,max,dec)=>{ const n = Number(x); return x===''||x==null||!isFinite(n)||n<0||n>max ? d : dec ? n : Math.round(n); };
+  const tm = (x,d)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : d, o = { slots:{} }; v = v||{};
+  Object.keys(D.slots).forEach(k=>{ const a = (v.slots||{})[k]||{}, d = D.slots[k]; o.slots[k] = { pct:num(a.pct,d.pct,100), low:num(a.low,d.low,9999), pickFirst: typeof a.pickFirst==='boolean' ? a.pickFirst : d.pickFirst }; });
+  o.p1At = tm(v.p1At,D.p1At); o.p3At = tm(v.p3At,D.p3At); if(o.p1At>=o.p3At){ o.p1At = D.p1At; o.p3At = D.p3At; }
+  o.site = Array.isArray(v.site) ? cleanList(v.site) : D.site.slice(); o.excl = Array.isArray(v.excl) ? cleanList(v.excl) : D.excl.slice();
+  o.k = num(v.k,D.k,99,true); o.mode = v.mode==='floor' ? 'floor' : 'ceil'; o.boxFirst = v.boxFirst!==false;
+  o.at = String(v.at||''); o.by = String(v.by||'');
+  return o;
+}
+let _ruleRaw, _rule = null;
+function pkRule(){
+  let raw = null; try{ raw = localStorage.getItem(PK_RULE_KEY); }catch(e){}
+  if(!_rule || raw!==_ruleRaw){ let v = null; try{ v = JSON.parse(raw||'null'); }catch(e){} _ruleRaw = raw; _rule = normRule(v); }
+  return _rule;
+}
 /* 1층: 「1층-…」「1F-…」「1FS-…」 등 (B동1층은 아님) */
 function isFirstFloor(loc){ return /^1\s*(층|F)/i.test(floorOf(loc)); }
-function isExclRack(loc){ const seg = String(loc||'').split('-')[1]; return !!seg && PK_EXCL_RACKS.includes(seg.trim().toUpperCase()); }
+function isExclRack(loc){ const seg = String(loc||'').split('-')[1]; return !!seg && pkRule().excl.includes(seg.trim().toUpperCase()); }
 /* 피킹층(보통 3층): 같은 층에 날짜가 여러 개면 입고일 빠른 날짜부터 →
    같은 날짜끼리는 엑셀의 지정 피킹 위치(창고명-랙-열-단) → 위치 순 */
 function pickOrder(row, pf){
@@ -20690,33 +20712,99 @@ function pickOrder(row, pf){
 }
 /* 박스 우선: 주문수량이 입수의 일정 비율 이상이거나, 피킹층(3층) 재고가 일정 개수 미만이면 4·5층 박스에서 출고(남는 건 3층 보충)
    피킹리스트 시간대별 기준 — 오전은 박스 위주로 가져와 작업 시간을 줄이므로 기준을 넓게 */
-/* 3시는 거의 낱개 주문이라 3층 위주: 박스 우선(비율·10개 미만) 없이, 3층 재고가 주문수량 이상이면 3층에서 출고 */
-const PK_SLOTS = {
-  am: { label:'오전', half:0.4, low:15 },
-  p1: { label:'1시',  half:0.5, low:10 },
-  p3: { label:'3시',  half:0,   low:0, pickFirst:true }
-};
-/* 시간대 기본값: 지금 시각 기준 (12시 전 오전 · 14시 전 1시 · 그 뒤 3시) */
-function defaultSlot(){ const h = new Date().getHours(); return h<12 ? 'am' : h<14 ? 'p1' : 'p3'; }
-/* 규칙 설명의 시간대별 기준 표 — 위 PK_SLOTS 값으로 만들어 실제 적용 기준과 항상 같게 */
+/* 3층 위주(기본은 3시): 거의 낱개 주문인 시간대라 박스 우선(비율·개수) 없이, 3층 재고가 주문수량 이상이면 3층에서 출고 */
+/* 시간대 기본값: 지금 시각 기준 */
+function defaultSlot(){ const d = new Date(), t = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), u = pkRule(); return t<u.p1At ? 'am' : t<u.p3At ? 'p1' : 'p3'; }
+const hm = t => { const [h,m] = t.split(':').map(Number); return h+'시'+(m?' '+m+'분':''); };
+/* 규칙 설명 — 저장된 기준값으로 만들어 실제 적용 기준과 항상 같게 */
+function slotWhen(s){
+  if(s.pickFirst) return '<b>3층 재고가 주문수량보다 적을 때만</b><br>(3층에 주문수량만큼 있으면 항상 3층에서 출고)';
+  const a = [s.pct?`주문수량이 <b>입수의 ${s.pct}% 이상</b>`:'', s.low?`3층 재고가 <b>${s.low}개 미만</b>`:''].filter(Boolean);
+  return a.length>1 ? '둘 중 하나라도 해당하면<br>· '+a.join('<br>· ') : a.length ? a[0]+'일 때' : '<b>3층 재고가 부족하거나 거의 맞을 때만</b>';
+}
+function slotEx(s){
+  if(s.pickFirst) return '주문 15개, 3층 15개 → 3층에서 출고<br>주문 15개, 3층 14개 → 4·5층 1박스';
+  return [s.pct?`주문 <b>${Math.max(1,Math.ceil(20*s.pct/100))}개부터</b> 4·5층 1박스`:'', s.low?`주문 1개라도 3층이 ${s.low-1}개 이하면 4·5층 1박스`:''].filter(Boolean).join('<br>') || '-';
+}
 function renderSlotRules(){
   const el = $('pk-slot-rules'); if(!el) return;
-  const cur = curSlot(), th = 'padding:6px 10px;border:1px solid #E0E5FF;background:#F4F7FE;color:#1B2559;text-align:left;white-space:nowrap;', td = 'padding:7px 10px;border:1px solid #E0E5FF;vertical-align:top;text-align:left;';
-  const aim = { am:'박스 위주로 가져와 작업 시간 줄이기', p1:'오전보다 3층 출고를 조금 더 많이', p3:'낱개 주문이 많아 3층 재고 위주' };
+  const u = jobRule(), cur = curSlot(), th = 'padding:6px 10px;border:1px solid #E0E5FF;background:#F4F7FE;color:#1B2559;text-align:left;white-space:nowrap;', td = 'padding:7px 10px;border:1px solid #E0E5FF;vertical-align:top;text-align:left;';
+  const aim = s => s.pickFirst ? '낱개 주문이 많아 3층 재고 위주' : '박스 위주로 가져와 작업 시간 줄이기';
   el.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:#1B2559;margin-bottom:5px;">시간대별 기준 (오전 · 1시 · 3시 버튼)</div>
     <table style="border-collapse:collapse;font-size:12px;color:#4A5568;line-height:1.55;min-width:620px;"><thead><tr><th style="${th}">시간대</th><th style="${th}">방향</th><th style="${th}">4·5층에서 박스로 가져오는 경우</th><th style="${th}">예시 (입수 20개)</th></tr></thead><tbody>${
-    Object.entries(PK_SLOTS).map(([k,s])=>`<tr style="${k===cur?'background:#F1EEFF;':''}"><td style="${td}white-space:nowrap;"><b style="color:#1B2559;">${s.label}</b>${k===cur?' <span style="color:#4318FF;font-weight:700;">← 지금 선택</span>':''}</td><td style="${td}">${aim[k]||''}</td><td style="${td}">${
-      s.pickFirst ? '<b>3층 재고가 주문수량보다 적을 때만</b><br>(3층에 주문수량만큼 있으면 항상 3층에서 출고)'
-        : `둘 중 하나라도 해당하면<br>· 주문수량이 <b>입수의 ${Math.round(s.half*100)}% 이상</b><br>· 3층 재고가 <b>${s.low}개 미만</b>`}</td><td style="${td}">${
-      s.pickFirst ? '주문 15개, 3층 15개 → 3층에서 출고<br>주문 15개, 3층 14개 → 4·5층 1박스'
-        : `주문 <b>${Math.ceil(20*s.half)}개부터</b> 4·5층 1박스<br>주문 1개라도 3층이 ${s.low-1}개 이하면 4·5층 1박스`}</td></tr>`).join('')
+    Object.entries(PK_SLOTS).map(([k,o])=>{ const s = u.slots[k]; return `<tr style="${k===cur?'background:#F1EEFF;':''}"><td style="${td}white-space:nowrap;"><b style="color:#1B2559;">${o.label}</b>${k===cur?' <span style="color:#4318FF;font-weight:700;">← 지금 선택</span>':''}</td><td style="${td}">${aim(s)}</td><td style="${td}">${slotWhen(s)}</td><td style="${td}">${slotEx(s)}</td></tr>`; }).join('')
     }</tbody></table>
-    <div style="font-size:11.5px;color:#8A94A6;margin-top:5px;line-height:1.6;">· 1층 재고 우선, 박스 단위 주문은 4·5층 박스 우선, 낱개 출고 상품은 주문수량만 — 이 세 가지는 시간대와 상관없이 같습니다.<br>· 처음에는 현재 시각에 맞춰 선택됩니다(12시 전 오전, 12~14시 1시, 14시 이후 3시). 버튼을 바꾸면 바로 다시 지정되고, 직접 고친 품목은 그대로 둡니다.</div>`;
+    <div style="font-size:11.5px;color:#8A94A6;margin-top:5px;line-height:1.6;">· 1층 재고 우선,${u.boxFirst?' 박스 단위 주문은 4·5층 박스 우선,':''} 낱개 출고 상품은 주문수량만 — 시간대와 상관없이 같습니다.<br>· 처음에는 현재 시각에 맞춰 선택됩니다(${hm(u.p1At)} 전 오전, ${hm(u.p1At)}~${hm(u.p3At)} 1시, ${hm(u.p3At)} 이후 3시). 버튼을 바꾸면 바로 다시 지정되고, 직접 고친 품목은 그대로 둡니다.</div>`;
+  $('pk-tip-site').textContent = u.site.join(' · ') || '지정 안 함'; $('pk-tip-excl').textContent = u.excl.join(' · ') || '(지정 안 함)';
+  $('pk-tip-k').textContent = `보충 기준(${u.k}박스) 이상`;
+  $('pk-tip-bf').innerHTML = u.boxFirst ? '주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(오전·1시·3시 모두 적용)' : '주문수량이 박스 단위(입수의 배수)일 때 4·5층 박스 우선 — <b>지금은 사용 안 함</b>';
+  $('pk-tip-mode').innerHTML = u.mode==='floor' ? '<b>박스 단위</b>로 출고하고 <b>나머지 낱개는 3층</b>에서 출고(3층 재고가 모자라면 박스로 올림)' : '<b>박스 단위</b>로 올려서 출고';
+  $('pk-slot').title = '피킹 시간대별 기준 — ' + Object.entries(PK_SLOTS).map(([k,o])=>{ const s = u.slots[k]; return o.label+': '+(s.pickFirst ? '3층 재고 위주(모자랄 때만 4·5층)' : [s.low?`3층 ${s.low}개 미만`:'', s.pct?`입수 ${s.pct}% 이상`:''].filter(Boolean).join('·')+(s.low||s.pct?'이면 박스':'3층 재고가 부족할 때만 박스')); }).join(' / ');
+  $('pk-rule-info').textContent = u.at ? `마지막 수정: ${new Date(u.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${u.by?' '+u.by:''} · 전 계정 공유` : '기본값 사용 중 · 전 계정 공유';
+  $('pk-rule-edit').style.display = canEdit('logis_picking_rule') && $('pk-rule-form').style.display==='none' ? '' : 'none';
+  $('pk-rule-old').style.display = job && (job.cfg.ruleAt||'')!==u.at ? '' : 'none';
 }
+/* 저장된 기준이 아직 없으면(처음 한 번) 이 PC의 작업에 쓰던 보충 기준·출고 방식을 그대로 이어 씀 */
+function jobRule(){
+  const u = pkRule(); if(u.at || !job) return u;
+  return normRule({ ...u, k:job.cfg.k, mode:job.cfg.mode, boxFirst:job.cfg.boxFirst });
+}
+/* ---------- 기준 수정 화면 ---------- */
+let _ruleOpenAt = '';
+function openRuleForm(v){
+  if(!canEdit('logis_picking_rule')){ alert('피킹리스트 지정 기준 수정 권한이 없습니다.'); return; }
+  if(!v){ v = jobRule(); _ruleOpenAt = pkRule().at; }
+  const inp = 'height:30px;border:1px solid #CBD5E0;border-radius:6px;padding:0 8px;font-size:12.5px;font-family:inherit;box-sizing:border-box;', td = 'padding:6px 10px;border:1px solid #E0E5FF;', num = (id,val,max,step)=>`<input type="number" id="${id}" min="0" max="${max}" step="${step||1}" value="${val}" style="${inp}width:74px;">`;
+  const f = $('pk-rule-form');
+  f.innerHTML = `<div style="font-size:13px;font-weight:800;color:#1B2559;margin-bottom:8px;">지정 기준 수정 <span style="font-size:11.5px;font-weight:600;color:#8A94A6;">저장하면 모든 계정에 적용됩니다</span></div>
+    <table style="border-collapse:collapse;font-size:12px;color:#1B2559;background:#fff;"><thead><tr>${['시간대','자동 선택 시각','방식','주문수량이 입수의','3층 재고가'].map(x=>`<th style="${td}background:#F4F7FE;color:#1B2559;text-align:left;white-space:nowrap;">${x}</th>`).join('')}</tr></thead><tbody>${
+    Object.entries(PK_SLOTS).map(([k,o])=>{ const s = v.slots[k]; return `<tr data-rs="${k}"><td style="${td}font-weight:800;">${o.label}</td><td style="${td}">${k==='am'?'<span style="color:#8A94A6;">1시 시작 전까지</span>':`<input type="time" id="pk-r-${k}-at" value="${v[k+'At']}" style="${inp}width:118px;"> 부터`}</td><td style="${td}"><select id="pk-r-${k}-pf" style="${inp}"><option value="">박스 위주</option><option value="1"${s.pickFirst?' selected':''}>3층 위주 (모자랄 때만 박스)</option></select></td><td style="${td}white-space:nowrap;">${num(`pk-r-${k}-pct`,s.pct,100)} % 이상이면 박스</td><td style="${td}white-space:nowrap;">${num(`pk-r-${k}-low`,s.low,9999)} 개 미만이면 박스</td></tr>`; }).join('')}</tbody></table>
+    <div style="font-size:11.5px;color:#8A94A6;margin:4px 0 10px;">둘 중 하나라도 맞으면 4·5층에서 박스로 가져옵니다. 0을 넣으면 그 조건은 쓰지 않습니다.</div>
+    <div class="pk-row">
+      <label class="pk-field" title="3층에서 출고하고 남는 재고가 이 박스 수보다 적으면 4·5층에서 박스로 출고해 보충합니다. 단, 남는 재고가 이번 주문수량 이상이면 3층에서 출고합니다">보충 기준 (남는 3층 재고 &lt; N박스)${num('pk-k',v.k,99,0.5)}</label>
+      <label class="pk-field">4·5층 박스 출고 방식<select id="pk-mode" style="${inp}"><option value="ceil">박스로 올림 (예: 8개 → 12개)</option><option value="floor"${v.mode==='floor'?' selected':''}>박스 + 나머지는 3층 (예: 13개 → 4·5층 12 + 3층 1)</option></select></label>
+      <label class="pk-field chk"><input type="checkbox" id="pk-boxfirst"${v.boxFirst?' checked':''}>주문수량이 박스 단위면 4·5층 박스 우선</label>
+    </div>
+    <div class="pk-row">
+      <label class="pk-field" style="flex:1;min-width:240px;">작업현장 상품 SPEC (쉼표나 띄어쓰기로 구분)<input type="text" id="pk-r-site" value="${esc(v.site.join(', '))}" style="${inp}width:100%;"></label>
+      <label class="pk-field" style="flex:1;min-width:240px;">자동 지정에서 뺄 랙 이름 (쉼표나 띄어쓰기로 구분)<input type="text" id="pk-r-excl" value="${esc(v.excl.join(', '))}" style="${inp}width:100%;"></label>
+    </div>
+    <div id="pk-r-err" style="display:none;color:#E53E3E;font-size:12px;font-weight:700;margin-bottom:8px;"></div>
+    <div class="pk-row" style="margin-bottom:0;"><button class="pk-btn" id="pk-r-save">저장</button><button class="pk-btn sub" id="pk-r-cancel">취소</button><button class="pk-btn sub" id="pk-r-default" style="margin-left:auto;">기본값 불러오기</button></div>`;
+  f.style.display = '';
+  const sync = ()=>Object.keys(PK_SLOTS).forEach(k=>{ const on = !$(`pk-r-${k}-pf`).value; [`pk-r-${k}-pct`,`pk-r-${k}-low`].forEach(id=>{ $(id).disabled = !on; $(id).style.background = on?'#fff':'#EDF2F7'; $(id).style.color = on?'':'#A0AEC0'; }); });
+  sync(); Object.keys(PK_SLOTS).forEach(k=>$(`pk-r-${k}-pf`).addEventListener('change', sync));
+  $('pk-r-save').onclick = saveRuleForm; $('pk-r-cancel').onclick = closeRuleForm;
+  $('pk-r-default').onclick = ()=>openRuleForm(normRule(null));
+  renderSlotRules();
+}
+function closeRuleForm(){ const f = $('pk-rule-form'); f.style.display = 'none'; f.innerHTML = ''; renderSlotRules(); }
+async function saveRuleForm(){
+  if(!canEdit('logis_picking_rule')){ alert('피킹리스트 지정 기준 수정 권한이 없습니다.'); return; }
+  const err = t => { const e = $('pk-r-err'); e.textContent = t; e.style.display = ''; };
+  const v = { slots:{} }; let bad = '';
+  const num = (id,name,max,int)=>{ const x = $(id).value.trim(), n = Number(x); if(!bad && (x===''||!isFinite(n)||n<0||n>max||(int&&n%1))) bad = `${name}: 0~${max} 사이의 ${int?'정수':'숫자'}로 입력해 주세요.`; return n; };
+  Object.entries(PK_SLOTS).forEach(([k,o])=>{ v.slots[k] = { pickFirst:!!$(`pk-r-${k}-pf`).value, pct:num(`pk-r-${k}-pct`,o.label+' 입수 비율',100,true), low:num(`pk-r-${k}-low`,o.label+' 3층 재고',9999,true) }; });
+  v.k = num('pk-k','보충 기준',99); v.mode = $('pk-mode').value; v.boxFirst = $('pk-boxfirst').checked;
+  v.p1At = $('pk-r-p1-at').value.slice(0,5); v.p3At = $('pk-r-p3-at').value.slice(0,5);
+  if(!bad && (!v.p1At || !v.p3At || v.p1At>=v.p3At)) bad = '자동 선택 시각: 1시 시작이 3시 시작보다 빨라야 합니다.';
+  v.site = cleanList($('pk-r-site').value); v.excl = cleanList($('pk-r-excl').value);
+  if(bad){ err(bad); return; }
+  if(pkRule().at!==_ruleOpenAt && !confirm('수정하는 동안 다른 계정에서 기준을 바꿨습니다.\n지금 입력한 값으로 덮어쓸까요?')) return;
+  v.at = new Date().toISOString(); v.by = typeof _currentUser!=='undefined' && _currentUser ? userDisplayName(_currentUser.id,_currentUser.email) : '';
+  try{ localStorage.setItem(PK_RULE_KEY, JSON.stringify(v)); }catch(e){ err('저장하지 못했습니다: '+e.message); return; }
+  closeRuleForm();
+  const ed = job ? job.rows.filter(r=>r.edited).length : 0;
+  if(job && confirm('저장했습니다.\n지금 열려 있는 피킹리스트도 바뀐 기준으로 다시 지정할까요?'+(ed?`\n(직접 수정한 ${ed}개 품목은 그대로 둡니다)`:''))) reapplyRule();
+  else { if(!job && !slotPicked) pkSlot = defaultSlot(); renderAll(); }
+  if(!(typeof _sharedWrite==='function' && await _sharedWrite(PK_RULE_KEY, v))) alert('이 PC에는 저장됐지만 서버에 올리지 못해 다른 계정에는 적용되지 않았습니다.\n인터넷 연결을 확인하고 「기준 수정」에서 다시 저장해 주세요.');
+}
+function reapplyRule(){ readCfg(); job.rows.forEach(r=>{ if(!r.edited) applyAuto(r); }); save(); renderAll(); }
+/* 다른 계정이 바꾼 기준을 받았을 때: 설명만 새로 그림 (이미 지정된 품목은 자동으로 바꾸지 않고 안내) */
+window._pkRuleSynced = function(){ if(!job && !slotPicked) pkSlot = defaultSlot(); renderInfo(); };
 /* 작업현장(1층바닥)에 두고 바로 쓰는 상품: 현장 재고에서 주문수량을 뺀 나머지가 1박스보다 적으면
    4·5층(입고일순) → B동에서 박스째 가져와 출고하고 남는 수량은 현장에 채움. 1박스 이상 남으면 현장에서 출고 */
-const PK_SITE_SPECS = ['KS5770','KS5771'];
-const isSiteSpec = spec => PK_SITE_SPECS.includes(String(spec||'').trim().toUpperCase());
+const isSiteSpec = spec => pkRule().site.includes(String(spec||'').trim().toUpperCase());
 function siteAssign(row, live, need, box){
   const site = live.filter(e=>isFirstFloor(e.loc)).sort(byDate), left = sumStock(site)-need;
   if(left>=box) return { lines:takeFrom(site,need), status:'pick', notes:[`출고 후 현장 재고 ${left}개`] };
@@ -20729,7 +20817,7 @@ function siteAssign(row, live, need, box){
   if(tot<need) notes.push(`재고 부족 ${need-tot}개`);
   return { lines, status: tot<need ? 'short' : got ? 'site' : 'pick', notes };
 }
-function slotRule(cfg){ return PK_SLOTS[cfg && cfg.slot] || PK_SLOTS.p1; }
+function slotRule(cfg){ const s = pkRule().slots, u = s[cfg && cfg.slot] || s.p1; return u.pickFirst ? { pct:0, low:0, pickFirst:true } : u; }
 function autoAssign(row, cfg){
   const unitShip = isUnitShip(row.spec);
   const need = row.qty, box = unitShip ? 0 : (Number(row.box)||0), k = Number(cfg.k);
@@ -20775,8 +20863,8 @@ function autoAssign(row, cfg){
   }
   // ⓪-2 박스 우선: 주문이 입수의 일정 비율 이상 / 3층 재고 일정 개수 미만 — 시간대별 기준 (낱개 출고 상품은 제외)
   const rule = slotRule(cfg);
-  if(rule.pickFirst && pickEnough && !comfortable) comfortable = true;   // 3시: 3층에 있으면 3층
-  const halfBox = !!box && rule.half>0 && need >= box*rule.half;
+  if(rule.pickFirst && pickEnough && !comfortable) comfortable = true;   // 3층 위주: 3층에 있으면 3층
+  const halfBox = !!box && rule.pct>0 && need*100 >= box*rule.pct;
   const pickLow = !unitShip && pickStock < rule.low;
   const boxPrefer = reserve.length>0 && (halfBox || pickLow);
   if(comfortable && !boxPrefer) return { lines:takeFrom(pick,need), status:'pick', notes };
@@ -20787,7 +20875,7 @@ function autoAssign(row, cfg){
       return { lines:takeFrom(pick,need), status:'pick', notes };
     }
     if(comfortable){
-      if(halfBox) notes.push(`입수 ${Math.round(rule.half*100)}% 이상 → 박스 출고`);
+      if(halfBox) notes.push(`입수 ${rule.pct}% 이상 → 박스 출고`);
       else notes.push(`${pf} ${pickStock}개 → 박스 보충`);
     }
     let rsvTarget, fromPick = 0;
@@ -21059,7 +21147,7 @@ function syncGrpAll(){
   all.indeterminate = on>0 && on<boxes.length;
 }
 /* 피킹 시간대: 작업 중인 피킹리스트가 있으면 그 설정, 없으면 다음 업로드에 쓸 선택값 */
-let pkSlot = defaultSlot();
+let pkSlot = defaultSlot(), slotPicked = false;
 function curSlot(){ return job ? (PK_SLOTS[job.cfg.slot] ? job.cfg.slot : 'p1') : pkSlot; }
 function renderSlot(){ renderSlotRules();
   const s = curSlot();
@@ -21068,7 +21156,6 @@ function renderSlot(){ renderSlotRules();
 function renderInfo(){
   renderSlot();
   $('pk-fileinfo').textContent = job ? `${job.fileName} · ${PK_SLOTS[curSlot()].label} 기준 · ${job.rows.length}품목 · 업로드 ${job.loadedAt}` : '';
-  if(job){ $('pk-k').value = job.cfg.k; $('pk-mode').value = job.cfg.mode; $('pk-boxfirst').checked = job.cfg.boxFirst!==false; }
 }
 function renderAll(){ renderInfo(); renderTable(); }
 /* 주문수량 밑 입수량: 「입수 12」 + 주문이 1박스 이상이면 「(2 BOX)」 「(2 BOX+3)」 */
@@ -21100,7 +21187,7 @@ $('pk-file').addEventListener('change', e=>{
       _lotteSpecPack = null;
       const rows = parseWorkbook(new Uint8Array(ev.target.result));
       if(!rows.length) throw new Error('품목 행이 없습니다.');
-      const cfg = { k: parseFloat($('pk-k').value)||0, mode: $('pk-mode').value, boxFirst: $('pk-boxfirst').checked, slot: curSlot() };
+      const u = jobRule(), cfg = { k:u.k, mode:u.mode, boxFirst:u.boxFirst, slot:curSlot(), ruleAt:u.at };
       job = { fileName:f.name, loadedAt:new Date().toLocaleString('ko-KR'), cfg, rows };
       rows.forEach(applyAuto);
       filter = 'all';
@@ -21112,9 +21199,7 @@ $('pk-file').addEventListener('change', e=>{
 });
 function readCfg(){
   if(!job) return;
-  job.cfg.k = parseFloat($('pk-k').value); if(!(job.cfg.k>=0)) job.cfg.k = 1;
-  job.cfg.mode = $('pk-mode').value;
-  job.cfg.boxFirst = $('pk-boxfirst').checked;
+  const u = jobRule(); job.cfg.k = u.k; job.cfg.mode = u.mode; job.cfg.boxFirst = u.boxFirst; job.cfg.ruleAt = u.at;
 }
 $('pk-unit-btn').addEventListener('click', openUnitModal);
 renderUnitBtn();
@@ -21131,7 +21216,7 @@ $('pk-reassign').addEventListener('click', ()=>{
 $('pk-slot').addEventListener('click', e=>{
   const b = e.target.closest('button[data-slot]'); if(!b) return;
   const s = b.dataset.slot;
-  pkSlot = s;
+  pkSlot = s; slotPicked = true;
   if(job && job.cfg.slot!==s){
     job.cfg.slot = s;
     readCfg();
@@ -21139,9 +21224,8 @@ $('pk-slot').addEventListener('click', e=>{
     save(); renderAll();
   } else renderSlot();
 });
-$('pk-k').addEventListener('change', ()=>{ readCfg(); save(); });
-$('pk-mode').addEventListener('change', ()=>{ readCfg(); save(); });
-$('pk-boxfirst').addEventListener('change', ()=>{ readCfg(); save(); });
+$('pk-rule-edit').addEventListener('click', ()=>openRuleForm());
+$('pk-rule-now').addEventListener('click', ()=>{ if(job) reapplyRule(); });
 $('pk-clear').addEventListener('click', ()=>{
   if(!job) return;
   if(!confirm('현재 피킹리스트 작업을 모두 지울까요?')) return;
