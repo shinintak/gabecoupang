@@ -707,6 +707,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
 #picking-page .pk-btn:disabled{opacity:.45;cursor:not-allowed;}
 #picking-page .pk-tip{font-size:11.5px;color:#8A94A6;line-height:1.65;margin:6px 0 0;}
 #picking-page .pk-tip b{color:#4A5568;}
+#picking-page .pk-carry-tag{display:inline-block;margin-top:3px;padding:2px 7px;border:1px solid #F0B95A;border-radius:6px;background:#FFF3D6;color:#7B4B00;font-size:11.5px;font-weight:800;}
 #picking-page .pk-rules{margin-top:10px;border-top:1px dashed #E2E8F0;padding-top:8px;}
 #picking-page .pk-rules summary{cursor:pointer;font-size:12px;font-weight:700;color:#4318FF;user-select:none;}
 #picking-page .pk-rules summary:hover{text-decoration:underline;}
@@ -924,6 +925,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
         <button class="pk-btn sub" id="pk-clear" style="color:#E53E3E;border-color:#F3C4C4;">작업 초기화</button>
       </div>
       <div id="pk-rule-old" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;background:#FFFAF0;border:1px solid #F6C177;font-size:12px;font-weight:600;color:#975A16;">지정 기준이 바뀌었습니다. 이 피킹리스트는 바뀌기 전 기준으로 지정되어 있습니다. <button class="pk-btn sub" id="pk-rule-now" style="margin-left:8px;">바뀐 기준으로 다시 지정</button></div>
+      <div id="pk-carry" style="display:none;margin-top:10px;padding:9px 12px;border-radius:8px;background:#FFFBF0;border:1px solid #F3DDB3;font-size:12px;font-weight:600;color:#7B4B00;"></div>
       <details class="pk-rules">
         <summary>⚙ 지정 규칙 · 설정 보기</summary>
         <div style="display:flex;align-items:center;gap:10px;margin-top:10px;"><button class="pk-btn" id="pk-rule-edit">✏ 기준 수정</button><span id="pk-rule-info" style="font-size:11.5px;color:#8A94A6;"></span></div>
@@ -942,6 +944,7 @@ body:not([data-theme="classic"]) ::-webkit-scrollbar-thumb:hover{background:line
           · <b>낱개 출고 상품</b>(📦 버튼 또는 각 품목의 「낱개 출고」)은 입수량과 상관없이 <b>주문수량만</b> 출고합니다(박스 보충·박스 우선 안 함).<br>
           · 랙이 <b id="pk-tip-excl"></b>인 재고 위치는 자동 지정에서 <b>제외</b>합니다(직접 선택·현장 결과 입력은 가능).<br>
           · 같은 층에 입고일이 2개 이상이면 <b>빠른 날짜부터</b> 출고합니다(3층은 날짜가 같으면 엑셀의 지정 피킹 위치 먼저).<br>
+          · <b>오전 남은 재고</b>: 오전 피킹리스트를 출력하면 박스로 가져와 남는 수량을 기억해, 같은 날 <b>1시 피킹리스트</b>의 품명 아래와 인쇄물에 표기합니다(출고 위치·수량은 바꾸지 않음, 이 PC에만 저장).<br>
           · 인쇄물의 「→ 수량」은 <b>여러 위치에서 나눠 꺼낼 때만</b> 표시합니다(한 곳이면 「실출고수량」 칸과 같아서 생략).<br>
           · 박스 입수량은 <b>기초데이터 업로드 1-1 쿠팡 상품 파일의 「Box 내 총수량」</b>에서 가져옵니다(같은 화면의 「상품 등록 · 수정」에서 고친 값이 있으면 그 값, 롯데마트 입수량은 쓰지 않음). 없으면 표의 「입수」 칸에 입력하세요(다음 작업에도 기억됩니다).
         </p>
@@ -20670,20 +20673,20 @@ function takeFrom(list, qty){
 }
 function byDate(a,b){ return (a.date||'9999').localeCompare(b.date||'9999') || natCmp(a.loc,b.loc); }
 /* ---------- 지정 기준값: 「기준 수정」에서 고친 값(전 계정 공유). 저장한 적이 없으면 아래 기본값 ----------
-   slots  시간대별: pct 입수의 몇 % 이상 / low 3층 재고 몇 개 미만이면 4·5층 박스(0이면 안 씀). pickFirst 는 3층 위주(두 값 안 씀)
+   slots  시간대별: pct 입수의 몇 % 이상 / low 3층 재고 몇 개 미만이면 4·5층 박스 / small 주문이 몇 개 이하면 3층에 있을 때 3층에서(0이면 안 씀). pickFirst 는 3층 위주(세 값 안 씀)
    site   작업현장(1층바닥) 상품 SPEC,  excl 자동 지정에서 빼는 랙(예: 4층-LO-1-1). 직접 고르거나 현장 결과로 입력하는 건 가능
    k·mode·boxFirst  보충 기준(N박스) · 4·5층 박스 출고 방식 · 박스 단위 주문은 4·5층 우선 */
 const PK_RULE_KEY = 'gabe_picking_rule_v1';
 const PK_SLOTS = { am:{label:'오전'}, p1:{label:'1시'}, p3:{label:'3시'} };
 const PK_RULE_DEFAULT = {
-  slots:{ am:{pct:40, low:15, pickFirst:false}, p1:{pct:50, low:10, pickFirst:false}, p3:{pct:50, low:10, pickFirst:true} },
+  slots:{ am:{pct:40, low:15, small:0, pickFirst:false}, p1:{pct:50, low:10, small:0, pickFirst:false}, p3:{pct:50, low:10, small:0, pickFirst:true} },
   p1At:'12:00', p3At:'14:00', site:['KS5770','KS5771'], excl:['CP','LO','IQ'], k:1, mode:'ceil', boxFirst:true, at:'', by:''
 };
 const cleanList = v => [...new Set((Array.isArray(v)?v:String(v||'').split(/[\s,;]+/)).map(x=>String(x||'').trim().toUpperCase()).filter(Boolean))];
 function normRule(v){
   const D = PK_RULE_DEFAULT, num = (x,d,max,dec)=>{ const n = Number(x); return x===''||x==null||!isFinite(n)||n<0||n>max ? d : dec ? n : Math.round(n); };
   const tm = (x,d)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : d, o = { slots:{} }; v = v||{};
-  Object.keys(D.slots).forEach(k=>{ const a = (v.slots||{})[k]||{}, d = D.slots[k]; o.slots[k] = { pct:num(a.pct,d.pct,100), low:num(a.low,d.low,9999), pickFirst: typeof a.pickFirst==='boolean' ? a.pickFirst : d.pickFirst }; });
+  Object.keys(D.slots).forEach(k=>{ const a = (v.slots||{})[k]||{}, d = D.slots[k]; o.slots[k] = { pct:num(a.pct,d.pct,100), low:num(a.low,d.low,9999), small:num(a.small,d.small,999), pickFirst: typeof a.pickFirst==='boolean' ? a.pickFirst : d.pickFirst }; });
   o.p1At = tm(v.p1At,D.p1At); o.p3At = tm(v.p3At,D.p3At); if(o.p1At>=o.p3At){ o.p1At = D.p1At; o.p3At = D.p3At; }
   o.site = Array.isArray(v.site) ? cleanList(v.site) : D.site.slice(); o.excl = Array.isArray(v.excl) ? cleanList(v.excl) : D.excl.slice();
   o.k = num(v.k,D.k,99,true); o.mode = v.mode==='floor' ? 'floor' : 'ceil'; o.boxFirst = v.boxFirst!==false;
@@ -20720,11 +20723,13 @@ const hm = t => { const [h,m] = t.split(':').map(Number); return h+'시'+(m?' '+
 function slotWhen(s){
   if(s.pickFirst) return '<b>3층 재고가 주문수량보다 적을 때만</b><br>(3층에 주문수량만큼 있으면 항상 3층에서 출고)';
   const a = [s.pct?`주문수량이 <b>입수의 ${s.pct}% 이상</b>`:'', s.low?`3층 재고가 <b>${s.low}개 미만</b>`:''].filter(Boolean);
-  return a.length>1 ? '둘 중 하나라도 해당하면<br>· '+a.join('<br>· ') : a.length ? a[0]+'일 때' : '<b>3층 재고가 부족하거나 거의 맞을 때만</b>';
+  return (a.length>1 ? '둘 중 하나라도 해당하면<br>· '+a.join('<br>· ') : a.length ? a[0]+'일 때' : '<b>3층 재고가 부족하거나 거의 맞을 때만</b>')
+    + (s.small ? `<br>단, <b>주문 ${s.small}개 이하</b>는 3층에 있으면 <b>3층</b>에서` : '');
 }
 function slotEx(s){
   if(s.pickFirst) return '주문 15개, 3층 15개 → 3층에서 출고<br>주문 15개, 3층 14개 → 4·5층 1박스';
-  return [s.pct?`주문 <b>${Math.max(1,Math.ceil(20*s.pct/100))}개부터</b> 4·5층 1박스`:'', s.low?`주문 1개라도 3층이 ${s.low-1}개 이하면 4·5층 1박스`:''].filter(Boolean).join('<br>') || '-';
+  const m = (s.small||0)+1;
+  return [s.small?`주문 ${s.small}개, 3층 ${s.small}개 이상 → 3층에서 출고`:'', s.pct?`주문 <b>${Math.max(m,Math.ceil(20*s.pct/100))}개부터</b> 4·5층 1박스`:'', s.low?`주문 ${m}개라도 3층이 ${s.low-1}개 이하면 4·5층 1박스`:''].filter(Boolean).join('<br>') || '-';
 }
 function renderSlotRules(){
   const el = $('pk-slot-rules'); if(!el) return;
@@ -20734,12 +20739,12 @@ function renderSlotRules(){
     <table style="border-collapse:collapse;font-size:12px;color:#4A5568;line-height:1.55;min-width:620px;"><thead><tr><th style="${th}">시간대</th><th style="${th}">방향</th><th style="${th}">4·5층에서 박스로 가져오는 경우</th><th style="${th}">예시 (입수 20개)</th></tr></thead><tbody>${
     Object.entries(PK_SLOTS).map(([k,o])=>{ const s = u.slots[k]; return `<tr style="${k===cur?'background:#F1EEFF;':''}"><td style="${td}white-space:nowrap;"><b style="color:#1B2559;">${o.label}</b>${k===cur?' <span style="color:#4318FF;font-weight:700;">← 지금 선택</span>':''}</td><td style="${td}">${aim(s)}</td><td style="${td}">${slotWhen(s)}</td><td style="${td}">${slotEx(s)}</td></tr>`; }).join('')
     }</tbody></table>
-    <div style="font-size:11.5px;color:#8A94A6;margin-top:5px;line-height:1.6;">· 1층 재고 우선,${u.boxFirst?' 박스 단위 주문은 4·5층 박스 우선,':''} 낱개 출고 상품은 주문수량만 — 시간대와 상관없이 같습니다.<br>· 처음에는 현재 시각에 맞춰 선택됩니다(${hm(u.p1At)} 전 오전, ${hm(u.p1At)}~${hm(u.p3At)} 1시, ${hm(u.p3At)} 이후 3시). 버튼을 바꾸면 바로 다시 지정되고, 직접 고친 품목은 그대로 둡니다.</div>`;
+    <div style="font-size:11.5px;color:#8A94A6;margin-top:5px;line-height:1.6;">· 1층 재고 우선,${u.boxFirst?' 박스 단위 주문은 4·5층 박스 우선,':''} 낱개 출고 상품은 주문수량만 — 시간대와 상관없이 같습니다.<br>· 처음에는 현재 시각에 맞춰 선택됩니다(${hm(u.p1At)} 전 오전, ${hm(u.p1At)}~${hm(u.p3At)} 1시, ${hm(u.p3At)} 이후 3시). 새 파일을 올릴 때도 같습니다. 버튼을 바꾸면 바로 다시 지정되고, 직접 고친 품목은 그대로 둡니다.</div>`;
   $('pk-tip-site').textContent = u.site.join(' · ') || '지정 안 함'; $('pk-tip-excl').textContent = u.excl.join(' · ') || '(지정 안 함)';
   $('pk-tip-k').textContent = `보충 기준(${u.k}박스) 이상`;
   $('pk-tip-bf').innerHTML = u.boxFirst ? '주문수량이 박스 단위(입수의 배수)면 <b>4·5층 박스 우선</b>(오전·1시·3시 모두 적용)' : '주문수량이 박스 단위(입수의 배수)일 때 4·5층 박스 우선 — <b>지금은 사용 안 함</b>';
   $('pk-tip-mode').innerHTML = u.mode==='floor' ? '<b>박스 단위</b>로 출고하고 <b>나머지 낱개는 3층</b>에서 출고(3층 재고가 모자라면 박스로 올림)' : '<b>박스 단위</b>로 올려서 출고';
-  $('pk-slot').title = '피킹 시간대별 기준 — ' + Object.entries(PK_SLOTS).map(([k,o])=>{ const s = u.slots[k]; return o.label+': '+(s.pickFirst ? '3층 재고 위주(모자랄 때만 4·5층)' : [s.low?`3층 ${s.low}개 미만`:'', s.pct?`입수 ${s.pct}% 이상`:''].filter(Boolean).join('·')+(s.low||s.pct?'이면 박스':'3층 재고가 부족할 때만 박스')); }).join(' / ');
+  $('pk-slot').title = '피킹 시간대별 기준 — ' + Object.entries(PK_SLOTS).map(([k,o])=>{ const s = u.slots[k]; return o.label+': '+(s.pickFirst ? '3층 재고 위주(모자랄 때만 4·5층)' : [s.low?`3층 ${s.low}개 미만`:'', s.pct?`입수 ${s.pct}% 이상`:''].filter(Boolean).join('·')+(s.low||s.pct?'이면 박스':'3층 재고가 부족할 때만 박스')+(s.small?`(주문 ${s.small}개 이하는 3층)`:'')); }).join(' / ');
   $('pk-rule-info').textContent = u.at ? `마지막 수정: ${new Date(u.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${u.by?' '+u.by:''} · 전 계정 공유` : '기본값 사용 중 · 전 계정 공유';
   $('pk-rule-edit').style.display = canEdit('logis_picking_rule') && $('pk-rule-form').style.display==='none' ? '' : 'none';
   $('pk-rule-old').style.display = job && (job.cfg.ruleAt||'')!==u.at ? '' : 'none';
@@ -20757,9 +20762,9 @@ function openRuleForm(v){
   const inp = 'height:30px;border:1px solid #CBD5E0;border-radius:6px;padding:0 8px;font-size:12.5px;font-family:inherit;box-sizing:border-box;', td = 'padding:6px 10px;border:1px solid #E0E5FF;', num = (id,val,max,step)=>`<input type="number" id="${id}" min="0" max="${max}" step="${step||1}" value="${val}" style="${inp}width:74px;">`;
   const f = $('pk-rule-form');
   f.innerHTML = `<div style="font-size:13px;font-weight:800;color:#1B2559;margin-bottom:8px;">지정 기준 수정 <span style="font-size:11.5px;font-weight:600;color:#8A94A6;">저장하면 모든 계정에 적용됩니다</span></div>
-    <table style="border-collapse:collapse;font-size:12px;color:#1B2559;background:#fff;"><thead><tr>${['시간대','자동 선택 시각','방식','주문수량이 입수의','3층 재고가'].map(x=>`<th style="${td}background:#F4F7FE;color:#1B2559;text-align:left;white-space:nowrap;">${x}</th>`).join('')}</tr></thead><tbody>${
-    Object.entries(PK_SLOTS).map(([k,o])=>{ const s = v.slots[k]; return `<tr data-rs="${k}"><td style="${td}font-weight:800;">${o.label}</td><td style="${td}">${k==='am'?'<span style="color:#8A94A6;">1시 시작 전까지</span>':`<input type="time" id="pk-r-${k}-at" value="${v[k+'At']}" style="${inp}width:118px;"> 부터`}</td><td style="${td}"><select id="pk-r-${k}-pf" style="${inp}"><option value="">박스 위주</option><option value="1"${s.pickFirst?' selected':''}>3층 위주 (모자랄 때만 박스)</option></select></td><td style="${td}white-space:nowrap;">${num(`pk-r-${k}-pct`,s.pct,100)} % 이상이면 박스</td><td style="${td}white-space:nowrap;">${num(`pk-r-${k}-low`,s.low,9999)} 개 미만이면 박스</td></tr>`; }).join('')}</tbody></table>
-    <div style="font-size:11.5px;color:#8A94A6;margin:4px 0 10px;">둘 중 하나라도 맞으면 4·5층에서 박스로 가져옵니다. 0을 넣으면 그 조건은 쓰지 않습니다.</div>
+    <table style="border-collapse:collapse;font-size:12px;color:#1B2559;background:#fff;"><thead><tr>${['시간대','자동 선택 시각','방식','주문수량이 입수의','3층 재고가','소량 주문은 3층'].map(x=>`<th style="${td}background:#F4F7FE;color:#1B2559;text-align:left;white-space:nowrap;">${x}</th>`).join('')}</tr></thead><tbody>${
+    Object.entries(PK_SLOTS).map(([k,o])=>{ const s = v.slots[k]; return `<tr data-rs="${k}"><td style="${td}font-weight:800;">${o.label}</td><td style="${td}">${k==='am'?'<span style="color:#8A94A6;">1시 시작 전까지</span>':`<input type="time" id="pk-r-${k}-at" value="${v[k+'At']}" style="${inp}width:118px;"> 부터`}</td><td style="${td}"><select id="pk-r-${k}-pf" style="${inp}"><option value="">박스 위주</option><option value="1"${s.pickFirst?' selected':''}>3층 위주 (모자랄 때만 박스)</option></select></td><td style="${td}white-space:nowrap;">${num(`pk-r-${k}-pct`,s.pct,100)} % 이상이면 박스</td><td style="${td}white-space:nowrap;">${num(`pk-r-${k}-low`,s.low,9999)} 개 미만이면 박스</td><td style="${td}white-space:nowrap;">주문 ${num(`pk-r-${k}-small`,s.small,999)} 개 이하면 3층</td></tr>`; }).join('')}</tbody></table>
+    <div style="font-size:11.5px;color:#8A94A6;margin:4px 0 10px;">입수 비율과 3층 재고 중 하나라도 맞으면 4·5층에서 박스로 가져옵니다. 「소량 주문은 3층」에 2를 넣으면 주문 1~2개는 3층에 재고가 있을 때 3층에서 출고합니다. 0을 넣으면 그 조건은 쓰지 않습니다.</div>
     <div class="pk-row">
       <label class="pk-field" title="3층에서 출고하고 남는 재고가 이 박스 수보다 적으면 4·5층에서 박스로 출고해 보충합니다. 단, 남는 재고가 이번 주문수량 이상이면 3층에서 출고합니다">보충 기준 (남는 3층 재고 &lt; N박스)${num('pk-k',v.k,99,0.5)}</label>
       <label class="pk-field">4·5층 박스 출고 방식<select id="pk-mode" style="${inp}"><option value="ceil">박스로 올림 (예: 8개 → 12개)</option><option value="floor"${v.mode==='floor'?' selected':''}>박스 + 나머지는 3층 (예: 13개 → 4·5층 12 + 3층 1)</option></select></label>
@@ -20772,7 +20777,7 @@ function openRuleForm(v){
     <div id="pk-r-err" style="display:none;color:#E53E3E;font-size:12px;font-weight:700;margin-bottom:8px;"></div>
     <div class="pk-row" style="margin-bottom:0;"><button class="pk-btn" id="pk-r-save">저장</button><button class="pk-btn sub" id="pk-r-cancel">취소</button><button class="pk-btn sub" id="pk-r-default" style="margin-left:auto;">기본값 불러오기</button></div>`;
   f.style.display = '';
-  const sync = ()=>Object.keys(PK_SLOTS).forEach(k=>{ const on = !$(`pk-r-${k}-pf`).value; [`pk-r-${k}-pct`,`pk-r-${k}-low`].forEach(id=>{ $(id).disabled = !on; $(id).style.background = on?'#fff':'#EDF2F7'; $(id).style.color = on?'':'#A0AEC0'; }); });
+  const sync = ()=>Object.keys(PK_SLOTS).forEach(k=>{ const on = !$(`pk-r-${k}-pf`).value; [`pk-r-${k}-pct`,`pk-r-${k}-low`,`pk-r-${k}-small`].forEach(id=>{ $(id).disabled = !on; $(id).style.background = on?'#fff':'#EDF2F7'; $(id).style.color = on?'':'#A0AEC0'; }); });
   sync(); Object.keys(PK_SLOTS).forEach(k=>$(`pk-r-${k}-pf`).addEventListener('change', sync));
   $('pk-r-save').onclick = saveRuleForm; $('pk-r-cancel').onclick = closeRuleForm;
   $('pk-r-default').onclick = ()=>openRuleForm(normRule(null));
@@ -20784,7 +20789,7 @@ async function saveRuleForm(){
   const err = t => { const e = $('pk-r-err'); e.textContent = t; e.style.display = ''; };
   const v = { slots:{} }; let bad = '';
   const num = (id,name,max,int)=>{ const x = $(id).value.trim(), n = Number(x); if(!bad && (x===''||!isFinite(n)||n<0||n>max||(int&&n%1))) bad = `${name}: 0~${max} 사이의 ${int?'정수':'숫자'}로 입력해 주세요.`; return n; };
-  Object.entries(PK_SLOTS).forEach(([k,o])=>{ v.slots[k] = { pickFirst:!!$(`pk-r-${k}-pf`).value, pct:num(`pk-r-${k}-pct`,o.label+' 입수 비율',100,true), low:num(`pk-r-${k}-low`,o.label+' 3층 재고',9999,true) }; });
+  Object.entries(PK_SLOTS).forEach(([k,o])=>{ v.slots[k] = { pickFirst:!!$(`pk-r-${k}-pf`).value, pct:num(`pk-r-${k}-pct`,o.label+' 입수 비율',100,true), low:num(`pk-r-${k}-low`,o.label+' 3층 재고',9999,true), small:num(`pk-r-${k}-small`,o.label+' 소량 주문',999,true) }; });
   v.k = num('pk-k','보충 기준',99); v.mode = $('pk-mode').value; v.boxFirst = $('pk-boxfirst').checked;
   v.p1At = $('pk-r-p1-at').value.slice(0,5); v.p3At = $('pk-r-p3-at').value.slice(0,5);
   if(!bad && (!v.p1At || !v.p3At || v.p1At>=v.p3At)) bad = '자동 선택 시각: 1시 시작이 3시 시작보다 빨라야 합니다.';
@@ -20817,7 +20822,7 @@ function siteAssign(row, live, need, box){
   if(tot<need) notes.push(`재고 부족 ${need-tot}개`);
   return { lines, status: tot<need ? 'short' : got ? 'site' : 'pick', notes };
 }
-function slotRule(cfg){ const s = pkRule().slots, u = s[cfg && cfg.slot] || s.p1; return u.pickFirst ? { pct:0, low:0, pickFirst:true } : u; }
+function slotRule(cfg){ const s = pkRule().slots, u = s[cfg && cfg.slot] || s.p1; return u.pickFirst ? { pct:0, low:0, small:0, pickFirst:true } : u; }
 function autoAssign(row, cfg){
   const unitShip = isUnitShip(row.spec);
   const need = row.qty, box = unitShip ? 0 : (Number(row.box)||0), k = Number(cfg.k);
@@ -20866,7 +20871,10 @@ function autoAssign(row, cfg){
   if(rule.pickFirst && pickEnough && !comfortable) comfortable = true;   // 3층 위주: 3층에 있으면 3층
   const halfBox = !!box && rule.pct>0 && need*100 >= box*rule.pct;
   const pickLow = !unitShip && pickStock < rule.low;
-  const boxPrefer = reserve.length>0 && (halfBox || pickLow);
+  // 소량 주문(설정한 개수 이하)은 3층에 주문수량만큼 있으면 박스로 가져오지 않고 3층에서
+  const smallPick = rule.small>0 && need<=rule.small && pickEnough;
+  if(smallPick && reserve.length && (!comfortable || halfBox || pickLow)){ comfortable = true; notes.push(`주문 ${rule.small}개 이하 → ${pf} 출고`); }
+  const boxPrefer = !smallPick && reserve.length>0 && (halfBox || pickLow);
   if(comfortable && !boxPrefer) return { lines:takeFrom(pick,need), status:'pick', notes };
 
   if(reserve.length){
@@ -20989,9 +20997,58 @@ function applyField(row, text){
   return { ok:true, msg: lines.map(l=>`${l.loc} → ${l.qty}`).join(', ') + (warns.length?` (⚠ ${warns.join(' · ')})`:'') };
 }
 
+/* ---------- 오전 남은 재고 ----------
+   오전 피킹리스트를 출력하면 「가져온 수량 − 주문수량」을 이 PC에 기억해 두었다가, 같은 날 1시 피킹리스트에 표기만 함(자동 지정은 바꾸지 않음)
+   출력한 뒤 오전 작업에서 수량을 고치면(현장 결과 입력 등) 기억한 수량도 같이 바뀜. 작업현장 상품은 남는 수량이 현장에 있으므로 제외 */
+const PK_CARRY_KEY = 'gabe_picking_carry_v1';
+let CARRY = null;   // 지금 화면의 1시 피킹리스트에 표기할 값
+const dayStr = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const specKey = v => String(v||'').trim().toUpperCase();
+function jobDay(){ if(job.day) return job.day; const m = String(job.loadedAt||'').match(/(\d{4})\.\s*(\d+)\.\s*(\d+)/); return m ? m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0') : ''; }
+function jobSig(){ let h = 0; const t = job.rows.map(r=>r.spec+':'+r.qty).join(','); for(let i=0;i<t.length;i++) h = (h*31 + t.charCodeAt(i))|0; return job.rows.length+'_'+h; }   // 같은 파일을 다시 올려도 두 번 더하지 않게
+function loadCarry(){
+  try{ const v = JSON.parse(localStorage.getItem(PK_CARRY_KEY)||'null'); if(v && v.day===dayStr(new Date()) && Array.isArray(v.files)) return v; }catch(e){}
+  return { day:dayStr(new Date()), files:[] };
+}
+function saveCarry(v){ try{ localStorage.setItem(PK_CARRY_KEY, JSON.stringify(v)); }catch(e){ console.warn('[피킹] 오전 남은 재고 저장 실패', e); } }
+function recordCarry(printed){
+  if(!job || job.cfg.slot!=='am' || jobDay()!==dayStr(new Date()) || !(printed || job.carry)) return;
+  const v = loadCarry(), id = jobSig(), old = v.files.find(f=>f.id===id), items = {};
+  job.rows.forEach(r=>{
+    const n = r.noShip || isSiteSpec(r.spec) ? 0 : sumQty(r.lines)-r.qty; if(n<=0) return;
+    const k = specKey(r.spec); items[k] = { q:((items[k]||{}).q||0)+n, name:r.name };
+  });
+  v.files = [...v.files.filter(f=>f.id!==id), { id, name:job.fileName, at:printed||!old ? new Date().toTimeString().slice(0,5) : old.at, items }];
+  job.carry = true; saveCarry(v);
+}
+function calcCarry(){
+  if(!job || curSlot()!=='p1' || jobDay()!==dayStr(new Date())) return null;
+  const id = jobSig(), all = loadCarry().files, files = all.filter(f=>f.id!==id), map = new Map();
+  files.forEach(f=>Object.entries(f.items||{}).forEach(([k,o])=>{ const c = map.get(k) || { q:0, name:o.name, need:0 }; c.q += Number(o.q)||0; map.set(k,c); }));
+  job.rows.forEach(r=>{ const c = map.get(specKey(r.spec)); if(c && !r.noShip) c.need += r.qty; });
+  return { files, map, own:all.length>files.length };
+}
+function carryOf(r){ return CARRY ? CARRY.map.get(specKey(r.spec)) : null; }
+function carryText(c){
+  if(!c.need) return `오전 남은 재고 ${c.q}개 → 3층에 보충`;
+  if(c.q>=c.need) return `오전 남은 재고 ${c.q}개로 출고` + (c.q>c.need ? ` → ${c.q-c.need}개 3층에 보충` : '');
+  return `오전 남은 재고 ${c.q}개 먼저 사용 · ${c.need-c.q}개 더 필요`;
+}
+function renderCarry(){
+  const el = $('pk-carry'); if(!el) return;
+  el.style.display = CARRY ? '' : 'none'; if(!CARRY){ el.innerHTML = ''; return; }
+  if(!CARRY.files.length){ el.innerHTML = '<span style="color:#8A94A6;font-weight:500;">'+(CARRY.own ? '🌅 지금 열린 파일은 오전에 출력한 피킹리스트입니다. 1시 피킹리스트 엑셀을 올리면 오전 남은 재고가 표기됩니다.' : '오전 남은 재고: 기록 없음 — 오늘 이 PC에서 「오전」 기준으로 출력한 피킹리스트가 있으면 표시됩니다.')+'</span>'; return; }
+  const list = [...CARRY.map].sort((a,b)=>(b[1].need>0)-(a[1].need>0) || natCmp(a[0],b[0])), open = el.querySelector('details')?.open, td = 'padding:4px 8px;border:1px solid #F3DDB3;', th = td+'background:#FFF3D6;color:#7B4B00;white-space:nowrap;';
+  el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;"><b>🌅 오전 남은 재고 ${list.length}품목 · ${list.reduce((n,x)=>n+x[1].q,0)}개</b><span>이 중 ${list.filter(x=>x[1].need>0).length}품목이 이번 1시 주문에 있음</span>${
+    CARRY.files.map(f=>`<span style="font-weight:500;color:#8A6D3B;">${esc(f.name)} (${esc(f.at)} 출력) <button class="pk-mini" data-carry-del="${esc(f.id)}" title="이 파일의 남은 재고를 표기에서 뺍니다">빼기</button></span>`).join('')}</div>
+    ${list.length?`<details${open?' open':''} style="margin-top:6px;"><summary style="cursor:pointer;font-weight:700;">남은 재고 목록 보기 (3층에 넣을 수량 확인)</summary><table style="border-collapse:collapse;margin-top:6px;background:#fff;color:#1B2559;font-weight:500;"><thead><tr><th style="${th}">SPEC</th><th style="${th}">품명</th><th style="${th}">오전 남은 수량</th><th style="${th}">1시 주문</th><th style="${th}">3층에 넣을 수량</th></tr></thead><tbody>${
+      list.map(([k,c])=>`<tr><td style="${td}font-weight:800;">${esc(k)}</td><td style="${td}">${esc(c.name)}</td><td style="${td}text-align:center;">${c.q}</td><td style="${td}text-align:center;">${c.need||'-'}</td><td style="${td}text-align:center;font-weight:800;">${Math.max(0,c.q-c.need)}</td></tr>`).join('')}</tbody></table></details>`:''}`;
+}
+
 /* ---------- 저장 ---------- */
 let _saveT = null;
 function save(){
+  recordCarry(false);
   clearTimeout(_saveT);
   _saveT = setTimeout(()=>{
     try{ if(job) localStorage.setItem(PK_KEY, JSON.stringify(job)); else localStorage.removeItem(PK_KEY); }
@@ -21041,6 +21098,8 @@ function renderChips(){
   /* 층별: 출고 위치(지정된 줄)의 층 기준 — 「위치별 출력」과 같은 구분. 두 층에서 꺼내는 품목은 두 층 모두에 표시 */
   const groups = allGroups();
   const chips = [['all','전체',rows.length], ...groups.map(g=>[g, grpLabelHtml(g), cnt(r=>rowGroups(r).includes(g))])];
+  const cr = cnt(r=>!!carryOf(r));
+  if(cr) chips.push(['carry','🌅 오전 남은 재고',cr]);
   const none = cnt(r=>r.noShip);
   if(none) chips.push(['none','출고 안 함',none]);
   el.innerHTML = chips.map(([k,t,n])=>`<span class="pk-chip${filter===k?' on':''}" data-f="${esc(k)}">${t}<span class="n">${n}</span></span>`).join('');
@@ -21080,14 +21139,16 @@ function matchFilter(r){
   switch(filter){
     case 'all': return true;
     case 'none': return !!r.noShip;
+    case 'carry': return !!carryOf(r);
     default: return rowGroups(r).includes(filter);   // 층(그룹)별
   }
 }
 function renderTable(){
   const wrap = $('pk-table-wrap');
+  CARRY = calcCarry(); renderCarry();
   ['pk-print-all','pk-print-grp','pk-export'].forEach(id=>$(id).disabled = !job);
   if(!job){ wrap.innerHTML = '<div class="pk-empty">피킹리스트 엑셀을 올리면 여기에 표시됩니다.</div>'; renderChips(); renderGrpChecks(); return; }
-  if(filter!=='all' && filter!=='none' && !allGroups().includes(filter)) filter = 'all';   // 고르던 층의 출고 품목이 없어지면 전체로
+  if(filter==='carry' ? !job.rows.some(carryOf) : filter!=='all' && filter!=='none' && !allGroups().includes(filter)) filter = 'all';   // 고르던 층의 출고 품목이 없어지면 전체로
   const q = normFind($('pk-search').value);
   job.rows.forEach((r,i)=>r._i=i);
   /* 품목 찾기: SPEC·상품명으로 전체 품목에서 찾음(위 구분 칩과 상관없이) */
@@ -21108,7 +21169,7 @@ function renderTable(){
     return `<tbody class="${cls}"><tr class="m">
       <td class="no" rowspan="2">${r.no}</td>
       <td class="wh">${esc(r.pickLoc||'')}</td>
-      <td class="sp"><div class="pk-spec">${esc(r.spec)}</div><div class="pk-name">${esc(r.name)}</div></td>
+      <td class="sp"><div class="pk-spec">${esc(r.spec)}</div><div class="pk-name">${esc(r.name)}</div>${carryOf(r)?`<div class="pk-carry-tag">🌅 ${carryText(carryOf(r))}</div>`:''}</td>
       <td class="c qt">${r.qty}${r.unit&&String(r.unit).toUpperCase()!=='EA'?`<div style="font-size:10.5px;font-weight:600;color:#8A94A6;">${esc(r.unit)}</div>`:''}${boxInfoHtml(r)}</td>
       <td class="out" rowspan="2">${r.noShip?'<span class="pk-note" style="color:#718096;">현장: 출고 안 함</span>':''}${r.lines.map((l,li)=>lineHtml(r,li,l)).join('')}${!r.lines.length&&!r.noShip&&r.entries.length?'<div class="pk-note" style="color:#A0AEC0;">← 왼쪽 재고 위치를 눌러 선택</div>':''}
         <div class="pk-out-ft">${!r.entries.length?`<button class="pk-mini" data-act="add" data-r="${r._i}">+ 위치 직접 입력</button>`:''}${r.edited?`<button class="pk-mini" data-act="reset" data-r="${r._i}">자동 지정으로 되돌리기</button>`:''}${totHtml}</div>
@@ -21187,8 +21248,9 @@ $('pk-file').addEventListener('change', e=>{
       _lotteSpecPack = null;
       const rows = parseWorkbook(new Uint8Array(ev.target.result));
       if(!rows.length) throw new Error('품목 행이 없습니다.');
-      const u = jobRule(), cfg = { k:u.k, mode:u.mode, boxFirst:u.boxFirst, slot:curSlot(), ruleAt:u.at };
-      job = { fileName:f.name, loadedAt:new Date().toLocaleString('ko-KR'), cfg, rows };
+      const u = jobRule(), cfg = { k:u.k, mode:u.mode, boxFirst:u.boxFirst, slot:slotPicked ? curSlot() : defaultSlot(), ruleAt:u.at };
+      slotPicked = false;   // 새 파일마다: 시간대를 직접 고르지 않았으면 지금 시각 기준
+      job = { fileName:f.name, loadedAt:new Date().toLocaleString('ko-KR'), day:dayStr(new Date()), cfg, rows };
       rows.forEach(applyAuto);
       filter = 'all';
       save(); renderAll();
@@ -21225,6 +21287,10 @@ $('pk-slot').addEventListener('click', e=>{
   } else renderSlot();
 });
 $('pk-rule-edit').addEventListener('click', ()=>openRuleForm());
+$('pk-carry').addEventListener('click', e=>{
+  const b = e.target.closest('[data-carry-del]'); if(!b || !confirm('이 오전 피킹리스트의 남은 재고를 표기에서 뺄까요?')) return;
+  const v = loadCarry(); v.files = v.files.filter(f=>f.id!==b.dataset.carryDel); saveCarry(v); renderTable();
+});
 $('pk-rule-now').addEventListener('click', ()=>{ if(job) reapplyRule(); });
 $('pk-clear').addEventListener('click', ()=>{
   if(!job) return;
@@ -21370,6 +21436,7 @@ td.no{text-align:center;border-bottom:1px solid #777;}
 td.wh{font-size:10.5px;text-align:center;}
 td.sp{font-size:11.5px;line-height:1.45;}
 .spc{font-size:12.5px;font-weight:900;}
+.cr{display:inline-block;margin-top:1px;padding:0 5px;border:1.5px solid #111;border-radius:3px;background:#FFE9B8;font-size:11px;font-weight:900;}
 td.qt{text-align:center;font-size:15px;}
 td.bc{position:relative;height:15mm;padding:0;border-bottom:1px solid #777;}
 td.bxc{text-align:center;padding:3px 2px;line-height:1.3;}
@@ -21446,11 +21513,12 @@ function itemHtml(r, lines, withBc, notes){
   }).join('') + lines.filter(l=>{ const k = key(l.loc,l.date); return !shown.has(k) && (shown.add(k),true); }).map(l=>
     `<span class="hl" style="${hlBg(l.loc)}">${shapeSvg(grpOf(l.loc),11)}[${esc(l.loc)}]${esc(l.date||'')}${arrow(byKey.get(key(l.loc,l.date)))}</span>`).join('');
   const whHl = r.pickLoc && lines.some(l=>l.loc===r.pickLoc);
-  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp"><span class="spc">${esc(r.spec)}</span><br>${esc(r.name)}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td><td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td>${withBc?`<td class="bc" rowspan="2">${barcodeSvg(r.spec)}</td>`:''}</tr>
+  return `<tbody><tr class="m"><td class="no" rowspan="2">${r.no}</td><td class="wh">${whHl?`<span class="hl" style="${hlBg(r.pickLoc)}">${esc(r.pickLoc)}</span>`:esc(r.pickLoc||'')}</td><td class="sp"><span class="spc">${esc(r.spec)}</span><br>${esc(r.name)}${carryOf(r)?`<br><span class="cr">${carryText(carryOf(r))}</span>`:''}</td><td class="qt">${r.qty}</td><td class="bxc">${boxCntHtml(r.qty, r.box)}</td><td class="oqc" rowspan="2">${out}${nt}</td><td class="act" rowspan="2"></td>${withBc?`<td class="bc" rowspan="2">${barcodeSvg(r.spec)}</td>`:''}</tr>
     <tr class="e"><td class="ex" colspan="4">${ex||'&nbsp;'}</td></tr></tbody>`;
 }
 $('pk-print-all').addEventListener('click', ()=>{
   if(!job) return;
+  recordCarry(true); save(); CARRY = calcCarry();
   const withBc = $('pk-barcode').checked;
   const body = job.rows.map(r=>itemHtml(r, r.lines, withBc, r.notes)).join('');
   openPrint('피킹리스트 전체', `${headerHtml('')}<table>${theadHtml(withBc)}${body}</table>`);
@@ -21459,6 +21527,7 @@ $('pk-print-grp').addEventListener('click', ()=>{
   if(!job) return;
   const sel = [...$('pk-grp-checks').querySelectorAll('input[data-g]:checked')].map(i=>i.value);
   if(!sel.length){ alert('출력할 위치 구분을 선택해 주세요.'); return; }
+  recordCarry(true); save(); CARRY = calcCarry();
   const withBc = $('pk-barcode').checked;
   const secs = allGroups().filter(g=>sel.includes(g)).map(g=>{
     let items = [];
